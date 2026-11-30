@@ -67,7 +67,9 @@ export const TwoFactorPolicySchema = registry.register('TwoFactorPolicy', z.obje
 export const TwoFactorPolicyUpdateSchema = registry.register('TwoFactorPolicyUpdate', z.object({
   required: z.boolean().openapi({ example: true }),
   totp_allowed: z.boolean().openapi({ example: true }),
-  passkey_allowed: z.boolean().openapi({ example: false }),
+  // `true` in the example: the ZAP scan replays it, and a policy that refuses passkeys would leave the passkey
+  // operations (/user/me/passkeys, /settings/passkeys) answering 403 only, which the coverage gate refuses.
+  passkey_allowed: z.boolean().openapi({ example: true }),
   backup_codes_allowed: z.boolean().openapi({ example: true }),
 }).strict());
 

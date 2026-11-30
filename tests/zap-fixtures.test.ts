@@ -43,3 +43,35 @@ describe('ZAP fixture of PATCH /projects/{projectId}/statuses/{statusId}', () =>
     expect(seed).toMatch(new RegExp(`\\(${id}, 'Scan renamed statuses project'`));
   });
 });
+
+// The ZAP stack of the merged BFF: what each former BFF neutralised in its own rules file, and the example ZAP replays
+// on the two-factor policy, which decides whether the passkey operations can be reached with a 2xx.
+describe('MAIR-1234 ZAP gate of the merged BFF', () => {
+  const rules = readFileSync(join(__dirname, '../.zap/rules.tsv'), 'utf8')
+    .split('\n')
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split('\t'));
+  const outOfScope = (id: string) => rules.filter((fields) => fields[0] === id && fields[1] === 'OUTOFSCOPE').map((fields) => new RegExp(fields[2]));
+  const BASE = 'http://bff-mairie360:4000';
+
+  test.each([
+    ['100000', `${BASE}/attachments`],
+    ['100001', `${BASE}/elearning/certificates?year=2026`],
+    ['100001', `${BASE}/elearning/courses/4/certificate`],
+    ['6', `${BASE}/settings/general`],
+  ])('rule %s is out of scope on %s, as in the BFF the route comes from', (id, url) => {
+    expect(outOfScope(id).some((pattern) => pattern.test(url))).toBe(true);
+  });
+
+  test('a server error anywhere else still fails the scan', () => {
+    expect(outOfScope('100000').some((pattern) => pattern.test(`${BASE}/projects`))).toBe(false);
+    expect(rules.filter((fields) => fields[0] === '100000' && fields[1] === 'IGNORE')).toEqual([]);
+  });
+
+  test('the policy example ZAP replays keeps passkeys allowed, so the passkey operations are not left with 403 only', () => {
+    const schemas = (JSON.parse(readFileSync(join(__dirname, '../contracts/openapi.json'), 'utf8')) as {
+      components: { schemas: Record<string, { properties: Record<string, { example?: unknown }> }> };
+    }).components.schemas;
+    expect(schemas.TwoFactorPolicyUpdate.properties.passkey_allowed.example).toBe(true);
+  });
+});
