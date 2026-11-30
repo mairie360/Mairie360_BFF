@@ -64,6 +64,21 @@ if [ ! -f "$CICD_DIR/tests/k6/coverage.js" ]; then
   git clone --quiet --depth 1 --branch "$CICD_VERSION" https://github.com/mairie360/CICD "$CICD_DIR" || exit 1
 fi
 
+# The load test runs module by module (scripts/test-modules.mjs, K6_MODULE of load-test.js): one run over the whole
+# BFF held the scenarios and the callers of seven modules at once and outgrew the CI runner. TEST_MODULES /
+# TEST_BASE_REF choose the modules (scripts/select-modules.sh). One stack serves them all: every `crud` iteration
+# removes what it created, and booting the volume seed once per module would cost more than the tests.
+# shellcheck source=scripts/select-modules.sh
+TEST_KIND=k6 source ./scripts/select-modules.sh
+trap 'rm -rf "$JWT_TOKENS_DIR" "$SPEC_DIR"' EXIT
+if [ -z "${MODULES// /}" ]; then
+  echo "==> No module to test: nothing a load test observes changed since the base."
+  exit 0
+fi
+# The k6 service needs a contract file for the compose file to be read at all (the CPU pinning below lists its
+# services); each run mounts its module's.
+export K6_SPEC_FILE="$SPEC_DIR/${MODULES%% *}.json"
+
 # Same CPUs as the CI runner (MAIR-474): ubuntu-latest gives 4 vCPU to the API, Postgres, Redis
 # and k6 together. Every service of the stack is pinned to the first min(PERF_CPUS, nproc) CPUs
 # (PERF_CPUS defaults to 4), so a local run measures what CI will; on the runner it changes nothing.
@@ -71,7 +86,7 @@ PERF_CPUS="${PERF_CPUS:-4}"
 CPUS=$(nproc)
 [ "$CPUS" -gt "$PERF_CPUS" ] && CPUS="$PERF_CPUS"
 CPUSET_FILE="$(mktemp --suffix=.yml)"
-trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR"' EXIT
+trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR" "$SPEC_DIR"' EXIT
 {
     echo "services:"
     for service in $(docker compose -f "$COMPOSE_FILE" config --services); do
@@ -79,20 +94,6 @@ trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR"' EXIT
     done
 } > "$CPUSET_FILE"
 echo "==> Stack pinned to $CPUS CPUs (PERF_CPUS=$PERF_CPUS)"
-
-# The load test runs module by module (scripts/test-modules.mjs, K6_MODULE of load-test.js): one run over the whole
-# BFF held the scenarios and the callers of seven modules at once and outgrew the CI runner. TEST_MODULES /
-# TEST_BASE_REF choose the modules (scripts/select-modules.sh). One stack serves them all: every `crud` iteration
-# removes what it created, and booting the volume seed once per module would cost more than the tests.
-# shellcheck source=scripts/select-modules.sh
-TEST_KIND=k6 source ./scripts/select-modules.sh
-trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR" "$SPEC_DIR"' EXIT
-if [ -z "${MODULES// /}" ]; then
-  echo "==> No module to test: nothing a load test observes changed since the base."
-  exit 0
-fi
-# The k6 service needs a contract file to be defined at all; each run mounts its module's.
-export K6_SPEC_FILE="$SPEC_DIR/${MODULES%% *}.json"
 
 echo "==> [1/4] Starting the stack..."
 # Fresh volumes on every run (MAIR-474): a volume left by a previous run would hand the stack its
