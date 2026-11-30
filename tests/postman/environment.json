@@ -373,6 +373,30 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "course_id",
+      "value": "4",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "chapter_id",
+      "value": "11",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "content_id",
+      "value": "27",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_course_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ]
 }

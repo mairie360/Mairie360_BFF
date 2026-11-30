@@ -210,3 +210,36 @@ SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users)
 SELECT setval(pg_get_serial_sequence('projects', 'id'), (SELECT max(id) FROM projects));
 SELECT setval(pg_get_serial_sequence('conversations', 'id'), (SELECT max(id) FROM conversations));
 SELECT setval(pg_get_serial_sequence('messages', 'id'), (SELECT max(id) FROM messages));
+
+-- E-learning module ---------------------------------------------------------------------------------------------------
+-- E-learning formation of the contract examples. The E-learning API has no route to create courses,
+-- modules or attachments, so they are seeded with fixed ids. Progress of users 1 and 2 is reset so a
+-- run on a persistent database starts from the same state.
+INSERT INTO courses (id, title, description)
+VALUES (4, 'RGPD pour les agents territoriaux', 'Obligations et bonnes pratiques')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO course_modules (id, course_id, title, content, sort_order)
+VALUES (11, 4, 'Les principes du RGPD', 'Liceite, minimisation, duree de conservation', 1)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO course_attachments (id, module_id, title, file_name, file_type, file_url, file_size_bytes)
+VALUES (27, 11, 'Principes du RGPD', 'rgpd-principes.pdf', 'pdf', 'elearning/rgpd-principes.pdf', 482913)
+ON CONFLICT (id) DO NOTHING;
+
+DELETE FROM user_modules WHERE user_id IN (1, 2) AND module_id = 11;
+
+INSERT INTO user_courses (user_id, course_id) VALUES (1, 4), (2, 4)
+ON CONFLICT DO NOTHING;
+
+-- MAIR-1150: scratch course of the administration routes. Their contract example is course 7 (nobody enrolled,
+-- nothing else reads it), so the ZAP scan, which calls every operation on the examples, edits and deletes this
+-- course and never the course 4 the learner routes read.
+INSERT INTO courses (id, title, description)
+VALUES (7, 'Scratch course of the administration routes', 'Edited and deleted by the scans')
+ON CONFLICT (id) DO NOTHING;
+
+-- The courses the administration routes create must not collide with the fixed ids above.
+SELECT setval(pg_get_serial_sequence('courses', 'id'), GREATEST((SELECT max(id) FROM courses), 1000));
+SELECT setval(pg_get_serial_sequence('course_modules', 'id'), GREATEST((SELECT max(id) FROM course_modules), 1000));
+SELECT setval(pg_get_serial_sequence('course_attachments', 'id'), GREATEST((SELECT max(id) FROM course_attachments), 1000));

@@ -7,6 +7,6 @@ useSessionPublicKey();
 // A suite mocks the upstream of the module it tests and sets its URL itself. The other upstreams the entry point
 // requires get a valid address where nothing listens, so that a suite about one module is not a suite about the
 // configuration of the others. Add the upstream of each merged module here.
-for (const service of ['PROJECT_API', 'CALENDAR_API', 'MESSAGE_API']) {
+for (const service of ['PROJECT_API', 'CALENDAR_API', 'MESSAGE_API', 'ELEARNING_API']) {
   process.env[`${service}_URL`] ??= 'http://127.0.0.1:9';
 }

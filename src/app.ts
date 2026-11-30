@@ -34,6 +34,19 @@ import templatesRouter from './routes/Project/templates';
 import projectGroupsRouter from './routes/Project/groups';
 import { projectUserContextMiddleware } from './auth/project-user';
 import calendarRouter from './routes/calendar-routes';
+import catalogRouter from './routes/Elearning/catalog';
+import profileRouter from './routes/Elearning/profile';
+import contentCompleteRouter from './routes/Elearning/content_complete';
+import ratingRouter from './routes/Elearning/rating';
+import startRouter from './routes/Elearning/start';
+import adminCoursesRouter from './routes/Elearning/admin_courses';
+import adminStatsRouter from './routes/Elearning/admin_stats';
+import adminLearnersRouter from './routes/Elearning/admin_learners';
+import adminAgentsRouter from './routes/Elearning/admin_agents';
+import certificateRouter from './routes/Elearning/certificate';
+import certificatesRouter from './routes/Elearning/certificates';
+import contentFileRouter from './routes/Elearning/content_file';
+import trainingTimeRouter from './routes/Elearning/training_time';
 import messagesRouter from './routes/Messages';
 
 export const app = express();
@@ -94,6 +107,17 @@ app.use('/project-groups', projectGroupsRouter);
 
 // Calendar module (noStore + requireSession in the router).
 app.use('/calendar', calendarRouter);
+
+// E-learning module. Session-bound: never cached, 401 before any upstream call without a verified Bearer token.
+const elearningSession = [noStore, requireSession];
+app.use('/elearning/catalog', elearningSession, catalogRouter);
+app.use('/elearning/profile', elearningSession, profileRouter);
+app.use('/elearning/courses', elearningSession, contentCompleteRouter, ratingRouter, startRouter, certificateRouter, contentFileRouter);
+app.use('/elearning/training-time', elearningSession, trainingTimeRouter);
+app.use('/elearning/certificates', elearningSession, certificatesRouter);
+app.use('/elearning/admin/courses', elearningSession, adminCoursesRouter, adminLearnersRouter);
+app.use('/elearning/admin/agents', elearningSession, adminAgentsRouter);
+app.use('/elearning/admin/stats', elearningSession, adminStatsRouter);
 
 // Messaging module: its routes sit at the root (/conversations, /direct-messages, /messaging...), behind noStore and
 // requireSession in the router. Mounted last: the routers above keep their own paths.

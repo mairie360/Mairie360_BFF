@@ -19156,6 +19156,3778 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/elearning/admin/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates a course
+         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Every chapter and content is new: their ids are ignored, and a content can only be a `link`, a `quiz` or `other` (there is no upload).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminCourseCreateBody"];
+                };
+            };
+            responses: {
+                /** @description Course created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Id of the course in the e-learning service
+                             * @example 42
+                             */
+                            id: string;
+                            /** @description Formation shown in the catalogue */
+                            course: {
+                                /** @example accueil-agents */
+                                id: string;
+                                /** @example Accueil des nouveaux agents */
+                                title: string;
+                                description: string;
+                                instructor?: string;
+                                /**
+                                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                                 * @example 4.8
+                                 */
+                                rating?: number | string;
+                                /**
+                                 * @description Number of ratings
+                                 * @example 12
+                                 */
+                                ratingCount?: number;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 2 h 15
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 8100
+                                 */
+                                durationSeconds?: number;
+                                /** @example 4 */
+                                chapters?: number | string;
+                                /**
+                                 * @description Number of users enrolled in the course
+                                 * @example 128
+                                 */
+                                learners?: number | string;
+                                /** @example Integration */
+                                category?: string;
+                                /**
+                                 * @description Level of a formation
+                                 * @example beginner
+                                 * @enum {string}
+                                 */
+                                level?: "beginner" | "intermediate" | "advanced";
+                                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                                mandatory?: boolean;
+                                /**
+                                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                                 * @example internal
+                                 * @enum {string}
+                                 */
+                                source?: "internal" | "platform";
+                                /**
+                                 * @description Progress status of the formation for the signed-in user
+                                 * @example in-progress
+                                 * @enum {string}
+                                 */
+                                statusValue?: "not-started" | "in-progress" | "completed";
+                                /** @description Badge of a formation */
+                                titleBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                levelBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                statusBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                progress?: number;
+                                /**
+                                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                                 * @example 2026-06-30
+                                 */
+                                deadline?: string;
+                                /**
+                                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                                 * @example 2026-03-02T08:15:00Z
+                                 */
+                                startedAt?: string;
+                                /**
+                                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                                 * @example 2026-03-20T16:40:00Z
+                                 */
+                                completedAt?: string;
+                                /**
+                                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                                 * @example 2026-03-18T10:05:00Z
+                                 */
+                                lastActivityAt?: string;
+                                /**
+                                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                                 * @example 2026-03-10T09:00:00Z
+                                 */
+                                lastReminderAt?: string;
+                                /**
+                                 * @description Distribution of the ratings by value, from 1 to 5
+                                 * @example {
+                                 *       "1": 0,
+                                 *       "2": 1,
+                                 *       "3": 4,
+                                 *       "4": 35,
+                                 *       "5": 88
+                                 *     }
+                                 */
+                                ratingDistribution?: {
+                                    1?: number;
+                                    2?: number;
+                                    3?: number;
+                                    4?: number;
+                                    5?: number;
+                                };
+                                /** @description Full detail shown in the formation modal */
+                                details?: {
+                                    title: string;
+                                    subtitle?: string;
+                                    description: string;
+                                    instructor?: string;
+                                    duration?: string;
+                                    rating?: number | string;
+                                    /** @example 4,5 (12 avis) */
+                                    ratingLabel?: string;
+                                    /**
+                                     * @description Distribution of the ratings by value, from 1 to 5
+                                     * @example {
+                                     *       "1": 0,
+                                     *       "2": 1,
+                                     *       "3": 4,
+                                     *       "4": 35,
+                                     *       "5": 88
+                                     *     }
+                                     */
+                                    ratingDistribution?: {
+                                        1?: number;
+                                        2?: number;
+                                        3?: number;
+                                        4?: number;
+                                        5?: number;
+                                    };
+                                    progress?: number;
+                                    completed?: boolean;
+                                    /** @description Configuration of the end-of-course rating component */
+                                    completionRating?: {
+                                        initialValue?: number;
+                                        max?: number;
+                                        submitted?: boolean;
+                                        disabled?: boolean;
+                                        title?: string;
+                                        helperText?: string;
+                                        submitLabel?: string;
+                                        submittedLabel?: string;
+                                    };
+                                    chapters: {
+                                        /** @example accueil-1 */
+                                        id: string;
+                                        /** @example Municipal organisation */
+                                        title: string;
+                                        description?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents
+                                         * @example 25 min
+                                         */
+                                        duration?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents, in seconds
+                                         * @example 1500
+                                         */
+                                        durationSeconds?: number;
+                                        completed?: boolean;
+                                        active?: boolean;
+                                        contents?: {
+                                            /** @example accueil-1-video */
+                                            id: string;
+                                            /** @example Présentation des directions et services */
+                                            title: string;
+                                            /**
+                                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                             * @example video
+                                             * @enum {string}
+                                             */
+                                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                            description?: string;
+                                            /**
+                                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                             * @example 12 min
+                                             */
+                                            duration?: string;
+                                            /**
+                                             * @description Duration in seconds; wins over `duration` in an administration body
+                                             * @example 720
+                                             */
+                                            durationSeconds?: number;
+                                            /**
+                                             * @description Name of the stored file (stored files only)
+                                             * @example organigramme-mairie360.pdf
+                                             */
+                                            fileName?: string;
+                                            /**
+                                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                             */
+                                            href?: string;
+                                            completed?: boolean;
+                                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                            required?: boolean;
+                                        }[];
+                                    }[];
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request payload: every invalid field is named in `details` (`body.title`, `body.details.chapters.0.contents.1.href`...). A field the e-learning service refused is named when it can be told. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/courses/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a course
+         * @description Deletes the course with its chapters, contents, enrolments and progress.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: boolean;
+                            courseId: string;
+                        };
+                    };
+                };
+                /** @description Invalid course identifier */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Replaces a course
+         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Full replacement: the chapters and contents whose `id` is the decimal id of an existing row are kept (a stored file keeps its file and its type), the others are created (a new content can only be a `link`, a `quiz` or `other`), and the rows left out are deleted.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example accueil-agents */
+                        id: string;
+                        /** @example Accueil des nouveaux agents */
+                        title: string;
+                        description: string;
+                        instructor?: string;
+                        /**
+                         * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                         * @example 4.8
+                         */
+                        rating?: number | string;
+                        /**
+                         * @description Number of ratings
+                         * @example 12
+                         */
+                        ratingCount?: number;
+                        /**
+                         * @description Sum of the durations of its contents
+                         * @example 2 h 15
+                         */
+                        duration?: string;
+                        /**
+                         * @description Sum of the durations of its contents, in seconds
+                         * @example 8100
+                         */
+                        durationSeconds?: number;
+                        /** @example 4 */
+                        chapters?: number | string;
+                        /**
+                         * @description Number of users enrolled in the course
+                         * @example 128
+                         */
+                        learners?: number | string;
+                        /** @example Integration */
+                        category?: string;
+                        /**
+                         * @description Level of a formation
+                         * @example beginner
+                         * @enum {string}
+                         */
+                        level?: "beginner" | "intermediate" | "advanced";
+                        /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                        mandatory?: boolean;
+                        /**
+                         * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                         * @example internal
+                         * @enum {string}
+                         */
+                        source?: "internal" | "platform";
+                        /**
+                         * @description Progress status of the formation for the signed-in user
+                         * @example in-progress
+                         * @enum {string}
+                         */
+                        statusValue?: "not-started" | "in-progress" | "completed";
+                        /** @description Badge of a formation */
+                        titleBadge?: {
+                            /** @example Obligatoire */
+                            label: string;
+                            /**
+                             * @description Visual variant used by the formation badges
+                             * @example mandatory
+                             * @enum {string}
+                             */
+                            variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                        };
+                        /** @description Badge of a formation */
+                        levelBadge?: {
+                            /** @example Obligatoire */
+                            label: string;
+                            /**
+                             * @description Visual variant used by the formation badges
+                             * @example mandatory
+                             * @enum {string}
+                             */
+                            variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                        };
+                        /** @description Badge of a formation */
+                        statusBadge?: {
+                            /** @example Obligatoire */
+                            label: string;
+                            /**
+                             * @description Visual variant used by the formation badges
+                             * @example mandatory
+                             * @enum {string}
+                             */
+                            variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                        };
+                        progress?: number;
+                        /**
+                         * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                         * @example 2026-06-30
+                         */
+                        deadline?: string;
+                        /**
+                         * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                         * @example 2026-03-02T08:15:00Z
+                         */
+                        startedAt?: string;
+                        /**
+                         * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                         * @example 2026-03-20T16:40:00Z
+                         */
+                        completedAt?: string;
+                        /**
+                         * @description Latest chapter the caller completed (RFC 3339), absent before any
+                         * @example 2026-03-18T10:05:00Z
+                         */
+                        lastActivityAt?: string;
+                        /**
+                         * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                         * @example 2026-03-10T09:00:00Z
+                         */
+                        lastReminderAt?: string;
+                        /**
+                         * @description Distribution of the ratings by value, from 1 to 5
+                         * @example {
+                         *       "1": 0,
+                         *       "2": 1,
+                         *       "3": 4,
+                         *       "4": 35,
+                         *       "5": 88
+                         *     }
+                         */
+                        ratingDistribution?: {
+                            1?: number;
+                            2?: number;
+                            3?: number;
+                            4?: number;
+                            5?: number;
+                        };
+                        /** @description Full detail shown in the formation modal */
+                        details?: {
+                            title: string;
+                            subtitle?: string;
+                            description: string;
+                            instructor?: string;
+                            duration?: string;
+                            rating?: number | string;
+                            /** @example 4,5 (12 avis) */
+                            ratingLabel?: string;
+                            /**
+                             * @description Distribution of the ratings by value, from 1 to 5
+                             * @example {
+                             *       "1": 0,
+                             *       "2": 1,
+                             *       "3": 4,
+                             *       "4": 35,
+                             *       "5": 88
+                             *     }
+                             */
+                            ratingDistribution?: {
+                                1?: number;
+                                2?: number;
+                                3?: number;
+                                4?: number;
+                                5?: number;
+                            };
+                            progress?: number;
+                            completed?: boolean;
+                            /** @description Configuration of the end-of-course rating component */
+                            completionRating?: {
+                                initialValue?: number;
+                                max?: number;
+                                submitted?: boolean;
+                                disabled?: boolean;
+                                title?: string;
+                                helperText?: string;
+                                submitLabel?: string;
+                                submittedLabel?: string;
+                            };
+                            chapters: {
+                                /** @example accueil-1 */
+                                id: string;
+                                /** @example Municipal organisation */
+                                title: string;
+                                description?: string;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 25 min
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 1500
+                                 */
+                                durationSeconds?: number;
+                                completed?: boolean;
+                                active?: boolean;
+                                contents?: {
+                                    /** @example accueil-1-video */
+                                    id: string;
+                                    /** @example Présentation des directions et services */
+                                    title: string;
+                                    /**
+                                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                     * @example video
+                                     * @enum {string}
+                                     */
+                                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                    description?: string;
+                                    /**
+                                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                     * @example 12 min
+                                     */
+                                    duration?: string;
+                                    /**
+                                     * @description Duration in seconds; wins over `duration` in an administration body
+                                     * @example 720
+                                     */
+                                    durationSeconds?: number;
+                                    /**
+                                     * @description Name of the stored file (stored files only)
+                                     * @example organigramme-mairie360.pdf
+                                     */
+                                    fileName?: string;
+                                    /**
+                                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                     */
+                                    href?: string;
+                                    completed?: boolean;
+                                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                    required?: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Course updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Id of the course in the e-learning service
+                             * @example 42
+                             */
+                            id: string;
+                            /** @description Formation shown in the catalogue */
+                            course: {
+                                /** @example accueil-agents */
+                                id: string;
+                                /** @example Accueil des nouveaux agents */
+                                title: string;
+                                description: string;
+                                instructor?: string;
+                                /**
+                                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                                 * @example 4.8
+                                 */
+                                rating?: number | string;
+                                /**
+                                 * @description Number of ratings
+                                 * @example 12
+                                 */
+                                ratingCount?: number;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 2 h 15
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 8100
+                                 */
+                                durationSeconds?: number;
+                                /** @example 4 */
+                                chapters?: number | string;
+                                /**
+                                 * @description Number of users enrolled in the course
+                                 * @example 128
+                                 */
+                                learners?: number | string;
+                                /** @example Integration */
+                                category?: string;
+                                /**
+                                 * @description Level of a formation
+                                 * @example beginner
+                                 * @enum {string}
+                                 */
+                                level?: "beginner" | "intermediate" | "advanced";
+                                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                                mandatory?: boolean;
+                                /**
+                                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                                 * @example internal
+                                 * @enum {string}
+                                 */
+                                source?: "internal" | "platform";
+                                /**
+                                 * @description Progress status of the formation for the signed-in user
+                                 * @example in-progress
+                                 * @enum {string}
+                                 */
+                                statusValue?: "not-started" | "in-progress" | "completed";
+                                /** @description Badge of a formation */
+                                titleBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                levelBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                statusBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                progress?: number;
+                                /**
+                                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                                 * @example 2026-06-30
+                                 */
+                                deadline?: string;
+                                /**
+                                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                                 * @example 2026-03-02T08:15:00Z
+                                 */
+                                startedAt?: string;
+                                /**
+                                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                                 * @example 2026-03-20T16:40:00Z
+                                 */
+                                completedAt?: string;
+                                /**
+                                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                                 * @example 2026-03-18T10:05:00Z
+                                 */
+                                lastActivityAt?: string;
+                                /**
+                                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                                 * @example 2026-03-10T09:00:00Z
+                                 */
+                                lastReminderAt?: string;
+                                /**
+                                 * @description Distribution of the ratings by value, from 1 to 5
+                                 * @example {
+                                 *       "1": 0,
+                                 *       "2": 1,
+                                 *       "3": 4,
+                                 *       "4": 35,
+                                 *       "5": 88
+                                 *     }
+                                 */
+                                ratingDistribution?: {
+                                    1?: number;
+                                    2?: number;
+                                    3?: number;
+                                    4?: number;
+                                    5?: number;
+                                };
+                                /** @description Full detail shown in the formation modal */
+                                details?: {
+                                    title: string;
+                                    subtitle?: string;
+                                    description: string;
+                                    instructor?: string;
+                                    duration?: string;
+                                    rating?: number | string;
+                                    /** @example 4,5 (12 avis) */
+                                    ratingLabel?: string;
+                                    /**
+                                     * @description Distribution of the ratings by value, from 1 to 5
+                                     * @example {
+                                     *       "1": 0,
+                                     *       "2": 1,
+                                     *       "3": 4,
+                                     *       "4": 35,
+                                     *       "5": 88
+                                     *     }
+                                     */
+                                    ratingDistribution?: {
+                                        1?: number;
+                                        2?: number;
+                                        3?: number;
+                                        4?: number;
+                                        5?: number;
+                                    };
+                                    progress?: number;
+                                    completed?: boolean;
+                                    /** @description Configuration of the end-of-course rating component */
+                                    completionRating?: {
+                                        initialValue?: number;
+                                        max?: number;
+                                        submitted?: boolean;
+                                        disabled?: boolean;
+                                        title?: string;
+                                        helperText?: string;
+                                        submitLabel?: string;
+                                        submittedLabel?: string;
+                                    };
+                                    chapters: {
+                                        /** @example accueil-1 */
+                                        id: string;
+                                        /** @example Municipal organisation */
+                                        title: string;
+                                        description?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents
+                                         * @example 25 min
+                                         */
+                                        duration?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents, in seconds
+                                         * @example 1500
+                                         */
+                                        durationSeconds?: number;
+                                        completed?: boolean;
+                                        active?: boolean;
+                                        contents?: {
+                                            /** @example accueil-1-video */
+                                            id: string;
+                                            /** @example Présentation des directions et services */
+                                            title: string;
+                                            /**
+                                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                             * @example video
+                                             * @enum {string}
+                                             */
+                                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                            description?: string;
+                                            /**
+                                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                             * @example 12 min
+                                             */
+                                            duration?: string;
+                                            /**
+                                             * @description Duration in seconds; wins over `duration` in an administration body
+                                             * @example 720
+                                             */
+                                            durationSeconds?: number;
+                                            /**
+                                             * @description Name of the stored file (stored files only)
+                                             * @example organigramme-mairie360.pdf
+                                             */
+                                            fileName?: string;
+                                            /**
+                                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                             */
+                                            href?: string;
+                                            completed?: boolean;
+                                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                            required?: boolean;
+                                        }[];
+                                    }[];
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request payload: every invalid field is named in `details` (`body.title`, `body.details.chapters.0.contents.1.href`...). A field the e-learning service refused is named when it can be told. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/elearning/admin/courses/{courseId}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reminds the late agents of a mandatory course
+         * @description Sends a reminder to the given agents, or to every agent late on the course (deadline past, not completed) when `userIds` is absent. Agents not enrolled, or who completed it, are ignored.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Agents to remind (at most 1000). Absent: every late agent of the course. Agents not enrolled, or who completed it, are ignored. */
+                        userIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Reminders sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description One per agent reminded; 0 when nobody was to remind
+                             * @example 3
+                             */
+                            sent: number;
+                        };
+                    };
+                };
+                /** @description Invalid request payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The course is not mandatory */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * E-learning indicators of the instance
+         * @description Courses by origin, participation (overall and per service), average completion, indicators per course and the agents late on a mandatory course, read from the E-learning API.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Indicators */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Courses made by the mairie
+                             * @example 12
+                             */
+                            internalCourses: number;
+                            /**
+                             * @description Courses provided with Mairie360
+                             * @example 30
+                             */
+                            platformCourses: number;
+                            /**
+                             * @description Mandatory courses among the internal ones
+                             * @example 3
+                             */
+                            mandatoryInternalCourses: number;
+                            /**
+                             * @description Non-archived accounts
+                             * @example 120
+                             */
+                            agents: number;
+                            /**
+                             * @description Agents enrolled in at least one course
+                             * @example 95
+                             */
+                            participants: number;
+                            /**
+                             * @description `participants / agents`, percent, one decimal
+                             * @example 79.2
+                             */
+                            participationRate: number;
+                            /**
+                             * @description Average progress over every enrolment, percent, one decimal
+                             * @example 61.4
+                             */
+                            averageCompletion: number;
+                            /**
+                             * @description Enrolments on a mandatory course whose deadline is past, not completed
+                             * @example 7
+                             */
+                            lateMandatory: number;
+                            /** @description By service name, the agents without a service last */
+                            byService: {
+                                /**
+                                 * @description Id of the service, `null` for the agents without a service
+                                 * @example 3
+                                 */
+                                serviceId: string | null;
+                                /**
+                                 * @description Name of the service, `null` for the agents without a service
+                                 * @example Urbanisme
+                                 */
+                                serviceName: string | null;
+                                /** @example 25 */
+                                agents: number;
+                                /** @example 20 */
+                                participants: number;
+                                /**
+                                 * @description Percent, one decimal
+                                 * @example 80
+                                 */
+                                participationRate: number;
+                            }[];
+                            /** @description Every course, by increasing id */
+                            byCourse: {
+                                /** @example 4 */
+                                id: string;
+                                /** @example RGPD pour les agents */
+                                title: string;
+                                /**
+                                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                                 * @example internal
+                                 * @enum {string}
+                                 */
+                                source: "internal" | "platform";
+                                mandatory: boolean;
+                                /**
+                                 * @description Agents enrolled (archived accounts excluded)
+                                 * @example 40
+                                 */
+                                enrolled: number;
+                                /**
+                                 * @description Agents who completed it
+                                 * @example 12
+                                 */
+                                completed: number;
+                                /**
+                                 * @description Average progress of the enrolled agents, percent, one decimal
+                                 * @example 47.5
+                                 */
+                                averageProgress: number;
+                            }[];
+                            /** @description The 500 most overdue late enrolments (`lateMandatory` counts them all), by deadline, then course, then agent */
+                            lateAgents: {
+                                /**
+                                 * @description Core API id of the agent
+                                 * @example 42
+                                 */
+                                userId: string;
+                                /** @example Alice */
+                                firstName: string;
+                                /** @example Martin */
+                                lastName: string;
+                                /** @example 4 */
+                                courseId: string;
+                                /** @example RGPD pour les agents */
+                                courseTitle: string;
+                                /**
+                                 * @description Past deadline of the course, `YYYY-MM-DD`
+                                 * @example 2026-06-30
+                                 */
+                                deadline: string;
+                                /**
+                                 * @description Progress of the agent, percent, one decimal
+                                 * @example 50
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Latest reminder sent to the agent about this course (RFC 3339), `null` without one
+                                 * @example null
+                                 */
+                                lastReminderAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/courses/{courseId}/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the agents enrolled in a course, with their progress
+         * @description One page of the active (non-archived) agents enrolled in the course, by last name, first name and id, with their progress, their last activity and the last reminder sent to them. `total` counts every page; read on with `nextOffset` until it is `null`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Learners to return, 1 to 200 (default 50) */
+                    limit?: number;
+                    /** @description Learners to skip (default 0): the `nextOffset` of the previous page */
+                    offset?: number | null;
+                };
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Learners among the agents examined */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example 4 */
+                            courseId: string;
+                            /** @description Learners of the page, by last name, first name and id */
+                            learners: {
+                                /**
+                                 * @description Core API id of the agent
+                                 * @example 2
+                                 */
+                                userId: string;
+                                /**
+                                 * @description First and last name
+                                 * @example Alice Martin
+                                 */
+                                name: string;
+                                /**
+                                 * @description First name of the account
+                                 * @example Alice
+                                 */
+                                firstName: string;
+                                /**
+                                 * @description Last name of the account
+                                 * @example Martin
+                                 */
+                                lastName: string;
+                                /**
+                                 * @description Progress status of the formation for the signed-in user
+                                 * @example in-progress
+                                 * @enum {string}
+                                 */
+                                status: "not-started" | "in-progress" | "completed";
+                                /**
+                                 * @description Share of the chapters completed, percent (100 once the course is completed)
+                                 * @example 50
+                                 */
+                                progress: number;
+                                /**
+                                 * @description First chapter completed, `null` before
+                                 * @example 2026-03-02T09:15:00
+                                 */
+                                startedAt: string | null;
+                                /**
+                                 * @description Course completed, `null` before
+                                 * @example null
+                                 */
+                                completedAt: string | null;
+                                /**
+                                 * @description Last chapter completed, `null` before
+                                 * @example 2026-03-04T10:00:00
+                                 */
+                                lastActivityAt: string | null;
+                                /**
+                                 * @description Last reminder an administrator sent for this course, `null` if none
+                                 * @example null
+                                 */
+                                lastReminderAt: string | null;
+                            }[];
+                            /**
+                             * @description Active learners of the course, all pages together
+                             * @example 12
+                             */
+                            total: number;
+                            /** @example 50 */
+                            limit: number;
+                            /** @example 0 */
+                            offset: number;
+                            /**
+                             * @description Offset of the next page, `null` after the last learner
+                             * @example null
+                             */
+                            nextOffset: number | null;
+                        };
+                    };
+                };
+                /** @description Invalid course identifier, `limit` or `offset` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Enrols agents in a course
+         * @description Enrols each agent (5 at a time). An agent enrolled already keeps their progress and is listed in `alreadyEnrolled`; an unknown or archived account, or a failure of the e-learning service for one agent, lands in `failed` without stopping the others.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description 1 to 200 agents to enrol (duplicates are counted once) */
+                        userIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Outcome per agent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example 7 */
+                            courseId: string;
+                            /**
+                             * @description Agents enrolled by this request
+                             * @example [
+                             *       "2"
+                             *     ]
+                             */
+                            enrolled: string[];
+                            /**
+                             * @description Agents who were enrolled already (their progress is kept)
+                             * @example []
+                             */
+                            alreadyEnrolled: string[];
+                            /**
+                             * @description Agents not enrolled: unknown or archived account, or a failure of the e-learning service for that agent
+                             * @example []
+                             */
+                            failed: string[];
+                        };
+                    };
+                };
+                /** @description Invalid course identifier or body: every invalid field is named in `details` (`body.userIds.0`...) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/courses/{courseId}/learners/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unenrols an agent from a course
+         * @description Removes the enrolment and the progress of the agent on this course (their other courses are untouched).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                    /** @description Core API id of the agent */
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Agent unenrolled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: boolean;
+                            /** @example 7 */
+                            courseId: string;
+                            /** @example 2 */
+                            userId: string;
+                        };
+                    };
+                };
+                /** @description Invalid course or agent identifier */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The agent is not enrolled in the course, or the course or the agent is unknown */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the agents an administrator can enrol
+         * @description One page of the active (non-archived) agents, in id order. `search` keeps the agents whose name or e-mail contains the term, `excludeCourseId` leaves out the learners of a course (the picker that enrols agents). `nextOffset` tells where to read on (`null` after the last agent).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Part of the `first last` name, `last first` name or e-mail of the agent, case ignored (trimmed, 1 to 100 characters, no control character). */
+                    search?: string;
+                    /** @description Agents to return, 1 to 200 (default 50) */
+                    limit?: number;
+                    /** @description Agents to skip, in id order (default 0): the `nextOffset` of the previous page */
+                    offset?: number | null;
+                    /** @description Leaves out the agents already enrolled in this course (the « add agents » picker of a course) */
+                    excludeCourseId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Agents of the page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Agents of the page, in id order */
+                            agents: {
+                                /**
+                                 * @description Core API id of the agent
+                                 * @example 2
+                                 */
+                                userId: string;
+                                /**
+                                 * @description First and last name
+                                 * @example Alice Martin
+                                 */
+                                name: string;
+                                /**
+                                 * @description First name of the account
+                                 * @example Alice
+                                 */
+                                firstName: string;
+                                /**
+                                 * @description Last name of the account
+                                 * @example Martin
+                                 */
+                                lastName: string;
+                            }[];
+                            /** @example 50 */
+                            limit: number;
+                            /** @example 0 */
+                            offset: number;
+                            /**
+                             * @description Offset of the next page, `null` after the last agent. The total is not known upstream.
+                             * @example 50
+                             */
+                            nextOffset: number | null;
+                        };
+                    };
+                };
+                /** @description Invalid `search`, `limit`, `offset` or `excludeCourseId` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/courses/{courseId}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attestation of a course the caller completed (PDF)
+         * @description The PDF attestation written by the E-learning API, with its `Content-Disposition` file name.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF attestation */
+                200: {
+                    headers: {
+                        /** @description File name of the attestation */
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Invalid course identifier */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course, or the caller is not enrolled in it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller has not completed the course yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attestations of the courses the caller completed during a year (PDF)
+         * @description One PDF written by the E-learning API, with its `Content-Disposition` file name.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Calendar year, from 2000 to 2100; defaults to the current year (UTC) */
+                    year?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF attestations of the year */
+                200: {
+                    headers: {
+                        /** @description File name of the attestations */
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Invalid year */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller completed no course during this year */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/courses/{courseId}/chapters/{chapterId}/contents/{contentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signed URL of a stored file of a course
+         * @description Where to open a stored file (video, PDF, document, audio) of a course the caller is enrolled in: a URL valid a few minutes, to ask for again on every opening. A link carries its own `href` in the catalogue; a link, a quiz or `other` has no file (404).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                    /** @description Chapter (E-learning API module) identifier */
+                    chapterId: string;
+                    /** @description Content (E-learning API attachment) identifier */
+                    contentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Signed URL of the file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Signed URL of the stored file, valid a few minutes: ask for it again on every opening instead of storing it
+                             * @example https://elearning.s3.fr-par.scw.cloud/courses/4/principes.pdf?X-Amz-Signature=abc
+                             */
+                            url: string;
+                        };
+                    };
+                };
+                /** @description Invalid identifiers */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course or course the caller is not enrolled in, or no stored file under this chapter and id */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/training-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Training time of the caller during a year
+         * @description Yearly goal of the instance, time spent (the durations of the contents of the chapters completed that year), courses completed that year, and the time per course, read from the E-learning API.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Calendar year, from 2000 to 2100; defaults to the current year (UTC) */
+                    year?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Training time of the year */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example 2026 */
+                            year: number;
+                            /**
+                             * @description Yearly training goal of an agent, in minutes, set for the whole instance
+                             * @example 600
+                             */
+                            goalMinutes: number;
+                            /**
+                             * @description Training time of the year, every course together, in seconds
+                             * @example 5400
+                             */
+                            timeSpentSeconds: number;
+                            /**
+                             * @description Courses completed during the year
+                             * @example 2
+                             */
+                            completedCount: number;
+                            /** @description Every course the caller is enrolled in, by increasing id */
+                            courses: {
+                                /** @example 4 */
+                                id: string;
+                                /** @example RGPD pour les agents */
+                                title: string;
+                                /**
+                                 * @description Current progress of the caller, whatever the year
+                                 * @example in-progress
+                                 * @enum {string}
+                                 */
+                                status: "not-started" | "in-progress" | "completed";
+                                /**
+                                 * @description Durations of the contents of the chapters completed during the year
+                                 * @example 1800
+                                 */
+                                timeSpentSeconds: number;
+                                /**
+                                 * @description Completion of the course (RFC 3339), `null` while not completed
+                                 * @example 2026-03-20T16:40:00Z
+                                 */
+                                completedAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid year */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads the E-learning catalogue
+         * @description Ready-to-render catalogue: user, filters, statistics, footer and the courses the caller is enrolled in, with their chapters, contents and progress, read from the E-learning API.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    category?: string;
+                    /** @description Status filter available in the catalogue */
+                    status?: "all" | "not-started" | "in-progress" | "completed";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catalogue loaded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Signed-in user, as the E-learning screens expect it */
+                            user: {
+                                /** @example user-123 */
+                                id: string;
+                                /** @example Admin Système */
+                                name: string;
+                                /** @example AS */
+                                initials: string;
+                                /**
+                                 * Format: email
+                                 * @example admin@mairie360.fr
+                                 */
+                                email?: string;
+                                /** @example +262 692 00 00 00 */
+                                phone?: string;
+                                /** @example Administration */
+                                service?: string;
+                                /** @example Administrateur système */
+                                position?: string;
+                                /** @example admin */
+                                role?: string;
+                                /** @example true */
+                                isAdmin: boolean;
+                                /**
+                                 * Format: uri
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl?: string;
+                                /** @example 1 rue de la Mairie */
+                                address?: string;
+                                /** @example Saint-Denis */
+                                city?: string;
+                                /** @example 3 juillet 2026 à 09:15 */
+                                lastConnection?: string;
+                            };
+                            /** @description Summary of the notifications of the signed-in user */
+                            notifications: {
+                                /** @example 3 */
+                                unreadCount: number;
+                            };
+                            /** @description Full model of the E-learning catalogue */
+                            catalog: {
+                                /** @example Centre de Formation */
+                                title: string;
+                                /** @example Développez vos compétences professionnelles */
+                                subtitle?: string;
+                                /** @example 14 */
+                                certificationCount: number;
+                                /** @example Aucune formation ne correspond à votre recherche. */
+                                emptyLabel: string;
+                                statuses: {
+                                    /** @example En cours */
+                                    label: string;
+                                    /** @example in-progress */
+                                    value: string;
+                                    disabled?: boolean;
+                                }[];
+                                categories?: {
+                                    /** @example En cours */
+                                    label: string;
+                                    /** @example in-progress */
+                                    value: string;
+                                    disabled?: boolean;
+                                }[];
+                                stats?: {
+                                    /** @example Formations en cours */
+                                    label: string;
+                                    /** @example 3 */
+                                    value: string | number;
+                                    /** @example #2563eb */
+                                    iconColor?: string;
+                                }[];
+                                adminStats?: {
+                                    totalCourses: number;
+                                    totalLearners: number;
+                                    mandatoryCourses: number;
+                                    totalContents: number;
+                                    averageRating: number;
+                                    completionRate: number;
+                                };
+                                courses: {
+                                    /** @example accueil-agents */
+                                    id: string;
+                                    /** @example Accueil des nouveaux agents */
+                                    title: string;
+                                    description: string;
+                                    instructor?: string;
+                                    /**
+                                     * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                                     * @example 4.8
+                                     */
+                                    rating?: number | string;
+                                    /**
+                                     * @description Number of ratings
+                                     * @example 12
+                                     */
+                                    ratingCount?: number;
+                                    /**
+                                     * @description Sum of the durations of its contents
+                                     * @example 2 h 15
+                                     */
+                                    duration?: string;
+                                    /**
+                                     * @description Sum of the durations of its contents, in seconds
+                                     * @example 8100
+                                     */
+                                    durationSeconds?: number;
+                                    /** @example 4 */
+                                    chapters?: number | string;
+                                    /**
+                                     * @description Number of users enrolled in the course
+                                     * @example 128
+                                     */
+                                    learners?: number | string;
+                                    /** @example Integration */
+                                    category?: string;
+                                    /**
+                                     * @description Level of a formation
+                                     * @example beginner
+                                     * @enum {string}
+                                     */
+                                    level?: "beginner" | "intermediate" | "advanced";
+                                    /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                                    mandatory?: boolean;
+                                    /**
+                                     * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                                     * @example internal
+                                     * @enum {string}
+                                     */
+                                    source?: "internal" | "platform";
+                                    /**
+                                     * @description Progress status of the formation for the signed-in user
+                                     * @example in-progress
+                                     * @enum {string}
+                                     */
+                                    statusValue?: "not-started" | "in-progress" | "completed";
+                                    /** @description Badge of a formation */
+                                    titleBadge?: {
+                                        /** @example Obligatoire */
+                                        label: string;
+                                        /**
+                                         * @description Visual variant used by the formation badges
+                                         * @example mandatory
+                                         * @enum {string}
+                                         */
+                                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                    };
+                                    /** @description Badge of a formation */
+                                    levelBadge?: {
+                                        /** @example Obligatoire */
+                                        label: string;
+                                        /**
+                                         * @description Visual variant used by the formation badges
+                                         * @example mandatory
+                                         * @enum {string}
+                                         */
+                                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                    };
+                                    /** @description Badge of a formation */
+                                    statusBadge?: {
+                                        /** @example Obligatoire */
+                                        label: string;
+                                        /**
+                                         * @description Visual variant used by the formation badges
+                                         * @example mandatory
+                                         * @enum {string}
+                                         */
+                                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                    };
+                                    progress?: number;
+                                    /**
+                                     * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                                     * @example 2026-06-30
+                                     */
+                                    deadline?: string;
+                                    /**
+                                     * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                                     * @example 2026-03-02T08:15:00Z
+                                     */
+                                    startedAt?: string;
+                                    /**
+                                     * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                                     * @example 2026-03-20T16:40:00Z
+                                     */
+                                    completedAt?: string;
+                                    /**
+                                     * @description Latest chapter the caller completed (RFC 3339), absent before any
+                                     * @example 2026-03-18T10:05:00Z
+                                     */
+                                    lastActivityAt?: string;
+                                    /**
+                                     * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                                     * @example 2026-03-10T09:00:00Z
+                                     */
+                                    lastReminderAt?: string;
+                                    /**
+                                     * @description Distribution of the ratings by value, from 1 to 5
+                                     * @example {
+                                     *       "1": 0,
+                                     *       "2": 1,
+                                     *       "3": 4,
+                                     *       "4": 35,
+                                     *       "5": 88
+                                     *     }
+                                     */
+                                    ratingDistribution?: {
+                                        1?: number;
+                                        2?: number;
+                                        3?: number;
+                                        4?: number;
+                                        5?: number;
+                                    };
+                                    /** @description Full detail shown in the formation modal */
+                                    details?: {
+                                        title: string;
+                                        subtitle?: string;
+                                        description: string;
+                                        instructor?: string;
+                                        duration?: string;
+                                        rating?: number | string;
+                                        /** @example 4,5 (12 avis) */
+                                        ratingLabel?: string;
+                                        /**
+                                         * @description Distribution of the ratings by value, from 1 to 5
+                                         * @example {
+                                         *       "1": 0,
+                                         *       "2": 1,
+                                         *       "3": 4,
+                                         *       "4": 35,
+                                         *       "5": 88
+                                         *     }
+                                         */
+                                        ratingDistribution?: {
+                                            1?: number;
+                                            2?: number;
+                                            3?: number;
+                                            4?: number;
+                                            5?: number;
+                                        };
+                                        progress?: number;
+                                        completed?: boolean;
+                                        /** @description Configuration of the end-of-course rating component */
+                                        completionRating?: {
+                                            initialValue?: number;
+                                            max?: number;
+                                            submitted?: boolean;
+                                            disabled?: boolean;
+                                            title?: string;
+                                            helperText?: string;
+                                            submitLabel?: string;
+                                            submittedLabel?: string;
+                                        };
+                                        chapters: {
+                                            /** @example accueil-1 */
+                                            id: string;
+                                            /** @example Municipal organisation */
+                                            title: string;
+                                            description?: string;
+                                            /**
+                                             * @description Sum of the durations of its contents
+                                             * @example 25 min
+                                             */
+                                            duration?: string;
+                                            /**
+                                             * @description Sum of the durations of its contents, in seconds
+                                             * @example 1500
+                                             */
+                                            durationSeconds?: number;
+                                            completed?: boolean;
+                                            active?: boolean;
+                                            contents?: {
+                                                /** @example accueil-1-video */
+                                                id: string;
+                                                /** @example Présentation des directions et services */
+                                                title: string;
+                                                /**
+                                                 * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                                 * @example video
+                                                 * @enum {string}
+                                                 */
+                                                type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                                description?: string;
+                                                /**
+                                                 * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                                 * @example 12 min
+                                                 */
+                                                duration?: string;
+                                                /**
+                                                 * @description Duration in seconds; wins over `duration` in an administration body
+                                                 * @example 720
+                                                 */
+                                                durationSeconds?: number;
+                                                /**
+                                                 * @description Name of the stored file (stored files only)
+                                                 * @example organigramme-mairie360.pdf
+                                                 */
+                                                fileName?: string;
+                                                /**
+                                                 * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                                 * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                                 */
+                                                href?: string;
+                                                completed?: boolean;
+                                                /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                                required?: boolean;
+                                            }[];
+                                        }[];
+                                    };
+                                }[];
+                            };
+                            /** @description Configuration of the footer */
+                            footer?: {
+                                /** @example Mairie360 */
+                                productName: string;
+                                /** @example 2.1.0 */
+                                version: string;
+                                links: {
+                                    /** @example Support technique */
+                                    label: string;
+                                    /** @example /support */
+                                    href: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid search parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/courses/{courseId}/contents/{contentId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marks a content as completed
+         * @description Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter. Returns the updated progress, chapters, chapter and content. `completed: false` answers 501 (the E-learning API cannot undo a completion).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                    /** @description Content (E-learning API attachment) identifier */
+                    contentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Chapter (E-learning API module) identifier
+                         * @example 11
+                         */
+                        chapterId: string;
+                        /**
+                         * @description Only `true` is supported: the E-learning API cannot mark a module as not completed (501).
+                         * @example true
+                         */
+                        completed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Progress updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            progress: number;
+                            completedRequiredContents: number;
+                            totalRequiredContents: number;
+                            completedChapters: number;
+                            totalChapters: number;
+                            completed: boolean;
+                            chapters: {
+                                /** @example accueil-1 */
+                                id: string;
+                                /** @example Municipal organisation */
+                                title: string;
+                                description?: string;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 25 min
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 1500
+                                 */
+                                durationSeconds?: number;
+                                completed?: boolean;
+                                active?: boolean;
+                                contents?: {
+                                    /** @example accueil-1-video */
+                                    id: string;
+                                    /** @example Présentation des directions et services */
+                                    title: string;
+                                    /**
+                                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                     * @example video
+                                     * @enum {string}
+                                     */
+                                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                    description?: string;
+                                    /**
+                                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                     * @example 12 min
+                                     */
+                                    duration?: string;
+                                    /**
+                                     * @description Duration in seconds; wins over `duration` in an administration body
+                                     * @example 720
+                                     */
+                                    durationSeconds?: number;
+                                    /**
+                                     * @description Name of the stored file (stored files only)
+                                     * @example organigramme-mairie360.pdf
+                                     */
+                                    fileName?: string;
+                                    /**
+                                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                     */
+                                    href?: string;
+                                    completed?: boolean;
+                                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                    required?: boolean;
+                                }[];
+                            }[];
+                            /** @description Chapter of a formation */
+                            chapter: {
+                                /** @example accueil-1 */
+                                id: string;
+                                /** @example Municipal organisation */
+                                title: string;
+                                description?: string;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 25 min
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 1500
+                                 */
+                                durationSeconds?: number;
+                                completed?: boolean;
+                                active?: boolean;
+                                contents?: {
+                                    /** @example accueil-1-video */
+                                    id: string;
+                                    /** @example Présentation des directions et services */
+                                    title: string;
+                                    /**
+                                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                     * @example video
+                                     * @enum {string}
+                                     */
+                                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                    description?: string;
+                                    /**
+                                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                     * @example 12 min
+                                     */
+                                    duration?: string;
+                                    /**
+                                     * @description Duration in seconds; wins over `duration` in an administration body
+                                     * @example 720
+                                     */
+                                    durationSeconds?: number;
+                                    /**
+                                     * @description Name of the stored file (stored files only)
+                                     * @example organigramme-mairie360.pdf
+                                     */
+                                    fileName?: string;
+                                    /**
+                                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                     */
+                                    href?: string;
+                                    completed?: boolean;
+                                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                    required?: boolean;
+                                }[];
+                            };
+                            /** @description Learning content of a chapter */
+                            content: {
+                                /** @example accueil-1-video */
+                                id: string;
+                                /** @example Présentation des directions et services */
+                                title: string;
+                                /**
+                                 * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                 * @example video
+                                 * @enum {string}
+                                 */
+                                type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                description?: string;
+                                /**
+                                 * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                 * @example 12 min
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Duration in seconds; wins over `duration` in an administration body
+                                 * @example 720
+                                 */
+                                durationSeconds?: number;
+                                /**
+                                 * @description Name of the stored file (stored files only)
+                                 * @example organigramme-mairie360.pdf
+                                 */
+                                fileName?: string;
+                                /**
+                                 * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                 * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                 */
+                                href?: string;
+                                completed?: boolean;
+                                /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                required?: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Course, chapter or content not found, or the caller is not enrolled in the course */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not available: no upstream service stores this data yet */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads the E-learning profile
+         * @description The caller as read from Core API (`GET /api/v1/user/me/`), ready to render on the profile page. Read-only: a user edits their own profile in Settings, never through this BFF.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profile loaded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Signed-in user, as the E-learning screens expect it */
+                            user: {
+                                /** @example user-123 */
+                                id: string;
+                                /** @example Admin Système */
+                                name: string;
+                                /** @example AS */
+                                initials: string;
+                                /**
+                                 * Format: email
+                                 * @example admin@mairie360.fr
+                                 */
+                                email?: string;
+                                /** @example +262 692 00 00 00 */
+                                phone?: string;
+                                /** @example Administration */
+                                service?: string;
+                                /** @example Administrateur système */
+                                position?: string;
+                                /** @example admin */
+                                role?: string;
+                                /** @example true */
+                                isAdmin: boolean;
+                                /**
+                                 * Format: uri
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl?: string;
+                                /** @example 1 rue de la Mairie */
+                                address?: string;
+                                /** @example Saint-Denis */
+                                city?: string;
+                                /** @example 3 juillet 2026 à 09:15 */
+                                lastConnection?: string;
+                            };
+                            /** @description Configuration of the footer */
+                            footer?: {
+                                /** @example Mairie360 */
+                                productName: string;
+                                /** @example 2.1.0 */
+                                version: string;
+                                links: {
+                                    /** @example Support technique */
+                                    label: string;
+                                    /** @example /support */
+                                    href: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/courses/{courseId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rates a course the caller completed
+         * @description Stores the rating of the caller (1 to 5; a new rating replaces the previous one) in the E-learning API and returns the rating of the course.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 5 */
+                        rating: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Rating recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Average rating of the course, one decimal, the caller's included
+                             * @example 4.5
+                             */
+                            rating: number;
+                            /**
+                             * @description Number of ratings of the course, the caller's included
+                             * @example 12
+                             */
+                            ratingCount: number;
+                            /** @example 4,5 (12 avis) */
+                            ratingLabel: string;
+                            /**
+                             * @description The rating the caller just gave
+                             * @example 5
+                             */
+                            myRating: number;
+                            /**
+                             * @description Always empty: the e-learning service does not publish the distribution
+                             * @example {
+                             *       "1": 0,
+                             *       "2": 1,
+                             *       "3": 4,
+                             *       "4": 35,
+                             *       "5": 88
+                             *     }
+                             */
+                            ratingDistribution: {
+                                1?: number;
+                                2?: number;
+                                3?: number;
+                                4?: number;
+                                5?: number;
+                            };
+                            /** @description Always `true` */
+                            submitted: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid request payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course, or the caller is not enrolled in it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller has not completed the course yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/courses/{courseId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts or resumes a course
+         * @description Returns the course with its progress, the next content to open and the course URL. Nothing is written: the E-learning API records the start of a course when its first chapter is completed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Course (E-learning API formation) identifier */
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course to start or resume */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Formation shown in the catalogue */
+                            course: {
+                                /** @example accueil-agents */
+                                id: string;
+                                /** @example Accueil des nouveaux agents */
+                                title: string;
+                                description: string;
+                                instructor?: string;
+                                /**
+                                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                                 * @example 4.8
+                                 */
+                                rating?: number | string;
+                                /**
+                                 * @description Number of ratings
+                                 * @example 12
+                                 */
+                                ratingCount?: number;
+                                /**
+                                 * @description Sum of the durations of its contents
+                                 * @example 2 h 15
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Sum of the durations of its contents, in seconds
+                                 * @example 8100
+                                 */
+                                durationSeconds?: number;
+                                /** @example 4 */
+                                chapters?: number | string;
+                                /**
+                                 * @description Number of users enrolled in the course
+                                 * @example 128
+                                 */
+                                learners?: number | string;
+                                /** @example Integration */
+                                category?: string;
+                                /**
+                                 * @description Level of a formation
+                                 * @example beginner
+                                 * @enum {string}
+                                 */
+                                level?: "beginner" | "intermediate" | "advanced";
+                                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                                mandatory?: boolean;
+                                /**
+                                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                                 * @example internal
+                                 * @enum {string}
+                                 */
+                                source?: "internal" | "platform";
+                                /**
+                                 * @description Progress status of the formation for the signed-in user
+                                 * @example in-progress
+                                 * @enum {string}
+                                 */
+                                statusValue?: "not-started" | "in-progress" | "completed";
+                                /** @description Badge of a formation */
+                                titleBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                levelBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                /** @description Badge of a formation */
+                                statusBadge?: {
+                                    /** @example Obligatoire */
+                                    label: string;
+                                    /**
+                                     * @description Visual variant used by the formation badges
+                                     * @example mandatory
+                                     * @enum {string}
+                                     */
+                                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                                };
+                                progress?: number;
+                                /**
+                                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                                 * @example 2026-06-30
+                                 */
+                                deadline?: string;
+                                /**
+                                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                                 * @example 2026-03-02T08:15:00Z
+                                 */
+                                startedAt?: string;
+                                /**
+                                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                                 * @example 2026-03-20T16:40:00Z
+                                 */
+                                completedAt?: string;
+                                /**
+                                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                                 * @example 2026-03-18T10:05:00Z
+                                 */
+                                lastActivityAt?: string;
+                                /**
+                                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                                 * @example 2026-03-10T09:00:00Z
+                                 */
+                                lastReminderAt?: string;
+                                /**
+                                 * @description Distribution of the ratings by value, from 1 to 5
+                                 * @example {
+                                 *       "1": 0,
+                                 *       "2": 1,
+                                 *       "3": 4,
+                                 *       "4": 35,
+                                 *       "5": 88
+                                 *     }
+                                 */
+                                ratingDistribution?: {
+                                    1?: number;
+                                    2?: number;
+                                    3?: number;
+                                    4?: number;
+                                    5?: number;
+                                };
+                                /** @description Full detail shown in the formation modal */
+                                details?: {
+                                    title: string;
+                                    subtitle?: string;
+                                    description: string;
+                                    instructor?: string;
+                                    duration?: string;
+                                    rating?: number | string;
+                                    /** @example 4,5 (12 avis) */
+                                    ratingLabel?: string;
+                                    /**
+                                     * @description Distribution of the ratings by value, from 1 to 5
+                                     * @example {
+                                     *       "1": 0,
+                                     *       "2": 1,
+                                     *       "3": 4,
+                                     *       "4": 35,
+                                     *       "5": 88
+                                     *     }
+                                     */
+                                    ratingDistribution?: {
+                                        1?: number;
+                                        2?: number;
+                                        3?: number;
+                                        4?: number;
+                                        5?: number;
+                                    };
+                                    progress?: number;
+                                    completed?: boolean;
+                                    /** @description Configuration of the end-of-course rating component */
+                                    completionRating?: {
+                                        initialValue?: number;
+                                        max?: number;
+                                        submitted?: boolean;
+                                        disabled?: boolean;
+                                        title?: string;
+                                        helperText?: string;
+                                        submitLabel?: string;
+                                        submittedLabel?: string;
+                                    };
+                                    chapters: {
+                                        /** @example accueil-1 */
+                                        id: string;
+                                        /** @example Municipal organisation */
+                                        title: string;
+                                        description?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents
+                                         * @example 25 min
+                                         */
+                                        duration?: string;
+                                        /**
+                                         * @description Sum of the durations of its contents, in seconds
+                                         * @example 1500
+                                         */
+                                        durationSeconds?: number;
+                                        completed?: boolean;
+                                        active?: boolean;
+                                        contents?: {
+                                            /** @example accueil-1-video */
+                                            id: string;
+                                            /** @example Présentation des directions et services */
+                                            title: string;
+                                            /**
+                                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                             * @example video
+                                             * @enum {string}
+                                             */
+                                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                            description?: string;
+                                            /**
+                                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                             * @example 12 min
+                                             */
+                                            duration?: string;
+                                            /**
+                                             * @description Duration in seconds; wins over `duration` in an administration body
+                                             * @example 720
+                                             */
+                                            durationSeconds?: number;
+                                            /**
+                                             * @description Name of the stored file (stored files only)
+                                             * @example organigramme-mairie360.pdf
+                                             */
+                                            fileName?: string;
+                                            /**
+                                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                             */
+                                            href?: string;
+                                            completed?: boolean;
+                                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                            required?: boolean;
+                                        }[];
+                                    }[];
+                                };
+                            };
+                            nextContentId?: string;
+                            redirectUrl?: string;
+                        };
+                    };
+                };
+                /** @description Invalid request payload */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown course, or the caller is not enrolled in it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -19293,6 +23065,8 @@ export interface components {
             calendar_api: "Connected" | "Unreachable";
             /** @enum {string} */
             message_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            elearning_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -25586,6 +29360,2779 @@ export interface components {
              * @example 0
              */
             unreadCount?: number;
+        };
+        /**
+         * @description Progress status of the formation for the signed-in user
+         * @example in-progress
+         * @enum {string}
+         */
+        CourseStatus: "not-started" | "in-progress" | "completed";
+        /**
+         * @description Status filter available in the catalogue
+         * @example all
+         * @enum {string}
+         */
+        CatalogStatusFilter: "all" | "not-started" | "in-progress" | "completed";
+        /**
+         * @description Visual variant used by the formation badges
+         * @example mandatory
+         * @enum {string}
+         */
+        BadgeVariant: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+        /**
+         * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+         * @example video
+         * @enum {string}
+         */
+        ContentType: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+        /**
+         * @description Level of a formation
+         * @example beginner
+         * @enum {string}
+         */
+        CourseLevel: "beginner" | "intermediate" | "advanced";
+        /**
+         * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+         * @example internal
+         * @enum {string}
+         */
+        CourseSource: "internal" | "platform";
+        /**
+         * @description Distribution of the ratings by value, from 1 to 5
+         * @example {
+         *       "1": 0,
+         *       "2": 1,
+         *       "3": 4,
+         *       "4": 35,
+         *       "5": 88
+         *     }
+         */
+        RatingDistribution: {
+            1?: number;
+            2?: number;
+            3?: number;
+            4?: number;
+            5?: number;
+        };
+        /** @description Configuration of the end-of-course rating component */
+        CompletionRating: {
+            initialValue?: number;
+            max?: number;
+            submitted?: boolean;
+            disabled?: boolean;
+            title?: string;
+            helperText?: string;
+            submitLabel?: string;
+            submittedLabel?: string;
+        };
+        /** @description Filter option ready to display in the front */
+        FilterOption: {
+            /** @example En cours */
+            label: string;
+            /** @example in-progress */
+            value: string;
+            disabled?: boolean;
+        };
+        /** @description Summary statistic to display in the catalogue */
+        StatCard: {
+            /** @example Formations en cours */
+            label: string;
+            /** @example 3 */
+            value: string | number;
+            /** @example #2563eb */
+            iconColor?: string;
+        };
+        /** @description Badge of a formation */
+        CourseBadge: {
+            /** @example Obligatoire */
+            label: string;
+            /**
+             * @description Visual variant used by the formation badges
+             * @example mandatory
+             * @enum {string}
+             */
+            variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+        };
+        /** @description Link shown in the footer */
+        FooterLink: {
+            /** @example Support technique */
+            label: string;
+            /** @example /support */
+            href: string;
+        };
+        /** @description Configuration of the footer */
+        FooterConfig: {
+            /** @example Mairie360 */
+            productName: string;
+            /** @example 2.1.0 */
+            version: string;
+            links: {
+                /** @example Support technique */
+                label: string;
+                /** @example /support */
+                href: string;
+            }[];
+        };
+        /** @description Signed-in user, as the E-learning screens expect it */
+        CurrentUser: {
+            /** @example user-123 */
+            id: string;
+            /** @example Admin Système */
+            name: string;
+            /** @example AS */
+            initials: string;
+            /**
+             * Format: email
+             * @example admin@mairie360.fr
+             */
+            email?: string;
+            /** @example +262 692 00 00 00 */
+            phone?: string;
+            /** @example Administration */
+            service?: string;
+            /** @example Administrateur système */
+            position?: string;
+            /** @example admin */
+            role?: string;
+            /** @example true */
+            isAdmin: boolean;
+            /**
+             * Format: uri
+             * @example https://example.com/avatar.jpg
+             */
+            avatarUrl?: string;
+            /** @example 1 rue de la Mairie */
+            address?: string;
+            /** @example Saint-Denis */
+            city?: string;
+            /** @example 3 juillet 2026 à 09:15 */
+            lastConnection?: string;
+        };
+        /** @description Summary of the notifications of the signed-in user */
+        NotificationSummary: {
+            /** @example 3 */
+            unreadCount: number;
+        };
+        /** @description Learning content of a chapter */
+        CourseContent: {
+            /** @example accueil-1-video */
+            id: string;
+            /** @example Présentation des directions et services */
+            title: string;
+            /**
+             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+             * @example video
+             * @enum {string}
+             */
+            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+            description?: string;
+            /**
+             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+             * @example 12 min
+             */
+            duration?: string;
+            /**
+             * @description Duration in seconds; wins over `duration` in an administration body
+             * @example 720
+             */
+            durationSeconds?: number;
+            /**
+             * @description Name of the stored file (stored files only)
+             * @example organigramme-mairie360.pdf
+             */
+            fileName?: string;
+            /**
+             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+             */
+            href?: string;
+            completed?: boolean;
+            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+            required?: boolean;
+        };
+        /** @description Chapter of a formation */
+        CourseChapter: {
+            /** @example accueil-1 */
+            id: string;
+            /** @example Municipal organisation */
+            title: string;
+            description?: string;
+            /**
+             * @description Sum of the durations of its contents
+             * @example 25 min
+             */
+            duration?: string;
+            /**
+             * @description Sum of the durations of its contents, in seconds
+             * @example 1500
+             */
+            durationSeconds?: number;
+            completed?: boolean;
+            active?: boolean;
+            contents?: {
+                /** @example accueil-1-video */
+                id: string;
+                /** @example Présentation des directions et services */
+                title: string;
+                /**
+                 * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                 * @example video
+                 * @enum {string}
+                 */
+                type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                description?: string;
+                /**
+                 * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                 * @example 12 min
+                 */
+                duration?: string;
+                /**
+                 * @description Duration in seconds; wins over `duration` in an administration body
+                 * @example 720
+                 */
+                durationSeconds?: number;
+                /**
+                 * @description Name of the stored file (stored files only)
+                 * @example organigramme-mairie360.pdf
+                 */
+                fileName?: string;
+                /**
+                 * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                 * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                 */
+                href?: string;
+                completed?: boolean;
+                /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                required?: boolean;
+            }[];
+        };
+        /** @description Full detail shown in the formation modal */
+        ElearningCourseDetails: {
+            title: string;
+            subtitle?: string;
+            description: string;
+            instructor?: string;
+            duration?: string;
+            rating?: number | string;
+            /** @example 4,5 (12 avis) */
+            ratingLabel?: string;
+            /**
+             * @description Distribution of the ratings by value, from 1 to 5
+             * @example {
+             *       "1": 0,
+             *       "2": 1,
+             *       "3": 4,
+             *       "4": 35,
+             *       "5": 88
+             *     }
+             */
+            ratingDistribution?: {
+                1?: number;
+                2?: number;
+                3?: number;
+                4?: number;
+                5?: number;
+            };
+            progress?: number;
+            completed?: boolean;
+            /** @description Configuration of the end-of-course rating component */
+            completionRating?: {
+                initialValue?: number;
+                max?: number;
+                submitted?: boolean;
+                disabled?: boolean;
+                title?: string;
+                helperText?: string;
+                submitLabel?: string;
+                submittedLabel?: string;
+            };
+            chapters: {
+                /** @example accueil-1 */
+                id: string;
+                /** @example Municipal organisation */
+                title: string;
+                description?: string;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 25 min
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 1500
+                 */
+                durationSeconds?: number;
+                completed?: boolean;
+                active?: boolean;
+                contents?: {
+                    /** @example accueil-1-video */
+                    id: string;
+                    /** @example Présentation des directions et services */
+                    title: string;
+                    /**
+                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                     * @example video
+                     * @enum {string}
+                     */
+                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                    description?: string;
+                    /**
+                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                     * @example 12 min
+                     */
+                    duration?: string;
+                    /**
+                     * @description Duration in seconds; wins over `duration` in an administration body
+                     * @example 720
+                     */
+                    durationSeconds?: number;
+                    /**
+                     * @description Name of the stored file (stored files only)
+                     * @example organigramme-mairie360.pdf
+                     */
+                    fileName?: string;
+                    /**
+                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                     */
+                    href?: string;
+                    completed?: boolean;
+                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                    required?: boolean;
+                }[];
+            }[];
+        };
+        /** @description Formation shown in the catalogue */
+        ElearningCourse: {
+            /** @example accueil-agents */
+            id: string;
+            /** @example Accueil des nouveaux agents */
+            title: string;
+            description: string;
+            instructor?: string;
+            /**
+             * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+             * @example 4.8
+             */
+            rating?: number | string;
+            /**
+             * @description Number of ratings
+             * @example 12
+             */
+            ratingCount?: number;
+            /**
+             * @description Sum of the durations of its contents
+             * @example 2 h 15
+             */
+            duration?: string;
+            /**
+             * @description Sum of the durations of its contents, in seconds
+             * @example 8100
+             */
+            durationSeconds?: number;
+            /** @example 4 */
+            chapters?: number | string;
+            /**
+             * @description Number of users enrolled in the course
+             * @example 128
+             */
+            learners?: number | string;
+            /** @example Integration */
+            category?: string;
+            /**
+             * @description Level of a formation
+             * @example beginner
+             * @enum {string}
+             */
+            level?: "beginner" | "intermediate" | "advanced";
+            /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+            mandatory?: boolean;
+            /**
+             * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+             * @example internal
+             * @enum {string}
+             */
+            source?: "internal" | "platform";
+            /**
+             * @description Progress status of the formation for the signed-in user
+             * @example in-progress
+             * @enum {string}
+             */
+            statusValue?: "not-started" | "in-progress" | "completed";
+            /** @description Badge of a formation */
+            titleBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            /** @description Badge of a formation */
+            levelBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            /** @description Badge of a formation */
+            statusBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            progress?: number;
+            /**
+             * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+             * @example 2026-06-30
+             */
+            deadline?: string;
+            /**
+             * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+             * @example 2026-03-02T08:15:00Z
+             */
+            startedAt?: string;
+            /**
+             * @description Completion of the course by the caller (RFC 3339), absent while not completed
+             * @example 2026-03-20T16:40:00Z
+             */
+            completedAt?: string;
+            /**
+             * @description Latest chapter the caller completed (RFC 3339), absent before any
+             * @example 2026-03-18T10:05:00Z
+             */
+            lastActivityAt?: string;
+            /**
+             * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+             * @example 2026-03-10T09:00:00Z
+             */
+            lastReminderAt?: string;
+            /**
+             * @description Distribution of the ratings by value, from 1 to 5
+             * @example {
+             *       "1": 0,
+             *       "2": 1,
+             *       "3": 4,
+             *       "4": 35,
+             *       "5": 88
+             *     }
+             */
+            ratingDistribution?: {
+                1?: number;
+                2?: number;
+                3?: number;
+                4?: number;
+                5?: number;
+            };
+            /** @description Full detail shown in the formation modal */
+            details?: {
+                title: string;
+                subtitle?: string;
+                description: string;
+                instructor?: string;
+                duration?: string;
+                rating?: number | string;
+                /** @example 4,5 (12 avis) */
+                ratingLabel?: string;
+                /**
+                 * @description Distribution of the ratings by value, from 1 to 5
+                 * @example {
+                 *       "1": 0,
+                 *       "2": 1,
+                 *       "3": 4,
+                 *       "4": 35,
+                 *       "5": 88
+                 *     }
+                 */
+                ratingDistribution?: {
+                    1?: number;
+                    2?: number;
+                    3?: number;
+                    4?: number;
+                    5?: number;
+                };
+                progress?: number;
+                completed?: boolean;
+                /** @description Configuration of the end-of-course rating component */
+                completionRating?: {
+                    initialValue?: number;
+                    max?: number;
+                    submitted?: boolean;
+                    disabled?: boolean;
+                    title?: string;
+                    helperText?: string;
+                    submitLabel?: string;
+                    submittedLabel?: string;
+                };
+                chapters: {
+                    /** @example accueil-1 */
+                    id: string;
+                    /** @example Municipal organisation */
+                    title: string;
+                    description?: string;
+                    /**
+                     * @description Sum of the durations of its contents
+                     * @example 25 min
+                     */
+                    duration?: string;
+                    /**
+                     * @description Sum of the durations of its contents, in seconds
+                     * @example 1500
+                     */
+                    durationSeconds?: number;
+                    completed?: boolean;
+                    active?: boolean;
+                    contents?: {
+                        /** @example accueil-1-video */
+                        id: string;
+                        /** @example Présentation des directions et services */
+                        title: string;
+                        /**
+                         * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                         * @example video
+                         * @enum {string}
+                         */
+                        type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                        description?: string;
+                        /**
+                         * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                         * @example 12 min
+                         */
+                        duration?: string;
+                        /**
+                         * @description Duration in seconds; wins over `duration` in an administration body
+                         * @example 720
+                         */
+                        durationSeconds?: number;
+                        /**
+                         * @description Name of the stored file (stored files only)
+                         * @example organigramme-mairie360.pdf
+                         */
+                        fileName?: string;
+                        /**
+                         * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                         * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                         */
+                        href?: string;
+                        completed?: boolean;
+                        /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                        required?: boolean;
+                    }[];
+                }[];
+            };
+        };
+        /** @description Formation to create. Its chapters (`details.chapters`) and their contents are created in order; a new content can only be a `link` (with its `href`), a `quiz` or `other`: there is no upload. Chapter and content ids are ignored. */
+        AdminCourseCreateBody: {
+            /**
+             * @description Ignored: the e-learning service allocates the id
+             * @example new-course
+             */
+            id?: string;
+            /** @example Accueil des nouveaux agents */
+            title: string;
+            description: string;
+            instructor?: string;
+            /**
+             * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+             * @example 4.8
+             */
+            rating?: number | string;
+            /**
+             * @description Number of ratings
+             * @example 12
+             */
+            ratingCount?: number;
+            /**
+             * @description Sum of the durations of its contents
+             * @example 2 h 15
+             */
+            duration?: string;
+            /**
+             * @description Sum of the durations of its contents, in seconds
+             * @example 8100
+             */
+            durationSeconds?: number;
+            /** @example 4 */
+            chapters?: number | string;
+            /**
+             * @description Number of users enrolled in the course
+             * @example 128
+             */
+            learners?: number | string;
+            /** @example Integration */
+            category?: string;
+            /**
+             * @description Level of a formation
+             * @example beginner
+             * @enum {string}
+             */
+            level?: "beginner" | "intermediate" | "advanced";
+            /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+            mandatory?: boolean;
+            /**
+             * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+             * @example internal
+             * @enum {string}
+             */
+            source?: "internal" | "platform";
+            /**
+             * @description Progress status of the formation for the signed-in user
+             * @example in-progress
+             * @enum {string}
+             */
+            statusValue?: "not-started" | "in-progress" | "completed";
+            /** @description Badge of a formation */
+            titleBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            /** @description Badge of a formation */
+            levelBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            /** @description Badge of a formation */
+            statusBadge?: {
+                /** @example Obligatoire */
+                label: string;
+                /**
+                 * @description Visual variant used by the formation badges
+                 * @example mandatory
+                 * @enum {string}
+                 */
+                variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+            };
+            progress?: number;
+            /**
+             * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+             * @example 2026-06-30
+             */
+            deadline?: string;
+            /**
+             * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+             * @example 2026-03-02T08:15:00Z
+             */
+            startedAt?: string;
+            /**
+             * @description Completion of the course by the caller (RFC 3339), absent while not completed
+             * @example 2026-03-20T16:40:00Z
+             */
+            completedAt?: string;
+            /**
+             * @description Latest chapter the caller completed (RFC 3339), absent before any
+             * @example 2026-03-18T10:05:00Z
+             */
+            lastActivityAt?: string;
+            /**
+             * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+             * @example 2026-03-10T09:00:00Z
+             */
+            lastReminderAt?: string;
+            /**
+             * @description Distribution of the ratings by value, from 1 to 5
+             * @example {
+             *       "1": 0,
+             *       "2": 1,
+             *       "3": 4,
+             *       "4": 35,
+             *       "5": 88
+             *     }
+             */
+            ratingDistribution?: {
+                1?: number;
+                2?: number;
+                3?: number;
+                4?: number;
+                5?: number;
+            };
+            /** @description Full detail shown in the formation modal */
+            details?: {
+                title: string;
+                subtitle?: string;
+                description: string;
+                instructor?: string;
+                duration?: string;
+                rating?: number | string;
+                /** @example 4,5 (12 avis) */
+                ratingLabel?: string;
+                /**
+                 * @description Distribution of the ratings by value, from 1 to 5
+                 * @example {
+                 *       "1": 0,
+                 *       "2": 1,
+                 *       "3": 4,
+                 *       "4": 35,
+                 *       "5": 88
+                 *     }
+                 */
+                ratingDistribution?: {
+                    1?: number;
+                    2?: number;
+                    3?: number;
+                    4?: number;
+                    5?: number;
+                };
+                progress?: number;
+                completed?: boolean;
+                /** @description Configuration of the end-of-course rating component */
+                completionRating?: {
+                    initialValue?: number;
+                    max?: number;
+                    submitted?: boolean;
+                    disabled?: boolean;
+                    title?: string;
+                    helperText?: string;
+                    submitLabel?: string;
+                    submittedLabel?: string;
+                };
+                chapters: {
+                    /** @example accueil-1 */
+                    id: string;
+                    /** @example Municipal organisation */
+                    title: string;
+                    description?: string;
+                    /**
+                     * @description Sum of the durations of its contents
+                     * @example 25 min
+                     */
+                    duration?: string;
+                    /**
+                     * @description Sum of the durations of its contents, in seconds
+                     * @example 1500
+                     */
+                    durationSeconds?: number;
+                    completed?: boolean;
+                    active?: boolean;
+                    contents?: {
+                        /** @example accueil-1-video */
+                        id: string;
+                        /** @example Présentation des directions et services */
+                        title: string;
+                        /**
+                         * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                         * @example video
+                         * @enum {string}
+                         */
+                        type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                        description?: string;
+                        /**
+                         * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                         * @example 12 min
+                         */
+                        duration?: string;
+                        /**
+                         * @description Duration in seconds; wins over `duration` in an administration body
+                         * @example 720
+                         */
+                        durationSeconds?: number;
+                        /**
+                         * @description Name of the stored file (stored files only)
+                         * @example organigramme-mairie360.pdf
+                         */
+                        fileName?: string;
+                        /**
+                         * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                         * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                         */
+                        href?: string;
+                        completed?: boolean;
+                        /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                        required?: boolean;
+                    }[];
+                }[];
+            };
+        };
+        ElearningCatalogQuery: {
+            /** @example accueil */
+            search?: string;
+            /** @example Integration */
+            category?: string;
+            /**
+             * @description Status filter available in the catalogue
+             * @example all
+             * @enum {string}
+             */
+            status?: "all" | "not-started" | "in-progress" | "completed";
+            /** @example 1 */
+            page?: number;
+            /** @example 10 */
+            pageSize?: number;
+        };
+        /** @description Full model of the E-learning catalogue */
+        ElearningCatalogView: {
+            /** @example Centre de Formation */
+            title: string;
+            /** @example Développez vos compétences professionnelles */
+            subtitle?: string;
+            /** @example 14 */
+            certificationCount: number;
+            /** @example Aucune formation ne correspond à votre recherche. */
+            emptyLabel: string;
+            statuses: {
+                /** @example En cours */
+                label: string;
+                /** @example in-progress */
+                value: string;
+                disabled?: boolean;
+            }[];
+            categories?: {
+                /** @example En cours */
+                label: string;
+                /** @example in-progress */
+                value: string;
+                disabled?: boolean;
+            }[];
+            stats?: {
+                /** @example Formations en cours */
+                label: string;
+                /** @example 3 */
+                value: string | number;
+                /** @example #2563eb */
+                iconColor?: string;
+            }[];
+            adminStats?: {
+                totalCourses: number;
+                totalLearners: number;
+                mandatoryCourses: number;
+                totalContents: number;
+                averageRating: number;
+                completionRate: number;
+            };
+            courses: {
+                /** @example accueil-agents */
+                id: string;
+                /** @example Accueil des nouveaux agents */
+                title: string;
+                description: string;
+                instructor?: string;
+                /**
+                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                 * @example 4.8
+                 */
+                rating?: number | string;
+                /**
+                 * @description Number of ratings
+                 * @example 12
+                 */
+                ratingCount?: number;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 2 h 15
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 8100
+                 */
+                durationSeconds?: number;
+                /** @example 4 */
+                chapters?: number | string;
+                /**
+                 * @description Number of users enrolled in the course
+                 * @example 128
+                 */
+                learners?: number | string;
+                /** @example Integration */
+                category?: string;
+                /**
+                 * @description Level of a formation
+                 * @example beginner
+                 * @enum {string}
+                 */
+                level?: "beginner" | "intermediate" | "advanced";
+                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                mandatory?: boolean;
+                /**
+                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                 * @example internal
+                 * @enum {string}
+                 */
+                source?: "internal" | "platform";
+                /**
+                 * @description Progress status of the formation for the signed-in user
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                statusValue?: "not-started" | "in-progress" | "completed";
+                /** @description Badge of a formation */
+                titleBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                levelBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                statusBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                progress?: number;
+                /**
+                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                 * @example 2026-06-30
+                 */
+                deadline?: string;
+                /**
+                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                 * @example 2026-03-02T08:15:00Z
+                 */
+                startedAt?: string;
+                /**
+                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                 * @example 2026-03-20T16:40:00Z
+                 */
+                completedAt?: string;
+                /**
+                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                 * @example 2026-03-18T10:05:00Z
+                 */
+                lastActivityAt?: string;
+                /**
+                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                 * @example 2026-03-10T09:00:00Z
+                 */
+                lastReminderAt?: string;
+                /**
+                 * @description Distribution of the ratings by value, from 1 to 5
+                 * @example {
+                 *       "1": 0,
+                 *       "2": 1,
+                 *       "3": 4,
+                 *       "4": 35,
+                 *       "5": 88
+                 *     }
+                 */
+                ratingDistribution?: {
+                    1?: number;
+                    2?: number;
+                    3?: number;
+                    4?: number;
+                    5?: number;
+                };
+                /** @description Full detail shown in the formation modal */
+                details?: {
+                    title: string;
+                    subtitle?: string;
+                    description: string;
+                    instructor?: string;
+                    duration?: string;
+                    rating?: number | string;
+                    /** @example 4,5 (12 avis) */
+                    ratingLabel?: string;
+                    /**
+                     * @description Distribution of the ratings by value, from 1 to 5
+                     * @example {
+                     *       "1": 0,
+                     *       "2": 1,
+                     *       "3": 4,
+                     *       "4": 35,
+                     *       "5": 88
+                     *     }
+                     */
+                    ratingDistribution?: {
+                        1?: number;
+                        2?: number;
+                        3?: number;
+                        4?: number;
+                        5?: number;
+                    };
+                    progress?: number;
+                    completed?: boolean;
+                    /** @description Configuration of the end-of-course rating component */
+                    completionRating?: {
+                        initialValue?: number;
+                        max?: number;
+                        submitted?: boolean;
+                        disabled?: boolean;
+                        title?: string;
+                        helperText?: string;
+                        submitLabel?: string;
+                        submittedLabel?: string;
+                    };
+                    chapters: {
+                        /** @example accueil-1 */
+                        id: string;
+                        /** @example Municipal organisation */
+                        title: string;
+                        description?: string;
+                        /**
+                         * @description Sum of the durations of its contents
+                         * @example 25 min
+                         */
+                        duration?: string;
+                        /**
+                         * @description Sum of the durations of its contents, in seconds
+                         * @example 1500
+                         */
+                        durationSeconds?: number;
+                        completed?: boolean;
+                        active?: boolean;
+                        contents?: {
+                            /** @example accueil-1-video */
+                            id: string;
+                            /** @example Présentation des directions et services */
+                            title: string;
+                            /**
+                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                             * @example video
+                             * @enum {string}
+                             */
+                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                            description?: string;
+                            /**
+                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                             * @example 12 min
+                             */
+                            duration?: string;
+                            /**
+                             * @description Duration in seconds; wins over `duration` in an administration body
+                             * @example 720
+                             */
+                            durationSeconds?: number;
+                            /**
+                             * @description Name of the stored file (stored files only)
+                             * @example organigramme-mairie360.pdf
+                             */
+                            fileName?: string;
+                            /**
+                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                             */
+                            href?: string;
+                            completed?: boolean;
+                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                            required?: boolean;
+                        }[];
+                    }[];
+                };
+            }[];
+        };
+        /** @description Response loading the E-learning catalogue */
+        ElearningCatalogResponse: {
+            /** @description Signed-in user, as the E-learning screens expect it */
+            user: {
+                /** @example user-123 */
+                id: string;
+                /** @example Admin Système */
+                name: string;
+                /** @example AS */
+                initials: string;
+                /**
+                 * Format: email
+                 * @example admin@mairie360.fr
+                 */
+                email?: string;
+                /** @example +262 692 00 00 00 */
+                phone?: string;
+                /** @example Administration */
+                service?: string;
+                /** @example Administrateur système */
+                position?: string;
+                /** @example admin */
+                role?: string;
+                /** @example true */
+                isAdmin: boolean;
+                /**
+                 * Format: uri
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl?: string;
+                /** @example 1 rue de la Mairie */
+                address?: string;
+                /** @example Saint-Denis */
+                city?: string;
+                /** @example 3 juillet 2026 à 09:15 */
+                lastConnection?: string;
+            };
+            /** @description Summary of the notifications of the signed-in user */
+            notifications: {
+                /** @example 3 */
+                unreadCount: number;
+            };
+            /** @description Full model of the E-learning catalogue */
+            catalog: {
+                /** @example Centre de Formation */
+                title: string;
+                /** @example Développez vos compétences professionnelles */
+                subtitle?: string;
+                /** @example 14 */
+                certificationCount: number;
+                /** @example Aucune formation ne correspond à votre recherche. */
+                emptyLabel: string;
+                statuses: {
+                    /** @example En cours */
+                    label: string;
+                    /** @example in-progress */
+                    value: string;
+                    disabled?: boolean;
+                }[];
+                categories?: {
+                    /** @example En cours */
+                    label: string;
+                    /** @example in-progress */
+                    value: string;
+                    disabled?: boolean;
+                }[];
+                stats?: {
+                    /** @example Formations en cours */
+                    label: string;
+                    /** @example 3 */
+                    value: string | number;
+                    /** @example #2563eb */
+                    iconColor?: string;
+                }[];
+                adminStats?: {
+                    totalCourses: number;
+                    totalLearners: number;
+                    mandatoryCourses: number;
+                    totalContents: number;
+                    averageRating: number;
+                    completionRate: number;
+                };
+                courses: {
+                    /** @example accueil-agents */
+                    id: string;
+                    /** @example Accueil des nouveaux agents */
+                    title: string;
+                    description: string;
+                    instructor?: string;
+                    /**
+                     * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                     * @example 4.8
+                     */
+                    rating?: number | string;
+                    /**
+                     * @description Number of ratings
+                     * @example 12
+                     */
+                    ratingCount?: number;
+                    /**
+                     * @description Sum of the durations of its contents
+                     * @example 2 h 15
+                     */
+                    duration?: string;
+                    /**
+                     * @description Sum of the durations of its contents, in seconds
+                     * @example 8100
+                     */
+                    durationSeconds?: number;
+                    /** @example 4 */
+                    chapters?: number | string;
+                    /**
+                     * @description Number of users enrolled in the course
+                     * @example 128
+                     */
+                    learners?: number | string;
+                    /** @example Integration */
+                    category?: string;
+                    /**
+                     * @description Level of a formation
+                     * @example beginner
+                     * @enum {string}
+                     */
+                    level?: "beginner" | "intermediate" | "advanced";
+                    /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                    mandatory?: boolean;
+                    /**
+                     * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                     * @example internal
+                     * @enum {string}
+                     */
+                    source?: "internal" | "platform";
+                    /**
+                     * @description Progress status of the formation for the signed-in user
+                     * @example in-progress
+                     * @enum {string}
+                     */
+                    statusValue?: "not-started" | "in-progress" | "completed";
+                    /** @description Badge of a formation */
+                    titleBadge?: {
+                        /** @example Obligatoire */
+                        label: string;
+                        /**
+                         * @description Visual variant used by the formation badges
+                         * @example mandatory
+                         * @enum {string}
+                         */
+                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                    };
+                    /** @description Badge of a formation */
+                    levelBadge?: {
+                        /** @example Obligatoire */
+                        label: string;
+                        /**
+                         * @description Visual variant used by the formation badges
+                         * @example mandatory
+                         * @enum {string}
+                         */
+                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                    };
+                    /** @description Badge of a formation */
+                    statusBadge?: {
+                        /** @example Obligatoire */
+                        label: string;
+                        /**
+                         * @description Visual variant used by the formation badges
+                         * @example mandatory
+                         * @enum {string}
+                         */
+                        variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                    };
+                    progress?: number;
+                    /**
+                     * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                     * @example 2026-06-30
+                     */
+                    deadline?: string;
+                    /**
+                     * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                     * @example 2026-03-02T08:15:00Z
+                     */
+                    startedAt?: string;
+                    /**
+                     * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                     * @example 2026-03-20T16:40:00Z
+                     */
+                    completedAt?: string;
+                    /**
+                     * @description Latest chapter the caller completed (RFC 3339), absent before any
+                     * @example 2026-03-18T10:05:00Z
+                     */
+                    lastActivityAt?: string;
+                    /**
+                     * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                     * @example 2026-03-10T09:00:00Z
+                     */
+                    lastReminderAt?: string;
+                    /**
+                     * @description Distribution of the ratings by value, from 1 to 5
+                     * @example {
+                     *       "1": 0,
+                     *       "2": 1,
+                     *       "3": 4,
+                     *       "4": 35,
+                     *       "5": 88
+                     *     }
+                     */
+                    ratingDistribution?: {
+                        1?: number;
+                        2?: number;
+                        3?: number;
+                        4?: number;
+                        5?: number;
+                    };
+                    /** @description Full detail shown in the formation modal */
+                    details?: {
+                        title: string;
+                        subtitle?: string;
+                        description: string;
+                        instructor?: string;
+                        duration?: string;
+                        rating?: number | string;
+                        /** @example 4,5 (12 avis) */
+                        ratingLabel?: string;
+                        /**
+                         * @description Distribution of the ratings by value, from 1 to 5
+                         * @example {
+                         *       "1": 0,
+                         *       "2": 1,
+                         *       "3": 4,
+                         *       "4": 35,
+                         *       "5": 88
+                         *     }
+                         */
+                        ratingDistribution?: {
+                            1?: number;
+                            2?: number;
+                            3?: number;
+                            4?: number;
+                            5?: number;
+                        };
+                        progress?: number;
+                        completed?: boolean;
+                        /** @description Configuration of the end-of-course rating component */
+                        completionRating?: {
+                            initialValue?: number;
+                            max?: number;
+                            submitted?: boolean;
+                            disabled?: boolean;
+                            title?: string;
+                            helperText?: string;
+                            submitLabel?: string;
+                            submittedLabel?: string;
+                        };
+                        chapters: {
+                            /** @example accueil-1 */
+                            id: string;
+                            /** @example Municipal organisation */
+                            title: string;
+                            description?: string;
+                            /**
+                             * @description Sum of the durations of its contents
+                             * @example 25 min
+                             */
+                            duration?: string;
+                            /**
+                             * @description Sum of the durations of its contents, in seconds
+                             * @example 1500
+                             */
+                            durationSeconds?: number;
+                            completed?: boolean;
+                            active?: boolean;
+                            contents?: {
+                                /** @example accueil-1-video */
+                                id: string;
+                                /** @example Présentation des directions et services */
+                                title: string;
+                                /**
+                                 * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                                 * @example video
+                                 * @enum {string}
+                                 */
+                                type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                                description?: string;
+                                /**
+                                 * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                                 * @example 12 min
+                                 */
+                                duration?: string;
+                                /**
+                                 * @description Duration in seconds; wins over `duration` in an administration body
+                                 * @example 720
+                                 */
+                                durationSeconds?: number;
+                                /**
+                                 * @description Name of the stored file (stored files only)
+                                 * @example organigramme-mairie360.pdf
+                                 */
+                                fileName?: string;
+                                /**
+                                 * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                                 * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                                 */
+                                href?: string;
+                                completed?: boolean;
+                                /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                                required?: boolean;
+                            }[];
+                        }[];
+                    };
+                }[];
+            };
+            /** @description Configuration of the footer */
+            footer?: {
+                /** @example Mairie360 */
+                productName: string;
+                /** @example 2.1.0 */
+                version: string;
+                links: {
+                    /** @example Support technique */
+                    label: string;
+                    /** @example /support */
+                    href: string;
+                }[];
+            };
+        };
+        /** @description Formation created or updated by an administrator: `course` is the course as it was sent, with its normalised fields and the id of the e-learning service. The ids of new chapters and contents are known once the catalogue is read again. */
+        AdminCourseResponse: {
+            /**
+             * @description Id of the course in the e-learning service
+             * @example 42
+             */
+            id: string;
+            /** @description Formation shown in the catalogue */
+            course: {
+                /** @example accueil-agents */
+                id: string;
+                /** @example Accueil des nouveaux agents */
+                title: string;
+                description: string;
+                instructor?: string;
+                /**
+                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                 * @example 4.8
+                 */
+                rating?: number | string;
+                /**
+                 * @description Number of ratings
+                 * @example 12
+                 */
+                ratingCount?: number;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 2 h 15
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 8100
+                 */
+                durationSeconds?: number;
+                /** @example 4 */
+                chapters?: number | string;
+                /**
+                 * @description Number of users enrolled in the course
+                 * @example 128
+                 */
+                learners?: number | string;
+                /** @example Integration */
+                category?: string;
+                /**
+                 * @description Level of a formation
+                 * @example beginner
+                 * @enum {string}
+                 */
+                level?: "beginner" | "intermediate" | "advanced";
+                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                mandatory?: boolean;
+                /**
+                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                 * @example internal
+                 * @enum {string}
+                 */
+                source?: "internal" | "platform";
+                /**
+                 * @description Progress status of the formation for the signed-in user
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                statusValue?: "not-started" | "in-progress" | "completed";
+                /** @description Badge of a formation */
+                titleBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                levelBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                statusBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                progress?: number;
+                /**
+                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                 * @example 2026-06-30
+                 */
+                deadline?: string;
+                /**
+                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                 * @example 2026-03-02T08:15:00Z
+                 */
+                startedAt?: string;
+                /**
+                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                 * @example 2026-03-20T16:40:00Z
+                 */
+                completedAt?: string;
+                /**
+                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                 * @example 2026-03-18T10:05:00Z
+                 */
+                lastActivityAt?: string;
+                /**
+                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                 * @example 2026-03-10T09:00:00Z
+                 */
+                lastReminderAt?: string;
+                /**
+                 * @description Distribution of the ratings by value, from 1 to 5
+                 * @example {
+                 *       "1": 0,
+                 *       "2": 1,
+                 *       "3": 4,
+                 *       "4": 35,
+                 *       "5": 88
+                 *     }
+                 */
+                ratingDistribution?: {
+                    1?: number;
+                    2?: number;
+                    3?: number;
+                    4?: number;
+                    5?: number;
+                };
+                /** @description Full detail shown in the formation modal */
+                details?: {
+                    title: string;
+                    subtitle?: string;
+                    description: string;
+                    instructor?: string;
+                    duration?: string;
+                    rating?: number | string;
+                    /** @example 4,5 (12 avis) */
+                    ratingLabel?: string;
+                    /**
+                     * @description Distribution of the ratings by value, from 1 to 5
+                     * @example {
+                     *       "1": 0,
+                     *       "2": 1,
+                     *       "3": 4,
+                     *       "4": 35,
+                     *       "5": 88
+                     *     }
+                     */
+                    ratingDistribution?: {
+                        1?: number;
+                        2?: number;
+                        3?: number;
+                        4?: number;
+                        5?: number;
+                    };
+                    progress?: number;
+                    completed?: boolean;
+                    /** @description Configuration of the end-of-course rating component */
+                    completionRating?: {
+                        initialValue?: number;
+                        max?: number;
+                        submitted?: boolean;
+                        disabled?: boolean;
+                        title?: string;
+                        helperText?: string;
+                        submitLabel?: string;
+                        submittedLabel?: string;
+                    };
+                    chapters: {
+                        /** @example accueil-1 */
+                        id: string;
+                        /** @example Municipal organisation */
+                        title: string;
+                        description?: string;
+                        /**
+                         * @description Sum of the durations of its contents
+                         * @example 25 min
+                         */
+                        duration?: string;
+                        /**
+                         * @description Sum of the durations of its contents, in seconds
+                         * @example 1500
+                         */
+                        durationSeconds?: number;
+                        completed?: boolean;
+                        active?: boolean;
+                        contents?: {
+                            /** @example accueil-1-video */
+                            id: string;
+                            /** @example Présentation des directions et services */
+                            title: string;
+                            /**
+                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                             * @example video
+                             * @enum {string}
+                             */
+                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                            description?: string;
+                            /**
+                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                             * @example 12 min
+                             */
+                            duration?: string;
+                            /**
+                             * @description Duration in seconds; wins over `duration` in an administration body
+                             * @example 720
+                             */
+                            durationSeconds?: number;
+                            /**
+                             * @description Name of the stored file (stored files only)
+                             * @example organigramme-mairie360.pdf
+                             */
+                            fileName?: string;
+                            /**
+                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                             */
+                            href?: string;
+                            completed?: boolean;
+                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                            required?: boolean;
+                        }[];
+                    }[];
+                };
+            };
+        };
+        /** @description Confirmation that the course was deleted */
+        AdminCourseDeleteResponse: {
+            deleted: boolean;
+            courseId: string;
+        };
+        /** @description Response loading the profile page */
+        ElearningProfileResponse: {
+            /** @description Signed-in user, as the E-learning screens expect it */
+            user: {
+                /** @example user-123 */
+                id: string;
+                /** @example Admin Système */
+                name: string;
+                /** @example AS */
+                initials: string;
+                /**
+                 * Format: email
+                 * @example admin@mairie360.fr
+                 */
+                email?: string;
+                /** @example +262 692 00 00 00 */
+                phone?: string;
+                /** @example Administration */
+                service?: string;
+                /** @example Administrateur système */
+                position?: string;
+                /** @example admin */
+                role?: string;
+                /** @example true */
+                isAdmin: boolean;
+                /**
+                 * Format: uri
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl?: string;
+                /** @example 1 rue de la Mairie */
+                address?: string;
+                /** @example Saint-Denis */
+                city?: string;
+                /** @example 3 juillet 2026 à 09:15 */
+                lastConnection?: string;
+            };
+            /** @description Configuration of the footer */
+            footer?: {
+                /** @example Mairie360 */
+                productName: string;
+                /** @example 2.1.0 */
+                version: string;
+                links: {
+                    /** @example Support technique */
+                    label: string;
+                    /** @example /support */
+                    href: string;
+                }[];
+            };
+        };
+        AdminLearnerParams: {
+            /**
+             * @description Course (E-learning API formation) identifier
+             * @example 7
+             */
+            courseId: string;
+            /**
+             * @description Core API id of the agent
+             * @example 2
+             */
+            userId: string;
+        };
+        /** @description An active (non-archived) agent of the instance */
+        AgentIdentity: {
+            /**
+             * @description Core API id of the agent
+             * @example 2
+             */
+            userId: string;
+            /**
+             * @description First and last name
+             * @example Alice Martin
+             */
+            name: string;
+            /**
+             * @description First name of the account
+             * @example Alice
+             */
+            firstName: string;
+            /**
+             * @description Last name of the account
+             * @example Martin
+             */
+            lastName: string;
+        };
+        AdminAgentsQuery: {
+            /**
+             * @description Part of the `first last` name, `last first` name or e-mail of the agent, case ignored (trimmed, 1 to 100 characters, no control character).
+             * @example martin
+             */
+            search?: string;
+            /**
+             * @description Agents to return, 1 to 200 (default 50)
+             * @default 50
+             * @example 50
+             */
+            limit: number;
+            /**
+             * @description Agents to skip, in id order (default 0): the `nextOffset` of the previous page
+             * @default 0
+             * @example 0
+             */
+            offset: number | null;
+            /**
+             * @description Leaves out the agents already enrolled in this course (the « add agents » picker of a course)
+             * @example 4
+             */
+            excludeCourseId?: string;
+        };
+        /** @description One page of the agents an administrator can enrol */
+        AdminAgentsResponse: {
+            /** @description Agents of the page, in id order */
+            agents: {
+                /**
+                 * @description Core API id of the agent
+                 * @example 2
+                 */
+                userId: string;
+                /**
+                 * @description First and last name
+                 * @example Alice Martin
+                 */
+                name: string;
+                /**
+                 * @description First name of the account
+                 * @example Alice
+                 */
+                firstName: string;
+                /**
+                 * @description Last name of the account
+                 * @example Martin
+                 */
+                lastName: string;
+            }[];
+            /** @example 50 */
+            limit: number;
+            /** @example 0 */
+            offset: number;
+            /**
+             * @description Offset of the next page, `null` after the last agent. The total is not known upstream.
+             * @example 50
+             */
+            nextOffset: number | null;
+        };
+        /** @description An agent enrolled in the course, with their progress */
+        CourseLearner: {
+            /**
+             * @description Core API id of the agent
+             * @example 2
+             */
+            userId: string;
+            /**
+             * @description First and last name
+             * @example Alice Martin
+             */
+            name: string;
+            /**
+             * @description First name of the account
+             * @example Alice
+             */
+            firstName: string;
+            /**
+             * @description Last name of the account
+             * @example Martin
+             */
+            lastName: string;
+            /**
+             * @description Progress status of the formation for the signed-in user
+             * @example in-progress
+             * @enum {string}
+             */
+            status: "not-started" | "in-progress" | "completed";
+            /**
+             * @description Share of the chapters completed, percent (100 once the course is completed)
+             * @example 50
+             */
+            progress: number;
+            /**
+             * @description First chapter completed, `null` before
+             * @example 2026-03-02T09:15:00
+             */
+            startedAt: string | null;
+            /**
+             * @description Course completed, `null` before
+             * @example null
+             */
+            completedAt: string | null;
+            /**
+             * @description Last chapter completed, `null` before
+             * @example 2026-03-04T10:00:00
+             */
+            lastActivityAt: string | null;
+            /**
+             * @description Last reminder an administrator sent for this course, `null` if none
+             * @example null
+             */
+            lastReminderAt: string | null;
+        };
+        CourseLearnersQuery: {
+            /**
+             * @description Learners to return, 1 to 200 (default 50)
+             * @default 50
+             * @example 50
+             */
+            limit: number;
+            /**
+             * @description Learners to skip (default 0): the `nextOffset` of the previous page
+             * @default 0
+             * @example 0
+             */
+            offset: number | null;
+        };
+        /** @description One page of the active (non-archived) agents enrolled in a course */
+        CourseLearnersResponse: {
+            /** @example 4 */
+            courseId: string;
+            /** @description Learners of the page, by last name, first name and id */
+            learners: {
+                /**
+                 * @description Core API id of the agent
+                 * @example 2
+                 */
+                userId: string;
+                /**
+                 * @description First and last name
+                 * @example Alice Martin
+                 */
+                name: string;
+                /**
+                 * @description First name of the account
+                 * @example Alice
+                 */
+                firstName: string;
+                /**
+                 * @description Last name of the account
+                 * @example Martin
+                 */
+                lastName: string;
+                /**
+                 * @description Progress status of the formation for the signed-in user
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                status: "not-started" | "in-progress" | "completed";
+                /**
+                 * @description Share of the chapters completed, percent (100 once the course is completed)
+                 * @example 50
+                 */
+                progress: number;
+                /**
+                 * @description First chapter completed, `null` before
+                 * @example 2026-03-02T09:15:00
+                 */
+                startedAt: string | null;
+                /**
+                 * @description Course completed, `null` before
+                 * @example null
+                 */
+                completedAt: string | null;
+                /**
+                 * @description Last chapter completed, `null` before
+                 * @example 2026-03-04T10:00:00
+                 */
+                lastActivityAt: string | null;
+                /**
+                 * @description Last reminder an administrator sent for this course, `null` if none
+                 * @example null
+                 */
+                lastReminderAt: string | null;
+            }[];
+            /**
+             * @description Active learners of the course, all pages together
+             * @example 12
+             */
+            total: number;
+            /** @example 50 */
+            limit: number;
+            /** @example 0 */
+            offset: number;
+            /**
+             * @description Offset of the next page, `null` after the last learner
+             * @example null
+             */
+            nextOffset: number | null;
+        };
+        /** @description Agents to enrol in the course */
+        EnrolLearnersBody: {
+            /** @description 1 to 200 agents to enrol (duplicates are counted once) */
+            userIds: string[];
+        };
+        /** @description Outcome of the enrolment, per agent, in the order of the request */
+        EnrolLearnersResponse: {
+            /** @example 7 */
+            courseId: string;
+            /**
+             * @description Agents enrolled by this request
+             * @example [
+             *       "2"
+             *     ]
+             */
+            enrolled: string[];
+            /**
+             * @description Agents who were enrolled already (their progress is kept)
+             * @example []
+             */
+            alreadyEnrolled: string[];
+            /**
+             * @description Agents not enrolled: unknown or archived account, or a failure of the e-learning service for that agent
+             * @example []
+             */
+            failed: string[];
+        };
+        /** @description Confirmation that the agent was unenrolled (their progress on the course is deleted) */
+        RemoveLearnerResponse: {
+            removed: boolean;
+            /** @example 7 */
+            courseId: string;
+            /** @example 2 */
+            userId: string;
+        };
+        YearQuery: {
+            /**
+             * @description Calendar year, from 2000 to 2100; defaults to the current year (UTC)
+             * @example 2026
+             */
+            year?: number;
+        };
+        /** @description Training time of the caller on one course during the year */
+        TrainingTimeCourse: {
+            /** @example 4 */
+            id: string;
+            /** @example RGPD pour les agents */
+            title: string;
+            /**
+             * @description Current progress of the caller, whatever the year
+             * @example in-progress
+             * @enum {string}
+             */
+            status: "not-started" | "in-progress" | "completed";
+            /**
+             * @description Durations of the contents of the chapters completed during the year
+             * @example 1800
+             */
+            timeSpentSeconds: number;
+            /**
+             * @description Completion of the course (RFC 3339), `null` while not completed
+             * @example 2026-03-20T16:40:00Z
+             */
+            completedAt: string | null;
+        };
+        /** @description Training time of the caller during a year */
+        TrainingTimeResponse: {
+            /** @example 2026 */
+            year: number;
+            /**
+             * @description Yearly training goal of an agent, in minutes, set for the whole instance
+             * @example 600
+             */
+            goalMinutes: number;
+            /**
+             * @description Training time of the year, every course together, in seconds
+             * @example 5400
+             */
+            timeSpentSeconds: number;
+            /**
+             * @description Courses completed during the year
+             * @example 2
+             */
+            completedCount: number;
+            /** @description Every course the caller is enrolled in, by increasing id */
+            courses: {
+                /** @example 4 */
+                id: string;
+                /** @example RGPD pour les agents */
+                title: string;
+                /**
+                 * @description Current progress of the caller, whatever the year
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                status: "not-started" | "in-progress" | "completed";
+                /**
+                 * @description Durations of the contents of the chapters completed during the year
+                 * @example 1800
+                 */
+                timeSpentSeconds: number;
+                /**
+                 * @description Completion of the course (RFC 3339), `null` while not completed
+                 * @example 2026-03-20T16:40:00Z
+                 */
+                completedAt: string | null;
+            }[];
+        };
+        ChapterContentParams: {
+            /**
+             * @description Course (E-learning API formation) identifier
+             * @example 4
+             */
+            courseId: string;
+            /**
+             * @description Chapter (E-learning API module) identifier
+             * @example 11
+             */
+            chapterId: string;
+            /**
+             * @description Content (E-learning API attachment) identifier
+             * @example 27
+             */
+            contentId: string;
+        };
+        /** @description Where to open a stored file (video, PDF, document, audio) */
+        ContentFileResponse: {
+            /**
+             * @description Signed URL of the stored file, valid a few minutes: ask for it again on every opening instead of storing it
+             * @example https://elearning.s3.fr-par.scw.cloud/courses/4/principes.pdf?X-Amz-Signature=abc
+             */
+            url: string;
+        };
+        /** @description Participation of one service of the mairie */
+        ServiceStats: {
+            /**
+             * @description Id of the service, `null` for the agents without a service
+             * @example 3
+             */
+            serviceId: string | null;
+            /**
+             * @description Name of the service, `null` for the agents without a service
+             * @example Urbanisme
+             */
+            serviceName: string | null;
+            /** @example 25 */
+            agents: number;
+            /** @example 20 */
+            participants: number;
+            /**
+             * @description Percent, one decimal
+             * @example 80
+             */
+            participationRate: number;
+        };
+        /** @description Indicators of one course */
+        CourseStats: {
+            /** @example 4 */
+            id: string;
+            /** @example RGPD pour les agents */
+            title: string;
+            /**
+             * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+             * @example internal
+             * @enum {string}
+             */
+            source: "internal" | "platform";
+            mandatory: boolean;
+            /**
+             * @description Agents enrolled (archived accounts excluded)
+             * @example 40
+             */
+            enrolled: number;
+            /**
+             * @description Agents who completed it
+             * @example 12
+             */
+            completed: number;
+            /**
+             * @description Average progress of the enrolled agents, percent, one decimal
+             * @example 47.5
+             */
+            averageProgress: number;
+        };
+        /** @description An agent late on a mandatory course */
+        LateAgent: {
+            /**
+             * @description Core API id of the agent
+             * @example 42
+             */
+            userId: string;
+            /** @example Alice */
+            firstName: string;
+            /** @example Martin */
+            lastName: string;
+            /** @example 4 */
+            courseId: string;
+            /** @example RGPD pour les agents */
+            courseTitle: string;
+            /**
+             * @description Past deadline of the course, `YYYY-MM-DD`
+             * @example 2026-06-30
+             */
+            deadline: string;
+            /**
+             * @description Progress of the agent, percent, one decimal
+             * @example 50
+             */
+            progress: number;
+            /**
+             * @description Latest reminder sent to the agent about this course (RFC 3339), `null` without one
+             * @example null
+             */
+            lastReminderAt: string | null;
+        };
+        /** @description E-learning indicators of the instance */
+        AdminStatsResponse: {
+            /**
+             * @description Courses made by the mairie
+             * @example 12
+             */
+            internalCourses: number;
+            /**
+             * @description Courses provided with Mairie360
+             * @example 30
+             */
+            platformCourses: number;
+            /**
+             * @description Mandatory courses among the internal ones
+             * @example 3
+             */
+            mandatoryInternalCourses: number;
+            /**
+             * @description Non-archived accounts
+             * @example 120
+             */
+            agents: number;
+            /**
+             * @description Agents enrolled in at least one course
+             * @example 95
+             */
+            participants: number;
+            /**
+             * @description `participants / agents`, percent, one decimal
+             * @example 79.2
+             */
+            participationRate: number;
+            /**
+             * @description Average progress over every enrolment, percent, one decimal
+             * @example 61.4
+             */
+            averageCompletion: number;
+            /**
+             * @description Enrolments on a mandatory course whose deadline is past, not completed
+             * @example 7
+             */
+            lateMandatory: number;
+            /** @description By service name, the agents without a service last */
+            byService: {
+                /**
+                 * @description Id of the service, `null` for the agents without a service
+                 * @example 3
+                 */
+                serviceId: string | null;
+                /**
+                 * @description Name of the service, `null` for the agents without a service
+                 * @example Urbanisme
+                 */
+                serviceName: string | null;
+                /** @example 25 */
+                agents: number;
+                /** @example 20 */
+                participants: number;
+                /**
+                 * @description Percent, one decimal
+                 * @example 80
+                 */
+                participationRate: number;
+            }[];
+            /** @description Every course, by increasing id */
+            byCourse: {
+                /** @example 4 */
+                id: string;
+                /** @example RGPD pour les agents */
+                title: string;
+                /**
+                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                 * @example internal
+                 * @enum {string}
+                 */
+                source: "internal" | "platform";
+                mandatory: boolean;
+                /**
+                 * @description Agents enrolled (archived accounts excluded)
+                 * @example 40
+                 */
+                enrolled: number;
+                /**
+                 * @description Agents who completed it
+                 * @example 12
+                 */
+                completed: number;
+                /**
+                 * @description Average progress of the enrolled agents, percent, one decimal
+                 * @example 47.5
+                 */
+                averageProgress: number;
+            }[];
+            /** @description The 500 most overdue late enrolments (`lateMandatory` counts them all), by deadline, then course, then agent */
+            lateAgents: {
+                /**
+                 * @description Core API id of the agent
+                 * @example 42
+                 */
+                userId: string;
+                /** @example Alice */
+                firstName: string;
+                /** @example Martin */
+                lastName: string;
+                /** @example 4 */
+                courseId: string;
+                /** @example RGPD pour les agents */
+                courseTitle: string;
+                /**
+                 * @description Past deadline of the course, `YYYY-MM-DD`
+                 * @example 2026-06-30
+                 */
+                deadline: string;
+                /**
+                 * @description Progress of the agent, percent, one decimal
+                 * @example 50
+                 */
+                progress: number;
+                /**
+                 * @description Latest reminder sent to the agent about this course (RFC 3339), `null` without one
+                 * @example null
+                 */
+                lastReminderAt: string | null;
+            }[];
+        };
+        /** @description Who to remind about a mandatory course */
+        SendRemindersBody: {
+            /** @description Agents to remind (at most 1000). Absent: every late agent of the course. Agents not enrolled, or who completed it, are ignored. */
+            userIds?: string[];
+        };
+        /** @description Reminders sent */
+        SendRemindersResponse: {
+            /**
+             * @description One per agent reminded; 0 when nobody was to remind
+             * @example 3
+             */
+            sent: number;
+        };
+        CourseIdParams: {
+            /**
+             * @description Course (E-learning API formation) identifier
+             * @example 4
+             */
+            courseId: string;
+        };
+        AdminCourseIdParams: {
+            /**
+             * @description Course (E-learning API formation) identifier
+             * @example 7
+             */
+            courseId: string;
+        };
+        CourseContentParams: {
+            /**
+             * @description Course (E-learning API formation) identifier
+             * @example 4
+             */
+            courseId: string;
+            /**
+             * @description Content (E-learning API attachment) identifier
+             * @example 27
+             */
+            contentId: string;
+        };
+        /** @description Content completion. Progress is tracked per chapter by the E-learning API: completing a content completes its whole chapter. */
+        CompleteContentBody: {
+            /**
+             * @description Chapter (E-learning API module) identifier
+             * @example 11
+             */
+            chapterId: string;
+            /**
+             * @description Only `true` is supported: the E-learning API cannot mark a module as not completed (501).
+             * @example true
+             */
+            completed: boolean;
+        };
+        /** @description Progress updated after a content is completed */
+        ContentCompleteResponse: {
+            progress: number;
+            completedRequiredContents: number;
+            totalRequiredContents: number;
+            completedChapters: number;
+            totalChapters: number;
+            completed: boolean;
+            chapters: {
+                /** @example accueil-1 */
+                id: string;
+                /** @example Municipal organisation */
+                title: string;
+                description?: string;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 25 min
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 1500
+                 */
+                durationSeconds?: number;
+                completed?: boolean;
+                active?: boolean;
+                contents?: {
+                    /** @example accueil-1-video */
+                    id: string;
+                    /** @example Présentation des directions et services */
+                    title: string;
+                    /**
+                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                     * @example video
+                     * @enum {string}
+                     */
+                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                    description?: string;
+                    /**
+                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                     * @example 12 min
+                     */
+                    duration?: string;
+                    /**
+                     * @description Duration in seconds; wins over `duration` in an administration body
+                     * @example 720
+                     */
+                    durationSeconds?: number;
+                    /**
+                     * @description Name of the stored file (stored files only)
+                     * @example organigramme-mairie360.pdf
+                     */
+                    fileName?: string;
+                    /**
+                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                     */
+                    href?: string;
+                    completed?: boolean;
+                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                    required?: boolean;
+                }[];
+            }[];
+            /** @description Chapter of a formation */
+            chapter: {
+                /** @example accueil-1 */
+                id: string;
+                /** @example Municipal organisation */
+                title: string;
+                description?: string;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 25 min
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 1500
+                 */
+                durationSeconds?: number;
+                completed?: boolean;
+                active?: boolean;
+                contents?: {
+                    /** @example accueil-1-video */
+                    id: string;
+                    /** @example Présentation des directions et services */
+                    title: string;
+                    /**
+                     * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                     * @example video
+                     * @enum {string}
+                     */
+                    type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                    description?: string;
+                    /**
+                     * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                     * @example 12 min
+                     */
+                    duration?: string;
+                    /**
+                     * @description Duration in seconds; wins over `duration` in an administration body
+                     * @example 720
+                     */
+                    durationSeconds?: number;
+                    /**
+                     * @description Name of the stored file (stored files only)
+                     * @example organigramme-mairie360.pdf
+                     */
+                    fileName?: string;
+                    /**
+                     * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                     * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                     */
+                    href?: string;
+                    completed?: boolean;
+                    /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                    required?: boolean;
+                }[];
+            };
+            /** @description Learning content of a chapter */
+            content: {
+                /** @example accueil-1-video */
+                id: string;
+                /** @example Présentation des directions et services */
+                title: string;
+                /**
+                 * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                 * @example video
+                 * @enum {string}
+                 */
+                type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                description?: string;
+                /**
+                 * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                 * @example 12 min
+                 */
+                duration?: string;
+                /**
+                 * @description Duration in seconds; wins over `duration` in an administration body
+                 * @example 720
+                 */
+                durationSeconds?: number;
+                /**
+                 * @description Name of the stored file (stored files only)
+                 * @example organigramme-mairie360.pdf
+                 */
+                fileName?: string;
+                /**
+                 * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                 * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                 */
+                href?: string;
+                completed?: boolean;
+                /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                required?: boolean;
+            };
+        };
+        /** @description Rating sent by the user */
+        SubmitRatingBody: {
+            /** @example 5 */
+            rating: number;
+        };
+        /** @description Rating summary after sending */
+        RatingSubmitResponse: {
+            /**
+             * @description Average rating of the course, one decimal, the caller's included
+             * @example 4.5
+             */
+            rating: number;
+            /**
+             * @description Number of ratings of the course, the caller's included
+             * @example 12
+             */
+            ratingCount: number;
+            /** @example 4,5 (12 avis) */
+            ratingLabel: string;
+            /**
+             * @description The rating the caller just gave
+             * @example 5
+             */
+            myRating: number;
+            /**
+             * @description Always empty: the e-learning service does not publish the distribution
+             * @example {
+             *       "1": 0,
+             *       "2": 1,
+             *       "3": 4,
+             *       "4": 35,
+             *       "5": 88
+             *     }
+             */
+            ratingDistribution: {
+                1?: number;
+                2?: number;
+                3?: number;
+                4?: number;
+                5?: number;
+            };
+            /** @description Always `true` */
+            submitted: boolean;
+        };
+        /** @description Response to start or resume a formation */
+        CourseActionResponse: {
+            /** @description Formation shown in the catalogue */
+            course: {
+                /** @example accueil-agents */
+                id: string;
+                /** @example Accueil des nouveaux agents */
+                title: string;
+                description: string;
+                instructor?: string;
+                /**
+                 * @description Average rating (1 to 5, one decimal), absent while nobody rated the course
+                 * @example 4.8
+                 */
+                rating?: number | string;
+                /**
+                 * @description Number of ratings
+                 * @example 12
+                 */
+                ratingCount?: number;
+                /**
+                 * @description Sum of the durations of its contents
+                 * @example 2 h 15
+                 */
+                duration?: string;
+                /**
+                 * @description Sum of the durations of its contents, in seconds
+                 * @example 8100
+                 */
+                durationSeconds?: number;
+                /** @example 4 */
+                chapters?: number | string;
+                /**
+                 * @description Number of users enrolled in the course
+                 * @example 128
+                 */
+                learners?: number | string;
+                /** @example Integration */
+                category?: string;
+                /**
+                 * @description Level of a formation
+                 * @example beginner
+                 * @enum {string}
+                 */
+                level?: "beginner" | "intermediate" | "advanced";
+                /** @description `true` for a mandatory course (its `titleBadge` is then the mandatory badge) */
+                mandatory?: boolean;
+                /**
+                 * @description Origin of a formation: `internal` (made by the mairie) or `platform` (provided with Mairie360)
+                 * @example internal
+                 * @enum {string}
+                 */
+                source?: "internal" | "platform";
+                /**
+                 * @description Progress status of the formation for the signed-in user
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                statusValue?: "not-started" | "in-progress" | "completed";
+                /** @description Badge of a formation */
+                titleBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                levelBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                /** @description Badge of a formation */
+                statusBadge?: {
+                    /** @example Obligatoire */
+                    label: string;
+                    /**
+                     * @description Visual variant used by the formation badges
+                     * @example mandatory
+                     * @enum {string}
+                     */
+                    variant?: "default" | "beginner" | "intermediate" | "advanced" | "inProgress" | "completed" | "mandatory" | "notStarted";
+                };
+                progress?: number;
+                /**
+                 * @description Date by which the course must be completed, ISO `YYYY-MM-DD` (the front formats it). An administration body also accepts an ISO date-time (its date is kept).
+                 * @example 2026-06-30
+                 */
+                deadline?: string;
+                /**
+                 * @description Start of the caller on the course (RFC 3339), absent when none was recorded
+                 * @example 2026-03-02T08:15:00Z
+                 */
+                startedAt?: string;
+                /**
+                 * @description Completion of the course by the caller (RFC 3339), absent while not completed
+                 * @example 2026-03-20T16:40:00Z
+                 */
+                completedAt?: string;
+                /**
+                 * @description Latest chapter the caller completed (RFC 3339), absent before any
+                 * @example 2026-03-18T10:05:00Z
+                 */
+                lastActivityAt?: string;
+                /**
+                 * @description Latest reminder an administrator sent the caller about this course (RFC 3339), absent without one
+                 * @example 2026-03-10T09:00:00Z
+                 */
+                lastReminderAt?: string;
+                /**
+                 * @description Distribution of the ratings by value, from 1 to 5
+                 * @example {
+                 *       "1": 0,
+                 *       "2": 1,
+                 *       "3": 4,
+                 *       "4": 35,
+                 *       "5": 88
+                 *     }
+                 */
+                ratingDistribution?: {
+                    1?: number;
+                    2?: number;
+                    3?: number;
+                    4?: number;
+                    5?: number;
+                };
+                /** @description Full detail shown in the formation modal */
+                details?: {
+                    title: string;
+                    subtitle?: string;
+                    description: string;
+                    instructor?: string;
+                    duration?: string;
+                    rating?: number | string;
+                    /** @example 4,5 (12 avis) */
+                    ratingLabel?: string;
+                    /**
+                     * @description Distribution of the ratings by value, from 1 to 5
+                     * @example {
+                     *       "1": 0,
+                     *       "2": 1,
+                     *       "3": 4,
+                     *       "4": 35,
+                     *       "5": 88
+                     *     }
+                     */
+                    ratingDistribution?: {
+                        1?: number;
+                        2?: number;
+                        3?: number;
+                        4?: number;
+                        5?: number;
+                    };
+                    progress?: number;
+                    completed?: boolean;
+                    /** @description Configuration of the end-of-course rating component */
+                    completionRating?: {
+                        initialValue?: number;
+                        max?: number;
+                        submitted?: boolean;
+                        disabled?: boolean;
+                        title?: string;
+                        helperText?: string;
+                        submitLabel?: string;
+                        submittedLabel?: string;
+                    };
+                    chapters: {
+                        /** @example accueil-1 */
+                        id: string;
+                        /** @example Municipal organisation */
+                        title: string;
+                        description?: string;
+                        /**
+                         * @description Sum of the durations of its contents
+                         * @example 25 min
+                         */
+                        duration?: string;
+                        /**
+                         * @description Sum of the durations of its contents, in seconds
+                         * @example 1500
+                         */
+                        durationSeconds?: number;
+                        completed?: boolean;
+                        active?: boolean;
+                        contents?: {
+                            /** @example accueil-1-video */
+                            id: string;
+                            /** @example Présentation des directions et services */
+                            title: string;
+                            /**
+                             * @description Type of learning content. `video`, `pdf`, `document` and `audio` are stored files (their URL comes from the `file` route); `link` carries its `href`; `quiz` and `other` have no file.
+                             * @example video
+                             * @enum {string}
+                             */
+                            type: "video" | "pdf" | "document" | "link" | "quiz" | "audio" | "other";
+                            description?: string;
+                            /**
+                             * @description Human duration (`12 min`, `1 h 30`). In an administration body, also `90 s`, `1h30`, `12:30` (minutes:seconds), `1:02:00` or a bare number of minutes.
+                             * @example 12 min
+                             */
+                            duration?: string;
+                            /**
+                             * @description Duration in seconds; wins over `duration` in an administration body
+                             * @example 720
+                             */
+                            durationSeconds?: number;
+                            /**
+                             * @description Name of the stored file (stored files only)
+                             * @example organigramme-mairie360.pdf
+                             */
+                            fileName?: string;
+                            /**
+                             * @description Absolute `https://` URL of a `link` content (links only: a stored file is opened through the `file` route)
+                             * @example https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on
+                             */
+                            href?: string;
+                            completed?: boolean;
+                            /** @description `false` for an optional content (defaults to `true` in an administration body) */
+                            required?: boolean;
+                        }[];
+                    }[];
+                };
+            };
+            nextContentId?: string;
+            redirectUrl?: string;
         };
         PasskeyRegisterOptionsResponse: {
             /**

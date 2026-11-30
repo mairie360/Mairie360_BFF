@@ -8,9 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `BFF_Project`, `BFF_Calendar`, `BFF_Message`, `BFF_Elearning`, `BFF_Dashboard`, `BFF_Settings`) are merged into it one
 module at a time. Merged so far: the user module (session context, account / role / group administration, global
 search, upstream **Core API**) the project module (`/projects`, `/projects-page`, `/project-templates`,
-`/project-groups`, upstream **Project API**), the calendar module (`/calendar`, upstream **Calendar API**) and the
-messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
-upstream **Message API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+`/project-groups`, upstream **Project API**), the calendar module (`/calendar`, upstream **Calendar API**) ,
+the messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
+upstream **Message API**) and the e-learning module (`/elearning`, upstream **E-learning API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -129,6 +129,17 @@ by `/check_apis`.
   `integration_test.sh` after newman). k6: `perf/message.js` (agents `400001`-`402000`, `websocket` scenario,
   `conversationsRush`). In `init-test.sql` user 6 is the contact of the messaging journeys (`jwt_third`).
 
+### E-learning module
+
+`src/routes/Elearning/*`, mounted under `/elearning/*` in `src/app.ts` behind `noStore` + `requireSession`,
+`src/clients/elearningClient.ts` (`@mairie360/elearning-api-openapi`, `openapi-fetch`), `src/clients/elearningCoreClient.ts`
+(the former `coreClient.ts` of `BFF_Elearning`) and `src/clients/elearningUpstream.ts` (`UPSTREAM_TIMEOUT_MS`). Schemas
+in `src/elearning-registry.ts`. `ELEARNING_API_URL` is required at startup and probed by `/check_apis`. The profile is
+read-only: `PATCH /elearning/profile` answers 404 (checked by newman, outside the contract). Tests:
+`tests/elearning*.test.ts`, `tests/mair-1150-elearning-v2-helpers.test.ts`, `tests/app-settings.test.ts`,
+`tests/support/user-fixtures.ts`. k6: `perf/elearning.js` (learners `200001`-`202000`, `catalogRush`). The stacks give
+E-learning API placeholder S3 settings: presigning the course files is a local computation.
+
 ### Adding a module
 
 Same steps for each former BFF: routes under `src/routes/<Module>/`, its schemas in `src/<module>-registry.ts`
@@ -142,7 +153,7 @@ new user ids when they collide, its API in every `docker-compose*.yml`, its k6 h
 `globalSearchHandler` of `@mairie360/bffs-lib` (>= 3.1.0): it queries `GET /api/v1/search` of Core, Project, Calendar,
 Message and E-learning API in parallel with the caller's session (`CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`,
 `MESSAGE_API_URL`, `ELEARNING_API_URL`, read per call, optional at startup) and lists a module whose API fails or is not
-configured in `unavailable`. The test stacks configure Core, Project, Calendar and Message API for it (newman expects `elearning` unavailable);
+configured in `unavailable`. The test stacks configure the five business APIs for it (newman expects no module unavailable);
 `tests/mair-1230-global-search.upstream-mocks.test.ts` mocks the five APIs from their installed `*-api-openapi` packages
 (devDependencies).
 
