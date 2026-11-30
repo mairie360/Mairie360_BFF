@@ -34,6 +34,7 @@ import templatesRouter from './routes/Project/templates';
 import projectGroupsRouter from './routes/Project/groups';
 import { projectUserContextMiddleware } from './auth/project-user';
 import calendarRouter from './routes/calendar-routes';
+import messagesRouter from './routes/Messages';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -93,6 +94,10 @@ app.use('/project-groups', projectGroupsRouter);
 
 // Calendar module (noStore + requireSession in the router).
 app.use('/calendar', calendarRouter);
+
+// Messaging module: its routes sit at the root (/conversations, /direct-messages, /messaging...), behind noStore and
+// requireSession in the router. Mounted last: the routers above keep their own paths.
+app.use('/', messagesRouter);
 
 // Unknown routes and every error end in the shared envelope `{ error: { code, message, details } }`:
 // the status of the error is kept (400 for an unparsable body, 401, 404, 409, 502, 503...) and anything

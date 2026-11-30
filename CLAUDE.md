@@ -8,7 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `BFF_Project`, `BFF_Calendar`, `BFF_Message`, `BFF_Elearning`, `BFF_Dashboard`, `BFF_Settings`) are merged into it one
 module at a time. Merged so far: the user module (session context, account / role / group administration, global
 search, upstream **Core API**) the project module (`/projects`, `/projects-page`, `/project-templates`,
-`/project-groups`, upstream **Project API**) and the calendar module (`/calendar`, upstream **Calendar API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+`/project-groups`, upstream **Project API**), the calendar module (`/calendar`, upstream **Calendar API**) and the
+messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
+upstream **Message API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -106,6 +108,27 @@ the router), `src/clients/calendarClient.ts` (`@mairie360/calendar-api-openapi`)
 (`responsable_user_id`, `jwt_responsable`), in group 20 with the agent; the agent owns group 3 so that it shares a
 group with no administrator.
 
+### Messaging module
+
+`src/routes/Messages/*` behind `src/routes/Messages/index.ts`, mounted **last, at the root** in `src/app.ts` (its
+paths have no common prefix; `SESSION_BOUND_PATHS` puts them behind `noStore` + `requireSession`),
+`src/clients/messageClient.ts` (`@mairie360/message-api-openapi`), `src/clients/messageCoreClient.ts` (Core directory
+and roles, the former `coreClient.ts` of `BFF_Message`), `src/clients/businessApiClients.ts` (Project and Calendar API
+for the business references). Schemas in `src/message-registry.ts`. `MESSAGE_API_URL` is required at startup and probed
+by `/check_apis`.
+
+- **`GET /messaging/me`** is the messaging profile, formerly `GET /me` of `BFF_Message`: `GET /me` stays the session
+  route of the user module (`tests/mair-1234-route-collisions.test.ts`).
+- **`GET /ws`**: `serve()` of `src/index.ts` calls `attachRealtime(server)` (handshakes relayed to Message API,
+  sockets closed with `1001` when the server drains); `MESSAGE_WS_MAX_MS` bounds the life of a socket.
+- `GET /business-references` and `/link-suggestions` have a per-caller limiter
+  (`BUSINESS_REFERENCES_RATE_LIMIT_{MAX,WINDOW_MS}`, off with `RATE_LIMIT_ENABLED=false`, as the perf stack sets it).
+- Tests: `tests/messages.upstream-mocks.test.ts`, `tests/message*.test.ts`, `tests/mair-658-websocket.test.ts`,
+  `tests/mair-661-websocket-stacks.test.ts`, `tests/mair-662-sse-removed.test.ts`, `tests/rate-limit-and-fanout.test.ts`,
+  `tests/support/upstream-fixtures.ts`; `tests/websocket/journey.mjs` (service `ws-journey`, run by
+  `integration_test.sh` after newman). k6: `perf/message.js` (agents `400001`-`402000`, `websocket` scenario,
+  `conversationsRush`). In `init-test.sql` user 6 is the contact of the messaging journeys (`jwt_third`).
+
 ### Adding a module
 
 Same steps for each former BFF: routes under `src/routes/<Module>/`, its schemas in `src/<module>-registry.ts`
@@ -119,7 +142,7 @@ new user ids when they collide, its API in every `docker-compose*.yml`, its k6 h
 `globalSearchHandler` of `@mairie360/bffs-lib` (>= 3.1.0): it queries `GET /api/v1/search` of Core, Project, Calendar,
 Message and E-learning API in parallel with the caller's session (`CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`,
 `MESSAGE_API_URL`, `ELEARNING_API_URL`, read per call, optional at startup) and lists a module whose API fails or is not
-configured in `unavailable`. The test stacks configure Core, Project API and Calendar API for it (newman expects `messages` and `elearning` unavailable);
+configured in `unavailable`. The test stacks configure Core, Project, Calendar and Message API for it (newman expects `elearning` unavailable);
 `tests/mair-1230-global-search.upstream-mocks.test.ts` mocks the five APIs from their installed `*-api-openapi` packages
 (devDependencies).
 

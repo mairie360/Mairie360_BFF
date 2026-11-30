@@ -225,6 +225,34 @@ services:
       redis:
         condition: service_healthy
 
+  message:
+    container_name: message-bff-mairie360-developpement
+    image: ghcr.io/mairie360/message-api:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    ports:
+      - "3003:3003"
+    networks:
+      - backend
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 3003
+      REDIS_URL: redis://redis:6379
+      DB_TYPE: postgres
+      DB_NAME: mairie_360_database
+      DB_USER: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: password
+      DB_PORT: 5432
+      PUBLIC_URL: http://message:3003
+      # Verifies the session tokens with the public key of the Core of this stack (`source ./stack_secrets.sh`).
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_TIMEOUT: 3600
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
   bff-mairie360:
     container_name: bff-mairie360-developpement
     build:
@@ -257,6 +285,7 @@ services:
       CORE_API_URL: "http://core:3000"
       PROJECT_API_URL: "http://project:3001"
       CALENDAR_API_URL: "http://calendar:3002"
+      MESSAGE_API_URL: "http://message:3003"
     volumes:
       - /app/node_modules # Isolation des modules pour éviter les conflits OS (Mac/Windows vs Linux)
     # depends_on:

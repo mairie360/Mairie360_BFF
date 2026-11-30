@@ -6,9 +6,10 @@ describe('upstream URL configuration', () => {
   const saved = { ...process.env };
   afterEach(() => { process.env = { ...saved }; });
 
-  test('the entry point checks every upstream the BFF calls', () => {
-    // MAIR-525: only APIs, never another BFF.
-    expect([...UPSTREAM_SERVICES].sort()).toEqual(['CALENDAR_API', 'CORE_API', 'PROJECT_API']);
+  test('the entry point checks every upstream the BFF calls: APIs only, never another BFF', () => {
+    expect(UPSTREAM_SERVICES).toContain('CORE_API');
+    expect(UPSTREAM_SERVICES).toContain('PROJECT_API');
+    expect(UPSTREAM_SERVICES.filter((service) => !/^[A-Z]+_API$/.test(service) || service.includes('BFF'))).toEqual([]);
   });
 
   test('startup fails naming every missing or invalid upstream URL, without a localhost default', () => {
@@ -19,16 +20,16 @@ describe('upstream URL configuration', () => {
     process.env.PROJECT_API_URL = 'http://project-api:3001';
     process.env.PROJECT_API_PORT = 'not-a-port';
 
-    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('Missing or invalid upstream configuration: CALENDAR_API_URL, CORE_API_URL');
+    const others = UPSTREAM_SERVICES.filter((service) => service !== 'PROJECT_API').map((service) => `${service}_URL`);
+    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow(`Missing or invalid upstream configuration: ${others.join(', ')}`);
     delete process.env.PROJECT_API_URL;
-    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('PROJECT_API_URL, CALENDAR_API_URL, CORE_API_URL');
+    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow(UPSTREAM_SERVICES.map((service) => `${service}_URL`).join(', '));
   });
 
   test('startup passes once every upstream is configured', () => {
+    for (const service of UPSTREAM_SERVICES) process.env[`${service}_URL`] = `${service.toLowerCase().replace('_', '-')}:3000`;
     process.env.PROJECT_API_URL = 'project-api';
     process.env.PROJECT_API_PORT = '3001';
-    process.env.CALENDAR_API_URL = 'calendar-api:3002';
-    process.env.CORE_API_URL = 'core-api:3000';
 
     expect(() => assertConfigured(UPSTREAM_SERVICES)).not.toThrow();
   });

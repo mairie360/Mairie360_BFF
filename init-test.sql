@@ -172,3 +172,41 @@ WHERE NOT EXISTS (SELECT 1 FROM event_members m WHERE m.event_id = 110 AND m.use
 SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users));
 SELECT setval(pg_get_serial_sequence('events', 'id'), (SELECT max(id) FROM events));
 SELECT setval(pg_get_serial_sequence('groups', 'id'), (SELECT max(id) FROM groups));
+
+-- Messaging module ----------------------------------------------------------------------------------------------------
+-- The contact of the messaging journeys (`jwt_third`): a plain agent, second member of the seeded conversations.
+INSERT INTO users (id, first_name, last_name, email, password, status)
+SELECT 6, 'Contact', 'Sample', 'contact-sample@mairie360.fr', password, 'active' FROM users WHERE id = 1
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT 6, r.id FROM roles r WHERE lower(r.name) = 'user'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO conversations (id, title, kind)
+VALUES
+    (101, 'Scan conversation', 'group'),
+    (102, 'Scan deleted conversation', 'group'),
+    (201, 'Scan written conversation', 'group'),
+    (203, 'Scan left conversation', 'group')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO conversation_members (conversation_id, user_id)
+VALUES (101, 1), (101, 2), (101, 6), (102, 1), (102, 6), (201, 1), (201, 6), (203, 1), (203, 6)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO messages (id, conversation_id, owner_id, content)
+VALUES (1001, 101, 6, 'Message read by the ZAP scan'),
+    (2001, 201, 1, 'Message edited by the ZAP scan'),
+    (2002, 201, 1, 'Message deleted by the ZAP scan')
+ON CONFLICT (id) DO NOTHING;
+
+-- A project a message can be sent from (linked project of the messaging journeys).
+INSERT INTO projects (id, title, owner_id)
+VALUES (9001, 'Integration linked project', 1)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users));
+SELECT setval(pg_get_serial_sequence('projects', 'id'), (SELECT max(id) FROM projects));
+SELECT setval(pg_get_serial_sequence('conversations', 'id'), (SELECT max(id) FROM conversations));
+SELECT setval(pg_get_serial_sequence('messages', 'id'), (SELECT max(id) FROM messages));

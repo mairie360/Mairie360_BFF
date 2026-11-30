@@ -2,6 +2,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { createCoverage } from '/coverage.js';
 import * as calendar from '/perf/calendar.js';
+import * as message from '/perf/message.js';
 import * as project from '/perf/project.js';
 
 // ---------------------------------------------------------------------------
@@ -14,7 +15,7 @@ import * as project from '/perf/project.js';
 // to the BFF therefore means adding its handler here.
 //
 // The handlers of the user module (session, administration, search, probes) are below; each other module brings its
-// own from /perf/<module>.js (project.js, calendar.js), with the fixtures of its `crud` iteration.
+// own from /perf/<module>.js (project.js, calendar.js, message.js), with the fixtures of its `crud` iteration.
 //
 // The scenarios share the handlers:
 // - `crud` (2 VUs): `coverage.run()` calls every handler once per iteration, reads and writes, so
@@ -29,6 +30,8 @@ import * as project from '/perf/project.js';
 // - `policy` (1 iteration, alone, after everything else): the operations that change the two-factor policy or need
 //   passkeys to be allowed, and that restore the optional policy. Run by `policyCoverage`, so they stay out of `crud`.
 // - `page_rush`: `GET /projects-page` as seeded agents at the same fixed rate (project module).
+// - `websocket` and `conversations_rush` (messaging module): one socket of GET /ws per VU while the seeded user
+//   posts, and `GET /conversations` as seeded agents at the same fixed rate.
 // - `events_rush`: `GET /calendar/events` over a month, as seeded agents at the same fixed rate (calendar module).
 // - `me_rush`: `GET /me` as seeded agents at a fixed arrival rate (MAIR-474), failing if k6 has to
 //   drop iterations because the BFF (and Core behind it) no longer keeps up.
@@ -221,6 +224,7 @@ const policyHandlers = {
 const handlers = {
   ...project.handlers,
   ...calendar.handlers,
+  ...message.handlers,
 
   // --- Connectivity (public) ---
   'GET /health': ({ request }) =>
@@ -545,6 +549,7 @@ const spec = JSON.parse(open(__ENV.OPENAPI_SPEC || '/openapi.json'));
 const coverage = createCoverage(handlers, { spec: specSubset(spec, (path) => !isPolicy(path)) });
 project.bind(coverage);
 calendar.bind(coverage);
+message.bind(coverage);
 const policyCoverage = createCoverage(policyHandlers, { spec: specSubset(spec, (path) => isPolicy(path)) });
 const readOperations = coverage.operations.filter((o) => o.method === 'GET');
 
@@ -607,7 +612,7 @@ export const options = {
       exec: 'policyScenario',
       vus: 1,
       iterations: 1,
-      startTime: '4m30s', // after the calendar rush
+      startTime: '5m35s', // after the conversations rush
       maxDuration: '1m',
     },
     page_rush: {
@@ -624,6 +629,23 @@ export const options = {
       executor: 'constant-arrival-rate',
       exec: 'eventsRush',
       startTime: '3m25s', // once `crud`, `reads` and the projects page rush are over
+      rate: PROFILE.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+    websocket: {
+      executor: 'constant-vus',
+      exec: 'websocket',
+      startTime: '30s', // under the read load
+      vus: message.WS_VUS,
+      duration: '2m',
+    },
+    conversations_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'conversationsRush',
+      startTime: '4m30s', // once the calendar rush is over
       rate: PROFILE.rushRate,
       timeUnit: '1s',
       duration: '1m',
@@ -647,6 +669,7 @@ export const options = {
     'http_req_duration{op:me_rush}': ['p(95)<500'],
     'http_req_duration{op:page_rush}': ['p(95)<500'],
     'http_req_duration{op:events_rush}': ['p(95)<400'],
+    ...message.thresholds,
     dropped_iterations: ['count==0'], // the rush kept its rate
     // Strict (MAIR-474): one wrong status, one missing seeded row or one failed request fails the run.
     http_req_failed: ['rate==0'],
@@ -701,14 +724,18 @@ export function crud(data) {
   state = {};
   project.reset();
   calendar.reset();
+  message.reset();
   project.prepare(data);
   // User token by default; the write handlers pass the admin one.
   coverage.run({ headers: data.user, data });
   cleanup(data);
   project.cleanup(data);
   calendar.cleanup(data);
+  message.cleanup(data);
   sleep(1);
 }
 
 export const pageRush = project.pageRush;
 export const eventsRush = calendar.eventsRush;
+export const websocket = message.websocket;
+export const conversationsRush = message.conversationsRush;

@@ -19,6 +19,11 @@ module.exports = [
       'perf/**'
     ],
   },
+  {
+    // The WebSocket journey of the integration stack runs on plain Node (global WebSocket, fetch).
+    files: ['tests/websocket/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
