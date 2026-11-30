@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** French texts kept on purpose, removed before the check. */
-const ALLOWED: string[] = [];
+const ALLOWED: string[] = ['Réunion', 'Direction générale'];
 
 const FRENCH_WORDS = new Set([
   'les', 'des', 'une', 'est', 'pour', 'avec', 'sans', 'dans', 'aucun', 'aucune', 'identifiant',

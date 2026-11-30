@@ -1,6 +1,7 @@
 import { checkApis, checkApisResponseSchema, withoutSession } from '@mairie360/bffs-lib';
 import { Router } from 'express';
 import { coreApi } from '../clients/coreClient';
+import calendarApi from '../clients/calendarClient';
 import { projectApi } from '../clients/projectClient';
 import { logger } from '../logger';
 import { registry } from '../openapi-registry';
@@ -15,9 +16,10 @@ const PROBE_TIMEOUT_MS = 5_000;
 const UPSTREAMS = {
   core_api: () => coreApi.health(withoutSession('CORE_API', PROBE_TIMEOUT_MS)),
   project_api: () => projectApi.health(withoutSession('PROJECT_API', PROBE_TIMEOUT_MS)),
+  calendar_api: () => calendarApi.health(withoutSession('CALENDAR_API', PROBE_TIMEOUT_MS)),
 };
 
-export const CheckApisResponseSchema = registry.register('CheckApisResponse', checkApisResponseSchema(['core_api', 'project_api']));
+export const CheckApisResponseSchema = registry.register('CheckApisResponse', checkApisResponseSchema(['core_api', 'project_api', 'calendar_api']));
 
 registry.registerPath({
   method: 'get',

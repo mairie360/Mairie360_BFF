@@ -7,7 +7,7 @@ import app from './app';
 import { logger } from './logger';
 
 /** Every upstream this BFF cannot work without, configured by `<SERVICE>_URL` (+ optional `<SERVICE>_PORT`). */
-export const UPSTREAM_SERVICES = ['PROJECT_API', 'CORE_API'] as const;
+export const UPSTREAM_SERVICES = ['PROJECT_API', 'CALENDAR_API', 'CORE_API'] as const;
 
 /**
  * Fail-fast startup check: refuses to start without a valid URL for each upstream or without a session key, naming the
