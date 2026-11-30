@@ -41,6 +41,7 @@ import './routes/Elearning/content_complete';
 import './routes/Elearning/profile';
 import './routes/Elearning/rating';
 import './routes/Elearning/start';
+import './routes/dashboard';
 
 // Runtime documentation and exported clients use the same mounted routes.
 export const openApiDocument = new OpenApiGeneratorV31(registry.definitions).generateDocument({

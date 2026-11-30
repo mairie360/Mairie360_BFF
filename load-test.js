@@ -2,6 +2,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { createCoverage } from '/coverage.js';
 import * as calendar from '/perf/calendar.js';
+import * as dashboard from '/perf/dashboard.js';
 import * as elearning from '/perf/elearning.js';
 import * as message from '/perf/message.js';
 import * as project from '/perf/project.js';
@@ -16,7 +17,7 @@ import * as project from '/perf/project.js';
 // to the BFF therefore means adding its handler here.
 //
 // The handlers of the user module (session, administration, search, probes) are below; each other module brings its
-// own from /perf/<module>.js (project.js, calendar.js, message.js, elearning.js), with the fixtures of its `crud` iteration.
+// own from /perf/<module>.js (project.js, calendar.js, message.js, elearning.js, dashboard.js), with the fixtures of its `crud` iteration.
 //
 // The scenarios share the handlers:
 // - `crud` (2 VUs): `coverage.run()` calls every handler once per iteration, reads and writes, so
@@ -34,6 +35,7 @@ import * as project from '/perf/project.js';
 // - `websocket` and `conversations_rush` (messaging module): one socket of GET /ws per VU while the seeded user
 //   posts, and `GET /conversations` as seeded agents at the same fixed rate.
 // - `catalog_rush`: `GET /elearning/catalog` as seeded learners at the same fixed rate (e-learning module).
+// - `bootstrap_rush`: `GET /dashboard/bootstrap` as seeded agents at the same fixed rate (dashboard module).
 // - `events_rush`: `GET /calendar/events` over a month, as seeded agents at the same fixed rate (calendar module).
 // - `me_rush`: `GET /me` as seeded agents at a fixed arrival rate (MAIR-474), failing if k6 has to
 //   drop iterations because the BFF (and Core behind it) no longer keeps up.
@@ -228,6 +230,7 @@ const handlers = {
   ...calendar.handlers,
   ...message.handlers,
   ...elearning.handlers,
+  ...dashboard.handlers,
 
   // --- Connectivity (public) ---
   'GET /health': ({ request }) =>
@@ -554,6 +557,7 @@ project.bind(coverage);
 calendar.bind(coverage);
 message.bind(coverage);
 elearning.bind(coverage);
+dashboard.bind(coverage);
 const policyCoverage = createCoverage(policyHandlers, { spec: specSubset(spec, (path) => isPolicy(path)) });
 const readOperations = coverage.operations.filter((o) => o.method === 'GET');
 
@@ -583,6 +587,7 @@ function findUserId(email, data) {
 function budgetOf({ op, method, path }) {
   if (op === 'GET /health') return 50; // process probe
   if (op === 'GET /check_apis') return 300; // -> the /health of every upstream API
+  if (op === 'GET /dashboard/bootstrap') return 1000; // aggregation over the business APIs, project details included
   if (method === 'GET' && path.startsWith('/elearning')) return 600; // Core /me + E-learning reads (catalogue, PDF, stats)
   if (method === 'GET') return 500; // BFF aggregation + upstream reads
   return 800; // writes
@@ -617,7 +622,7 @@ export const options = {
       exec: 'policyScenario',
       vus: 1,
       iterations: 1,
-      startTime: '6m40s', // after the catalogue rush
+      startTime: '7m45s', // after the dashboard rush
       maxDuration: '1m',
     },
     page_rush: {
@@ -667,6 +672,16 @@ export const options = {
       preAllocatedVUs: 30,
       maxVUs: 200,
     },
+    bootstrap_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'bootstrapRush',
+      startTime: '6m40s', // once the catalogue rush is over
+      rate: PROFILE.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
     me_rush: {
       executor: 'constant-arrival-rate',
       exec: 'meRush',
@@ -686,6 +701,7 @@ export const options = {
     'http_req_duration{op:events_rush}': ['p(95)<400'],
     ...message.thresholds,
     'http_req_duration{op:catalog_rush}': ['p(95)<600'],
+    'http_req_duration{op:bootstrap_rush}': ['p(95)<1000'],
     dropped_iterations: ['count==0'], // the rush kept its rate
     // Strict (MAIR-474): one wrong status, one missing seeded row or one failed request fails the run.
     http_req_failed: ['rate==0'],
@@ -754,5 +770,6 @@ export function crud(data) {
 export const pageRush = project.pageRush;
 export const eventsRush = calendar.eventsRush;
 export const catalogRush = elearning.catalogRush;
+export const bootstrapRush = dashboard.bootstrapRush;
 export const websocket = message.websocket;
 export const conversationsRush = message.conversationsRush;

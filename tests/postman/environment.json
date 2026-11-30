@@ -397,6 +397,12 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "calendarApiUrl",
+      "value": "http://localhost:3002",
+      "type": "default",
+      "enabled": true
     }
   ]
 }
