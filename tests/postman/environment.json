@@ -289,6 +289,36 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "responsable_user_id",
+      "value": "5",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "jwt_responsable",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "event_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "private_event_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_event_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ]
 }

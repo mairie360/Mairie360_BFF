@@ -12352,6 +12352,1132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load the initial data of the calendar
+         * @description Loads at once the events of the period, the assignable people, the categories and the current user
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Start date as YYYY-MM-DD (default: first day of the current month) */
+                    from?: string;
+                    /** @description End date as YYYY-MM-DD (default: last day of the current month) */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bootstrap data loaded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarBootstrapResponse"];
+                    };
+                };
+                /** @description Invalid parameters: dates not in the YYYY-MM-DD format, from after to, or more than 1096 days apart */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the events of a date range
+         * @description Loads the events of the month, week or day view
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Start date as YYYY-MM-DD */
+                    from: string;
+                    /** @description End date (YYYY-MM-DD) */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"][];
+                    };
+                };
+                /** @description Invalid parameters: dates not in the YYYY-MM-DD format, from after to, or more than 1096 days apart */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a new event
+         * @description Creates a calendar event and returns it with its server id
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateCalendarEventBody"];
+                };
+            };
+            responses: {
+                /** @description Event created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"];
+                    };
+                };
+                /** @description Invalid data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Assignee outside the authorized scope, or refused by Calendar API */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads one event with the caller's rights
+         * @description The event with its description, members, approval status, creator and the caller's rights (`canEdit`, `canDelete`, `canValidate`), which the bootstrap and period lists do not carry (MAIR-557): the front reads it when an event is opened.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique id of the event */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The event */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"];
+                    };
+                };
+                /** @description Invalid id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The event is private and the caller is neither its creator nor one of its members */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Event not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete an event
+         * @description Deletes an event identified by its id
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique id of the event */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Event deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Only the creator can delete the event */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Event not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Update an existing event
+         * @description Updates an event identified by its id
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique id of the event */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCalendarEventBody"];
+                };
+            };
+            responses: {
+                /** @description Event updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"];
+                    };
+                };
+                /** @description Invalid data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Action not allowed on this event */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Event not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/calendar/events/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update the approval status of an event
+         * @description Approves, rejects or puts back on hold an event identified by its id
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique id of the event */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCalendarEventApprovalBody"];
+                };
+            };
+            responses: {
+                /** @description Approval status updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"];
+                    };
+                };
+                /** @description Invalid data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Action not allowed on this event */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Event not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/calendar/events/{id}/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer the invitation to an event
+         * @description Records the current user's own answer to an event they are assigned to: accepted or declined. The answer can be changed at any time and never touches the approval. Returns the event read again, with `myParticipation` updated.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Unique id of the event */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCalendarEventParticipationBody"];
+                };
+            };
+            responses: {
+                /** @description Answer recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarEvent"];
+                    };
+                };
+                /** @description Invalid data: unknown status or field, or an event id that is not a positive integer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The current user is not assigned to this event */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Event not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads the events of a period only
+         * @description The events of `from`..`to` with their members and rights, normalized: each event lists its `assigneeIds` and the people come once in `users`. Unlike the bootstrap, it reads neither the assignable people nor the current user, which the front keeps from the bootstrap: use it when the displayed period changes (MAIR-525).
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Start date, YYYY-MM-DD */
+                    from: string;
+                    /** @description End date, YYYY-MM-DD */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Events of the period and the people they reference */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarPeriodResponse"];
+                    };
+                };
+                /** @description Invalid parameters: dates not in the YYYY-MM-DD format, from after to, or more than 1096 days apart */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the assignable people
+         * @description Loads every person who can be assigned to an event
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Start date as YYYY-MM-DD (default: first day of the current month) */
+                    from?: string;
+                    /** @description End date as YYYY-MM-DD (default: last day of the current month) */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Assignable people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarAssignee"][];
+                    };
+                };
+                /** @description Invalid parameters: dates not in the YYYY-MM-DD format, from after to, or more than 1096 days apart */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Calendar API, Core API or JWT_PUBLIC_KEY is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the categories
+         * @description Loads the available event categories
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Categories */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarCategory"][];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the calendar departments
+         * @description Loads the municipal departments that can qualify an event
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Calendar departments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarService"][];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12485,6 +13611,8 @@ export interface components {
             core_api: "Connected" | "Unreachable";
             /** @enum {string} */
             project_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            calendar_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -14820,6 +15948,462 @@ export interface components {
                 total: number;
                 hasNextPage: boolean;
             };
+        };
+        /** @description Recurrence rule of the event */
+        CalendarRecurrence: {
+            /**
+             * @description Frequency of the recurrence
+             * @enum {string}
+             */
+            frequency: "none" | "daily" | "weekly" | "monthly";
+            /**
+             * @description Interval of the recurrence (1 by default)
+             * @example 1
+             */
+            interval?: number;
+            /** @description Days of the week (0=Sunday, 6=Saturday). Used by weekly recurrences */
+            daysOfWeek?: number[];
+            /**
+             * @description Inclusive end date (YYYY-MM-DD)
+             * @example 2030-12-31
+             */
+            endsOn?: string;
+        };
+        CalendarAssignee: {
+            /**
+             * @description Unique id of the person
+             * @example 1
+             */
+            id: string | number;
+            /**
+             * @description Displayable full name
+             * @example Security Admin
+             */
+            name: string;
+            /**
+             * Format: email
+             * @description Email address
+             * @example security-admin@mairie360.fr
+             */
+            email?: string;
+            /**
+             * @description Job or business role
+             * @example Admin
+             */
+            role?: string;
+            /**
+             * Format: uri
+             * @description Profile picture URL
+             * @example https://mairie360.fr/avatar.png
+             */
+            avatarUrl?: string;
+        };
+        CalendarEvent: {
+            /** @description Stable id. Optional on creation, always present on reads. */
+            id?: string | number;
+            /**
+             * @description Title of the event
+             * @example Scan event
+             */
+            title: string;
+            /**
+             * @description Start date (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            date: string;
+            /**
+             * @description End date of a multi-day event (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            endDate?: string;
+            /**
+             * @description Category: meeting, activity, ceremony or other
+             * @enum {string}
+             */
+            category?: "meeting" | "activity" | "ceremony" | "other";
+            /**
+             * @description Organising department
+             * @example direction
+             */
+            service?: string;
+            /**
+             * @description Start time as HH:mm
+             * @example 09:00
+             */
+            startTime?: string;
+            /**
+             * @description End time (HH:mm)
+             * @example 10:00
+             */
+            endTime?: string;
+            /**
+             * @description Location of the event
+             * @example Town hall
+             */
+            location?: string;
+            /** @description Detailed description */
+            description?: string;
+            /** @description Ids of the assigned people */
+            assigneeIds?: (string | number)[];
+            /** @description Deprecated (MAIR-525): the people assigned, repeated in every event. Read `assigneeIds` and the `users` index of the answer instead; `/calendar/period` no longer sends it. */
+            assignees?: components["schemas"]["CalendarAssignee"][];
+            recurrence?: components["schemas"]["CalendarRecurrence"];
+            /**
+             * @description Approval status of the event
+             * @enum {string}
+             */
+            approvalStatus?: "pending" | "approved" | "rejected";
+            /**
+             * @description Id of the user who created the event
+             * @example 1
+             */
+            createdById?: string | number;
+            /** @description Whether the current user can approve or reject this event */
+            canValidate?: boolean;
+            /** @description Whether the current user can edit this event */
+            canEdit?: boolean;
+            /** @description Whether the current user can delete this event */
+            canDelete?: boolean;
+            /**
+             * @description Answer of the current user to the invitation: pending until they answer, then accepted or declined. Absent when they are not assigned to the event.
+             * @enum {string}
+             */
+            myParticipation?: "accepted" | "pending" | "declined";
+            /** @description Whether the current user can answer the invitation (they are assigned). Only on `GET /calendar/events/{id}` and the writes. */
+            canRespond?: boolean;
+            /**
+             * @description Who can read the event: `public` (every authenticated user can open it) or `private` (only its creator and the people assigned to it). `public` when omitted on creation, kept when omitted on update, always present on reads.
+             * @example public
+             * @enum {string}
+             */
+            visibility?: "public" | "private";
+            /** @description Roles allowed to see the event */
+            visibleToRoles?: ("user" | "responsable" | "mayor")[];
+        };
+        CalendarCategory: {
+            /** @description Displayed label (e.g. Réunion) */
+            label: string;
+            /** @description Valeur interne (ex: meeting) */
+            value: string;
+        };
+        CalendarService: {
+            /** @description Displayed label (e.g. Direction générale) */
+            label: string;
+            /** @description Valeur interne (ex: direction) */
+            value: string;
+        };
+        CalendarBootstrapResponse: {
+            /** @description Events of the period */
+            events: components["schemas"]["CalendarEvent"][];
+            users: components["schemas"]["CalendarUsers"];
+            /** @description Assignable people */
+            assignees: components["schemas"]["CalendarAssignee"][];
+            /** @description Categories */
+            categories: components["schemas"]["CalendarCategory"][];
+            /** @description Calendar departments */
+            services: components["schemas"]["CalendarService"][];
+            /** @description Currently authenticated user (optional) */
+            currentUser?: {
+                id: string | number;
+                name: string;
+                /** Format: email */
+                email: string;
+                role?: string;
+                groupIds: number[];
+            };
+            /**
+             * @description Scope of the assignable people
+             * @enum {string}
+             */
+            assigneeScope?: "all" | "groups" | "self";
+        };
+        /** @description People referenced by the answer (event members, assignable people), indexed by their id (`user-<id>`): each one is sent once. */
+        CalendarUsers: {
+            [key: string]: components["schemas"]["CalendarAssignee"];
+        };
+        CalendarPeriodResponse: {
+            /** @description Events of the period, each with its `assigneeIds` and no embedded people */
+            events: {
+                /** @description Stable id. Optional on creation, always present on reads. */
+                id?: string | number;
+                /**
+                 * @description Title of the event
+                 * @example Scan event
+                 */
+                title: string;
+                /**
+                 * @description Start date (YYYY-MM-DD or DD-MM-YYYY)
+                 * @example 2030-06-15
+                 */
+                date: string;
+                /**
+                 * @description End date of a multi-day event (YYYY-MM-DD or DD-MM-YYYY)
+                 * @example 2030-06-15
+                 */
+                endDate?: string;
+                /**
+                 * @description Category: meeting, activity, ceremony or other
+                 * @enum {string}
+                 */
+                category?: "meeting" | "activity" | "ceremony" | "other";
+                /**
+                 * @description Organising department
+                 * @example direction
+                 */
+                service?: string;
+                /**
+                 * @description Start time as HH:mm
+                 * @example 09:00
+                 */
+                startTime?: string;
+                /**
+                 * @description End time (HH:mm)
+                 * @example 10:00
+                 */
+                endTime?: string;
+                /**
+                 * @description Location of the event
+                 * @example Town hall
+                 */
+                location?: string;
+                /** @description Detailed description */
+                description?: string;
+                /** @description Ids of the assigned people */
+                assigneeIds?: (string | number)[];
+                recurrence?: components["schemas"]["CalendarRecurrence"];
+                /**
+                 * @description Approval status of the event
+                 * @enum {string}
+                 */
+                approvalStatus?: "pending" | "approved" | "rejected";
+                /**
+                 * @description Id of the user who created the event
+                 * @example 1
+                 */
+                createdById?: string | number;
+                /** @description Whether the current user can approve or reject this event */
+                canValidate?: boolean;
+                /** @description Whether the current user can edit this event */
+                canEdit?: boolean;
+                /** @description Whether the current user can delete this event */
+                canDelete?: boolean;
+                /**
+                 * @description Answer of the current user to the invitation: pending until they answer, then accepted or declined. Absent when they are not assigned to the event.
+                 * @enum {string}
+                 */
+                myParticipation?: "accepted" | "pending" | "declined";
+                /** @description Whether the current user can answer the invitation (they are assigned). Only on `GET /calendar/events/{id}` and the writes. */
+                canRespond?: boolean;
+                /**
+                 * @description Who can read the event: `public` (every authenticated user can open it) or `private` (only its creator and the people assigned to it). `public` when omitted on creation, kept when omitted on update, always present on reads.
+                 * @example public
+                 * @enum {string}
+                 */
+                visibility?: "public" | "private";
+                /** @description Roles allowed to see the event */
+                visibleToRoles?: ("user" | "responsable" | "mayor")[];
+            }[];
+            users: components["schemas"]["CalendarUsers"];
+        };
+        CalendarStatistics: {
+            /** @description Number of events this month */
+            monthCount: number;
+            /** @description Number of events this week */
+            weekCount: number;
+            /** @description Number of events today */
+            todayCount: number;
+        };
+        CalendarEventParams: {
+            /**
+             * @description Id of the event
+             * @example 123
+             */
+            eventId: string | number;
+        };
+        CalendarEventsQuery: {
+            /** @description Start date (YYYY-MM-DD) */
+            startDate?: string;
+            /** @description End date (YYYY-MM-DD) */
+            endDate?: string;
+            /** @description Filter on an assigned person */
+            assigneeId?: string;
+            /** @description Filter on a category */
+            category?: string;
+        };
+        CreateCalendarEventBody: {
+            /**
+             * @description Title of the event
+             * @example Scan event
+             */
+            title: string;
+            /**
+             * @description Start date (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            date: string;
+            /**
+             * @description End date of a multi-day event (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            endDate?: string;
+            /**
+             * @description Category: meeting, activity, ceremony or other
+             * @enum {string}
+             */
+            category?: "meeting" | "activity" | "ceremony" | "other";
+            /**
+             * @description Organising department
+             * @example direction
+             */
+            service?: string;
+            /**
+             * @description Start time as HH:mm
+             * @example 09:00
+             */
+            startTime?: string;
+            /**
+             * @description End time (HH:mm)
+             * @example 10:00
+             */
+            endTime?: string;
+            /**
+             * @description Location of the event
+             * @example Town hall
+             */
+            location?: string;
+            /** @description Detailed description */
+            description?: string;
+            /** @description Ids of the assigned people */
+            assigneeIds?: (string | number)[];
+            /** @description Deprecated (MAIR-525): the people assigned, repeated in every event. Read `assigneeIds` and the `users` index of the answer instead; `/calendar/period` no longer sends it. */
+            assignees?: components["schemas"]["CalendarAssignee"][];
+            recurrence?: components["schemas"]["CalendarRecurrence"];
+            /**
+             * @description Approval status of the event
+             * @enum {string}
+             */
+            approvalStatus?: "pending" | "approved" | "rejected";
+            /**
+             * @description Id of the user who created the event
+             * @example 1
+             */
+            createdById?: string | number;
+            /** @description Whether the current user can approve or reject this event */
+            canValidate?: boolean;
+            /** @description Whether the current user can edit this event */
+            canEdit?: boolean;
+            /** @description Whether the current user can delete this event */
+            canDelete?: boolean;
+            /**
+             * @description Answer of the current user to the invitation: pending until they answer, then accepted or declined. Absent when they are not assigned to the event.
+             * @enum {string}
+             */
+            myParticipation?: "accepted" | "pending" | "declined";
+            /** @description Whether the current user can answer the invitation (they are assigned). Only on `GET /calendar/events/{id}` and the writes. */
+            canRespond?: boolean;
+            /**
+             * @description Who can read the event: `public` (every authenticated user can open it) or `private` (only its creator and the people assigned to it). `public` when omitted on creation, kept when omitted on update, always present on reads.
+             * @example public
+             * @enum {string}
+             */
+            visibility?: "public" | "private";
+            /** @description Roles allowed to see the event */
+            visibleToRoles?: ("user" | "responsable" | "mayor")[];
+        };
+        UpdateCalendarEventBody: {
+            /**
+             * @description Title of the event
+             * @example Scan event
+             */
+            title?: string;
+            /**
+             * @description Start date (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            date?: string;
+            /**
+             * @description End date of a multi-day event (YYYY-MM-DD or DD-MM-YYYY)
+             * @example 2030-06-15
+             */
+            endDate?: string;
+            /**
+             * @description Category: meeting, activity, ceremony or other
+             * @enum {string}
+             */
+            category?: "meeting" | "activity" | "ceremony" | "other";
+            /**
+             * @description Organising department
+             * @example direction
+             */
+            service?: string;
+            /**
+             * @description Start time as HH:mm
+             * @example 09:00
+             */
+            startTime?: string;
+            /**
+             * @description End time (HH:mm)
+             * @example 10:00
+             */
+            endTime?: string;
+            /**
+             * @description Location of the event
+             * @example Town hall
+             */
+            location?: string;
+            /** @description Detailed description */
+            description?: string;
+            /** @description Ids of the assigned people */
+            assigneeIds?: (string | number)[];
+            /** @description Deprecated (MAIR-525): the people assigned, repeated in every event. Read `assigneeIds` and the `users` index of the answer instead; `/calendar/period` no longer sends it. */
+            assignees?: components["schemas"]["CalendarAssignee"][];
+            recurrence?: components["schemas"]["CalendarRecurrence"];
+            /**
+             * @description Approval status of the event
+             * @enum {string}
+             */
+            approvalStatus?: "pending" | "approved" | "rejected";
+            /**
+             * @description Id of the user who created the event
+             * @example 1
+             */
+            createdById?: string | number;
+            /** @description Whether the current user can approve or reject this event */
+            canValidate?: boolean;
+            /** @description Whether the current user can edit this event */
+            canEdit?: boolean;
+            /** @description Whether the current user can delete this event */
+            canDelete?: boolean;
+            /**
+             * @description Answer of the current user to the invitation: pending until they answer, then accepted or declined. Absent when they are not assigned to the event.
+             * @enum {string}
+             */
+            myParticipation?: "accepted" | "pending" | "declined";
+            /** @description Whether the current user can answer the invitation (they are assigned). Only on `GET /calendar/events/{id}` and the writes. */
+            canRespond?: boolean;
+            /**
+             * @description Who can read the event: `public` (every authenticated user can open it) or `private` (only its creator and the people assigned to it). `public` when omitted on creation, kept when omitted on update, always present on reads.
+             * @example public
+             * @enum {string}
+             */
+            visibility?: "public" | "private";
+            /** @description Roles allowed to see the event */
+            visibleToRoles?: ("user" | "responsable" | "mayor")[];
+        };
+        UpdateCalendarEventApprovalBody: {
+            /**
+             * @description New approval status of the event
+             * @enum {string}
+             */
+            approvalStatus: "pending" | "approved" | "rejected";
+        };
+        UpdateCalendarEventParticipationBody: {
+            /**
+             * @description Answer of the current user: accepted (they take part) or declined
+             * @example accepted
+             * @enum {string}
+             */
+            status: "accepted" | "declined";
         };
         PasskeyRegisterOptionsResponse: {
             /**

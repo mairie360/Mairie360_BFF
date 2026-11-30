@@ -37,9 +37,14 @@ PROJECT_TOKENS_FILE="$JWT_TOKENS_DIR/project.json"
 MANAGER_TOKENS_FILE="$JWT_TOKENS_DIR/managers.json"
 sign_jwt_file "$PROJECT_TOKENS_FILE" User 14400 $(seq 100001 102000) || exit 1
 sign_jwt_file "$MANAGER_TOKENS_FILE" Responsable 14400 $(seq 103001 103100) || exit 1
+# Calendar module (perf/calendar.js): its agents, and the Responsable of init-test.sql (user 5).
+CALENDAR_TOKENS_FILE="$JWT_TOKENS_DIR/calendar.json"
+RESPONSABLE_TOKENS_FILE="$JWT_TOKENS_DIR/responsable.json"
+sign_jwt_file "$CALENDAR_TOKENS_FILE" user 14400 $(seq 300001 302000) || exit 1
+sign_jwt_file "$RESPONSABLE_TOKENS_FILE" responsable 14400 5 || exit 1
 node -e 'const fs = require("node:fs"); const [all, ...more] = process.argv.slice(1);
 fs.writeFileSync(all, `${JSON.stringify(Object.assign({}, ...[all, ...more].map((file) => JSON.parse(fs.readFileSync(file)))))}\n`);' \
-    "$JWT_TOKENS_FILE" "$PROJECT_TOKENS_FILE" "$MANAGER_TOKENS_FILE" || exit 1
+    "$JWT_TOKENS_FILE" "$PROJECT_TOKENS_FILE" "$MANAGER_TOKENS_FILE" "$CALENDAR_TOKENS_FILE" "$RESPONSABLE_TOKENS_FILE" || exit 1
 chmod 644 "$JWT_TOKENS_FILE" # read by the k6 container user
 
 # Shared CI test files (OpenAPI coverage gate: ZAP hook and k6 coverage module). CI checks

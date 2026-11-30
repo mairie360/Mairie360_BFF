@@ -38,7 +38,9 @@ JWT_FORGED="$(sign_jwt 1 admin 3600 "$(openssl genpkey -algorithm ed25519 2>/dev
 # Role spellings of the project module: an administrator under its French name, and a custom role.
 JWT_ADMINISTRATEUR="$(sign_jwt 1 Administrateur 3600)" || exit 1
 JWT_CUSTOM_ROLE="$(sign_jwt 1 Stagiaire 3600)" || exit 1
-export JWT_ADMIN JWT_AGENT JWT_MAIRE JWT_FORGED JWT_ADMINISTRATEUR JWT_CUSTOM_ROLE
+# The Responsable of the calendar journeys (user 5 of init-test.sql).
+JWT_RESPONSABLE="$(sign_jwt 5 responsable 3600)" || exit 1
+export JWT_ADMIN JWT_AGENT JWT_MAIRE JWT_FORGED JWT_ADMINISTRATEUR JWT_CUSTOM_ROLE JWT_RESPONSABLE
 
 # The newman container (non-root) writes its junit report here; the CI job publishes it.
 rm -rf "$REPORT_DIR" && mkdir -p "$REPORT_DIR" && chmod a+rwx "$REPORT_DIR"

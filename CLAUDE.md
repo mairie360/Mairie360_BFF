@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `bff-mairie360` is the single Backend-for-Frontend of the Mairie360 business front: the seven former BFFs (`BFF_user`,
 `BFF_Project`, `BFF_Calendar`, `BFF_Message`, `BFF_Elearning`, `BFF_Dashboard`, `BFF_Settings`) are merged into it one
 module at a time. Merged so far: the user module (session context, account / role / group administration, global
-search, upstream **Core API**) and the project module (`/projects`, `/projects-page`, `/project-templates`,
-`/project-groups`, upstream **Project API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+search, upstream **Core API**) the project module (`/projects`, `/projects-page`, `/project-templates`,
+`/project-groups`, upstream **Project API**) and the calendar module (`/calendar`, upstream **Calendar API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -94,11 +94,32 @@ Tests: `tests/projects.upstream-mocks.test.ts`, `tests/project.upstream-contract
 `performance_test.sh` hold both modules' volumes and tokens (agents `100001`-`102000`, Responsables `103001`-`103100`).
 In `init-test.sql` user 3 is the mayor and user 4 the bystander of the project journeys (`bystander_user_id`).
 
+### Calendar module
+
+`src/routes/calendar/*` behind `src/routes/calendar-routes.ts` (mounted at `/calendar`, `noStore` + session check in
+the router), `src/clients/calendarClient.ts` (`@mairie360/calendar-api-openapi`), `src/clients/coreDirectory.ts`
+(members resolved through Core's directory) and `src/services/calendar*.ts` (access policy, time zone). Schemas in
+`src/calendar-registry.ts`, on the single registry. `CALENDAR_API_URL` is required at startup and probed by
+`/check_apis`. Tests: `tests/calendar*.test.ts`, `tests/mair-537-calendar-access-policy.test.ts`,
+`tests/mair-1203-directory-id-batches.test.ts`, `tests/support/calendar-fixtures.ts`. k6: `perf/calendar.js` (agents
+`300001`-`302000`, `eventsRush`). In `init-test.sql` user 5 is the Responsable of the calendar journeys
+(`responsable_user_id`, `jwt_responsable`), in group 20 with the agent; the agent owns group 3 so that it shares a
+group with no administrator.
+
+### Adding a module
+
+Same steps for each former BFF: routes under `src/routes/<Module>/`, its schemas in `src/<module>-registry.ts`
+importing the single registry, its upstream in `UPSTREAM_SERVICES` (`src/index.ts`), `src/routes/check_apis.ts` and the
+list of `tests/support/env.ts`; its jest suites (same-named ones prefixed with the module), its newman folders appended
+to `tests/postman/collection.json` (same-named ones prefixed), its seed rows in `init-test.sql` / `init-perf.sql` with
+new user ids when they collide, its API in every `docker-compose*.yml`, its k6 handlers in `perf/<module>.js`.
+`tests/check-apis.test.ts` covers the probe of every upstream: the module suites do not test `/check_apis`.
+
 `GET /search` (`src/routes/search.ts`, the global search of the shared header) is
 `globalSearchHandler` of `@mairie360/bffs-lib` (>= 3.1.0): it queries `GET /api/v1/search` of Core, Project, Calendar,
 Message and E-learning API in parallel with the caller's session (`CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`,
 `MESSAGE_API_URL`, `ELEARNING_API_URL`, read per call, optional at startup) and lists a module whose API fails or is not
-configured in `unavailable`. The test stacks only configure Core and Project API for it;
+configured in `unavailable`. The test stacks configure Core, Project API and Calendar API for it (newman expects `messages` and `elearning` unavailable);
 `tests/mair-1230-global-search.upstream-mocks.test.ts` mocks the five APIs from their installed `*-api-openapi` packages
 (devDependencies).
 

@@ -120,9 +120,10 @@ INSERT INTO task_assignees (task_id, user_id)
 VALUES (1, 1), (2, 1)
 ON CONFLICT DO NOTHING;
 
--- Groups a project can be linked to: one of the agent, one of the administrator only.
+-- Groups a project can be linked to: one of the agent, one of the administrator only. The agent owns its group: the
+-- calendar journeys expect the agent to share a group with its Responsable only, never with the administrator.
 INSERT INTO groups (id, owner_id, name, description)
-VALUES (3, 1, 'Roads', 'Road maintenance agents'), (4, 1, 'Administration', 'Administrator only')
+VALUES (3, 2, 'Roads', 'Road maintenance agents'), (4, 1, 'Administration', 'Administrator only')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO group_members (group_id, user_id)
@@ -132,4 +133,42 @@ ON CONFLICT DO NOTHING;
 SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users));
 SELECT setval(pg_get_serial_sequence('projects', 'id'), (SELECT max(id) FROM projects));
 SELECT setval(pg_get_serial_sequence('tasks', 'id'), (SELECT max(id) FROM tasks));
+SELECT setval(pg_get_serial_sequence('groups', 'id'), (SELECT max(id) FROM groups));
+
+-- Calendar module -----------------------------------------------------------------------------------------------------
+-- A Responsable sharing a group with the agent (user 2): `responsable_user_id` of the newman collection.
+INSERT INTO users (id, first_name, last_name, email, password, status)
+SELECT 5, 'Perf', 'Responsable', 'perf-responsable@mairie360.fr', password, 'active' FROM users WHERE id = 1
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT 5, r.id FROM roles r WHERE lower(r.name) = 'responsable'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO groups (id, owner_id, name, description)
+VALUES (20, 5, 'Perf service', 'Group shared by the perf user and their Responsable')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO group_members (group_id, user_id)
+VALUES (20, 2), (20, 5)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO events (id, name, description, start_date, end_date, created_by, owner_id, approval_status)
+VALUES
+    (101, 'Scan event', 'Event read and updated by the ZAP scan', '2030-06-15 09:00:00+00', '2030-06-15 10:00:00+00', 1, 1, 'validated'),
+    (102, 'Scan deleted event', 'Event deleted by the ZAP scan', '2030-06-16 09:00:00+00', '2030-06-16 10:00:00+00', 1, 1, 'validated'),
+    (110, 'Perf event', 'Event read by the k6 reads scenario', '2030-06-17 09:00:00+00', '2030-06-17 10:00:00+00', 2, 2, 'validated')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO event_members (event_id, user_id, validation_status)
+SELECT e.id, 1, 'validated' FROM events e
+WHERE e.id IN (101, 102)
+  AND NOT EXISTS (SELECT 1 FROM event_members m WHERE m.event_id = e.id AND m.user_id = 1);
+
+INSERT INTO event_members (event_id, user_id, validation_status)
+SELECT 110, 2, 'validated'
+WHERE NOT EXISTS (SELECT 1 FROM event_members m WHERE m.event_id = 110 AND m.user_id = 2);
+
+SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users));
+SELECT setval(pg_get_serial_sequence('events', 'id'), (SELECT max(id) FROM events));
 SELECT setval(pg_get_serial_sequence('groups', 'id'), (SELECT max(id) FROM groups));

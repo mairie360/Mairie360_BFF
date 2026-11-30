@@ -20,8 +20,9 @@ const contract = JSON.parse(readFileSync(join(__dirname, '..', 'contracts', 'ope
     paths: Record<string, Record<string, Operation>>;
 };
 
-// Public on purpose: the probes only. Sign-in, refresh and logout belong to the auth service, not to this BFF.
-const PUBLIC_OPERATIONS = ['GET /health', 'GET /check_apis'];
+// Public on purpose: the probes, and the two static lists of the calendar (categories and services hold no personal
+// data and call no upstream). Sign-in, refresh and logout belong to the auth service, not to this BFF.
+const PUBLIC_OPERATIONS = ['GET /health', 'GET /check_apis', 'GET /calendar/categories', 'GET /calendar/services'];
 
 const operations = Object.entries(contract.paths).flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, operation]) => ({
@@ -62,7 +63,7 @@ beforeAll(async () => {
         res.writeHead(500).end();
     });
     await new Promise<void>((resolve) => core.listen(0, '127.0.0.1', resolve));
-    for (const service of ['CORE_API', 'PROJECT_API']) {
+    for (const service of ['CORE_API', 'PROJECT_API', 'CALENDAR_API']) {
         process.env[`${service}_URL`] = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
         delete process.env[`${service}_PORT`];
     }

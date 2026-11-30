@@ -8,7 +8,7 @@ describe('upstream URL configuration', () => {
 
   test('the entry point checks every upstream the BFF calls', () => {
     // MAIR-525: only APIs, never another BFF.
-    expect([...UPSTREAM_SERVICES].sort()).toEqual(['CORE_API', 'PROJECT_API']);
+    expect([...UPSTREAM_SERVICES].sort()).toEqual(['CALENDAR_API', 'CORE_API', 'PROJECT_API']);
   });
 
   test('startup fails naming every missing or invalid upstream URL, without a localhost default', () => {
@@ -19,14 +19,15 @@ describe('upstream URL configuration', () => {
     process.env.PROJECT_API_URL = 'http://project-api:3001';
     process.env.PROJECT_API_PORT = 'not-a-port';
 
-    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('Missing or invalid upstream configuration: CORE_API_URL');
+    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('Missing or invalid upstream configuration: CALENDAR_API_URL, CORE_API_URL');
     delete process.env.PROJECT_API_URL;
-    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('PROJECT_API_URL, CORE_API_URL');
+    expect(() => assertConfigured(UPSTREAM_SERVICES)).toThrow('PROJECT_API_URL, CALENDAR_API_URL, CORE_API_URL');
   });
 
   test('startup passes once every upstream is configured', () => {
     process.env.PROJECT_API_URL = 'project-api';
     process.env.PROJECT_API_PORT = '3001';
+    process.env.CALENDAR_API_URL = 'calendar-api:3002';
     process.env.CORE_API_URL = 'core-api:3000';
 
     expect(() => assertConfigured(UPSTREAM_SERVICES)).not.toThrow();

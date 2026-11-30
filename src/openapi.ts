@@ -26,6 +26,7 @@ import './routes/Project/activity';
 import './routes/Project/bulk_delete';
 import './routes/Project/templates';
 import './routes/Project/groups';
+import './routes/calendar-routes';
 
 // Runtime documentation and exported clients use the same mounted routes.
 export const openApiDocument = new OpenApiGeneratorV31(registry.definitions).generateDocument({

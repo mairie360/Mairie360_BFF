@@ -33,6 +33,7 @@ import bulkDeleteRouter from './routes/Project/bulk_delete';
 import templatesRouter from './routes/Project/templates';
 import projectGroupsRouter from './routes/Project/groups';
 import { projectUserContextMiddleware } from './auth/project-user';
+import calendarRouter from './routes/calendar-routes';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -89,6 +90,9 @@ app.use('/projects', membersRouter);
 app.use('/projects', activityRouter);
 app.use('/project-templates', templatesRouter);
 app.use('/project-groups', projectGroupsRouter);
+
+// Calendar module (noStore + requireSession in the router).
+app.use('/calendar', calendarRouter);
 
 // Unknown routes and every error end in the shared envelope `{ error: { code, message, details } }`:
 // the status of the error is kept (400 for an unparsable body, 401, 404, 409, 502, 503...) and anything
