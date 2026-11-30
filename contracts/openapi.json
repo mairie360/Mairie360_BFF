@@ -18756,6 +18756,913 @@
           "onboardingCompleted"
         ]
       },
+      "SettingsProfile": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "example": "Security"
+          },
+          "last_name": {
+            "type": "string",
+            "example": "Admin"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "security-admin@mairie360.fr"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "+33612345678"
+          },
+          "phone_country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2 country of the phone",
+            "example": "FR"
+          },
+          "pending_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email",
+            "description": "New e-mail address waiting for its confirmation link (valid one hour); `email` stays the current address until then. Absent or `null` when there is none",
+            "example": "security-admin@nouvelle-adresse.fr"
+          },
+          "biography": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Biography written by the user, plain text with line breaks; `null` when empty",
+            "example": "Roads department agent since 2018."
+          },
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Function (job title) of the user; `null` when empty",
+            "example": "Head of the roads department"
+          },
+          "has_photo": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the user stored a photo, read with `GET /settings/profile/photo`",
+            "example": false
+          },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 3
+              },
+              "name": {
+                "type": "string",
+                "example": "Roads"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Service of the mairie the administration attached the user to (read-only); `null` when none"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "email"
+        ]
+      },
+      "SettingsProfilePatch": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^<>]*$",
+            "example": "Security"
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^<>]*$",
+            "example": "Admin"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "example": "security-admin@mairie360.fr"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32,
+            "pattern": "^(?:\\+?[\\d\\s.()-]+)?$",
+            "example": "06 12 34 56 78"
+          },
+          "phone_country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$",
+            "example": "FR"
+          },
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Current password of the account, required when `email` changes the current address",
+            "example": "current-password"
+          },
+          "biography": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Biography, plain text with line breaks, 1000 characters at most; `null` or blank removes it",
+            "example": "Roads department agent since 2018."
+          },
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100,
+            "pattern": "^[^\\r\\n]*$",
+            "description": "Function (job title), one line of 100 characters at most; `null` or blank removes it",
+            "example": "Head of the roads department"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingsSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "device_info": {
+            "type": "string"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "device_info",
+          "ip_address",
+          "created_at",
+          "expires_at"
+        ]
+      },
+      "SettingsAppearance": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "light",
+              "dark",
+              "system",
+              null
+            ],
+            "example": "dark"
+          },
+          "font_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Marianne"
+          },
+          "font_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 16
+          },
+          "density": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "compact"
+          }
+        },
+        "required": [
+          "theme",
+          "font_family",
+          "font_size",
+          "density"
+        ]
+      },
+      "SettingsAppearancePatch": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "light",
+              "dark",
+              "system",
+              null
+            ],
+            "example": "dark"
+          },
+          "font_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "system",
+              "geist",
+              "atkinson",
+              "lora",
+              null
+            ],
+            "description": "Font of the interface: `system`, `geist`, `atkinson` (Atkinson Hyperlegible) or `lora` (MAIR-1128); `null` resets it",
+            "example": "atkinson"
+          },
+          "font_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 32767,
+            "example": 16
+          },
+          "density": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "compact",
+              "normal",
+              "comfortable",
+              null
+            ],
+            "example": "compact"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingsGeneral": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "fr"
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Europe/Paris"
+          },
+          "date_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "DD/MM/YYYY"
+          },
+          "home_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "/dashboard"
+          },
+          "auto_open_notifications": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "autosave": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Drafts saved automatically every 30 seconds (MAIR-921)",
+            "example": true
+          }
+        },
+        "required": [
+          "language",
+          "timezone",
+          "date_format",
+          "home_page",
+          "auto_open_notifications",
+          "autosave"
+        ]
+      },
+      "SettingsGeneralPatch": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+            "example": "fr"
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "pattern": "\\S",
+            "example": "Europe/Paris"
+          },
+          "date_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "DD/MM/YYYY",
+              "MM/DD/YYYY",
+              "YYYY-MM-DD",
+              null
+            ],
+            "example": "DD/MM/YYYY"
+          },
+          "home_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128,
+            "pattern": "\\S",
+            "example": "/dashboard"
+          },
+          "auto_open_notifications": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "autosave": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Drafts saved automatically every 30 seconds (MAIR-921)",
+            "example": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingsNotifications": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "push": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "desktop": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "projects": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "calendar": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "system_updates": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "login_alerts": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          }
+        },
+        "required": [
+          "email",
+          "push",
+          "desktop",
+          "messages",
+          "projects",
+          "calendar",
+          "system_updates",
+          "login_alerts"
+        ]
+      },
+      "SettingsNotificationsPatch": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "push": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "desktop": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "projects": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "calendar": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          },
+          "system_updates": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": true
+          },
+          "login_alerts": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "example": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingsBootstrap": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/SettingsProfile"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingsSession"
+            }
+          },
+          "current_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the session of the request, never offered to the disconnection",
+            "example": "0b6f2a54-3c1d-4e0a-9f41-6d2b1c7e8a90"
+          },
+          "session_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingsSession"
+            }
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAppearance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "general": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsGeneral"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notifications": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsNotifications"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "type": "object",
+            "properties": {
+              "sessions": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unavailable"
+                ]
+              },
+              "session_history": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unavailable"
+                ]
+              },
+              "preferences": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unavailable"
+                ]
+              },
+              "notifications": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "sessions",
+              "session_history",
+              "preferences",
+              "notifications"
+            ]
+          }
+        },
+        "required": [
+          "profile",
+          "sessions",
+          "current_session_id",
+          "session_history",
+          "appearance",
+          "general",
+          "notifications",
+          "sources"
+        ]
+      },
+      "SettingsTwoFactorStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the account is protected by a second factor.",
+            "example": true
+          },
+          "backup_codes_remaining": {
+            "type": "integer",
+            "description": "Backup codes not spent yet; 0 when the second factor is off.",
+            "example": 10
+          }
+        },
+        "required": [
+          "enabled",
+          "backup_codes_remaining"
+        ]
+      },
+      "SettingsTwoFactorSetup": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "Base32 secret to type in the authenticator application.",
+            "example": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+          },
+          "otpauth_uri": {
+            "type": "string",
+            "description": "otpauth:// URI to render as a QR code.",
+            "example": "otpauth://totp/Mairie%20360:agent@mairie360.fr?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Mairie%20360"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ]
+      },
+      "SettingsTwoFactorCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Six-digit code of the authenticator application, or a backup code.",
+            "example": "492039"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SettingsTwoFactorDisable": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Current password of the account.",
+            "example": "current-password"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Six-digit code of the authenticator application, or a backup code.",
+            "example": "492039"
+          }
+        },
+        "required": [
+          "password",
+          "code"
+        ]
+      },
+      "SettingsBackupCodes": {
+        "type": "object",
+        "properties": {
+          "backup_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ten single-use codes (`xxxx-xxxx`), shown once: they cannot be read again.",
+            "example": [
+              "k3m9-x7p2",
+              "a8d4-q1w6"
+            ]
+          }
+        },
+        "required": [
+          "backup_codes"
+        ]
+      },
+      "SettingsPasskey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier to give to `DELETE /settings/passkeys/{id}`.",
+            "example": 12
+          },
+          "label": {
+            "type": "string",
+            "description": "Name the agent gave to the passkey.",
+            "example": "Town hall laptop"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the passkey manager Core deduced from the authenticator (iCloud Keychain, Google Password Manager, ...), `null` when unknown.",
+            "example": "Google Password Manager"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "When the passkey was registered (ISO 8601).",
+            "example": "2026-11-17T09:30:00+00:00"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last sign-in with this passkey (ISO 8601), `null` when never used.",
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "created_at",
+          "last_used_at"
+        ]
+      },
+      "SettingsPasskeyRegisterOptions": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "WebAuthn `PublicKeyCredentialCreationOptions` for `navigator.credentials.create` (user verification required, passkeys already registered excluded).",
+            "example": {
+              "publicKey": {
+                "rp": {
+                  "name": "Mairie 360",
+                  "id": "mairie360-eip.fr"
+                },
+                "challenge": "q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c"
+              }
+            }
+          }
+        },
+        "required": [
+          "options"
+        ]
+      },
+      "SettingsPasskeyRegister": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[^<>]*$",
+            "description": "Name of the passkey, to recognise it in the list.",
+            "example": "Town hall laptop"
+          },
+          "credential": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The `PublicKeyCredential` returned by `navigator.credentials.create`, in its WebAuthn JSON form. Forwarded as is: Core verifies it.",
+            "example": {
+              "id": "k3m9x7p2",
+              "rawId": "k3m9x7p2",
+              "type": "public-key",
+              "response": {
+                "attestationObject": "o2NmbXRk",
+                "clientDataJSON": "eyJ0eXBl"
+              }
+            }
+          }
+        },
+        "required": [
+          "label",
+          "credential"
+        ]
+      },
+      "SettingsSessions": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingsSession"
+            },
+            "description": "Active sessions after the change"
+          },
+          "session_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingsSession"
+            },
+            "description": "First page of the history after the change, newest first"
+          }
+        },
+        "required": [
+          "sessions",
+          "session_history"
+        ]
+      },
+      "SettingsRevokeOthers": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SettingsSessions"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "revoked": {
+                "type": "integer",
+                "description": "Number of sessions ended",
+                "example": 2
+              }
+            },
+            "required": [
+              "revoked"
+            ]
+          }
+        ]
+      },
+      "SettingsPasswordChange": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Current password of the account",
+            "example": "current-password"
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 255,
+            "description": "New password, 8 to 255 characters, different from the current one",
+            "example": "New-password-2026"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "additionalProperties": false
+      },
       "PasskeyRegisterOptionsResponse": {
         "type": "object",
         "properties": {
@@ -50453,6 +51360,1674 @@
           },
           "503": {
             "description": "Core API is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/bootstrap": {
+      "get": {
+        "summary": "Load the settings page of the signed-in user",
+        "responses": {
+          "200": {
+            "description": "Core profile, sessions, preferences and notification settings of the signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsBootstrap"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Profile unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/profile": {
+      "patch": {
+        "summary": "Update the profile of the signed-in user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsProfilePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile saved, then read again. A changed `email` is not applied yet: Core e-mails a confirmation link to the new address and the profile shows it as `pending_email`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unsupported fields, or a changed `email` without `current_password`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`email` sent with a wrong `current_password`, or an account without password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email` is already used by another account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/profile/photo": {
+      "put": {
+        "summary": "Set the photo of the signed-in user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Photo stored; the profile now answers `has_photo: true`"
+          },
+          "400": {
+            "description": "The body is empty or not a WebP image",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The image is larger than 102400 bytes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Read the photo of the signed-in user",
+        "responses": {
+          "200": {
+            "description": "The photo (WebP)",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove the photo of the signed-in user",
+        "responses": {
+          "204": {
+            "description": "No photo left (whether there was one or not)"
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/appearance": {
+      "patch": {
+        "summary": "Save the appearance settings of the signed-in user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsAppearancePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "appearance settings saved by Core",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsAppearance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unsupported fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/general": {
+      "patch": {
+        "summary": "Save the general settings of the signed-in user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsGeneralPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "general settings saved by Core",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsGeneral"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unsupported fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/notifications": {
+      "patch": {
+        "summary": "Save the notifications settings of the signed-in user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsNotificationsPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "notifications settings saved by Core",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsNotifications"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unsupported fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/2fa": {
+      "get": {
+        "summary": "Second factor status of the signed-in user",
+        "responses": {
+          "200": {
+            "description": "Whether the second factor is on and how many backup codes are left",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsTwoFactorStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/2fa/setup": {
+      "post": {
+        "summary": "Start the enrolment of an authenticator application",
+        "responses": {
+          "200": {
+            "description": "New secret and otpauth URI; the second factor is only on once confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsTwoFactorSetup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The second factor is already active: disable it first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/2fa/confirm": {
+      "post": {
+        "summary": "Confirm the enrolment with a first code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsTwoFactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Second factor on; the ten backup codes, shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsBackupCodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing code, or a code that does not match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No enrolment started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/2fa/disable": {
+      "post": {
+        "summary": "Turn the second factor off",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsTwoFactorDisable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Second factor removed, with its backup codes"
+          },
+          "400": {
+            "description": "Missing field, wrong password or wrong code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The instance makes the second factor mandatory (MAIR-808): it cannot be turned off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The second factor is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/2fa/backup-codes": {
+      "post": {
+        "summary": "Replace the backup codes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsTwoFactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ten new backup codes, shown once; the former ones stop working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsBackupCodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing code, or a code that does not match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The second factor is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/passkeys": {
+      "get": {
+        "summary": "Passkeys of the signed-in user",
+        "responses": {
+          "200": {
+            "description": "The passkeys, oldest first (never the key); empty when there is none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettingsPasskey"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Register a passkey: send the browser answer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPasskeyRegister"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Passkey registered; the agent receives a security e-mail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsPasskey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or blank label, no pending registration (never started, expired, already used) or an answer that does not verify",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This credential is already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/passkeys/options": {
+      "post": {
+        "summary": "Register a passkey: get the challenge",
+        "responses": {
+          "200": {
+            "description": "The WebAuthn creation options; the ceremony lasts two minutes and is read once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsPasskeyRegisterOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status, including its 503 when the instance has no encryption key for the second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/passkeys/{id}": {
+      "delete": {
+        "summary": "Delete one of my passkeys",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Passkey removed; the agent receives a security e-mail"
+          },
+          "400": {
+            "description": "The id is not a positive integer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such passkey among the caller's (another account's answers the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/sessions/{id}": {
+      "delete": {
+        "summary": "End one of my other sessions",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0b6f2a54-3c1d-4e0a-9f41-6d2b1c7e8a90"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session ended; the sessions as Core holds them now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSessions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a session id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active session of the caller has this id (unknown, another account's, already ended)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The id is the session of this request: sign out instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/sessions/revoke-others": {
+      "post": {
+        "summary": "End every session but this one",
+        "responses": {
+          "200": {
+            "description": "Other sessions ended; how many, and the sessions as Core holds them now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsRevokeOthers"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/password": {
+      "post": {
+        "summary": "Change my password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed; every other session of the account is ended"
+          },
+          "400": {
+            "description": "Missing field, a new password outside 8-255 characters, or equal to the current one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session Core refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong current password, or an account without password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Core rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Core is unavailable, failed or answered an unexpected status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
             "content": {
               "application/json": {
                 "schema": {

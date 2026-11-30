@@ -49,6 +49,7 @@ import contentFileRouter from './routes/Elearning/content_file';
 import trainingTimeRouter from './routes/Elearning/training_time';
 import dashboardRouter from './routes/dashboard';
 import messagesRouter from './routes/Messages';
+import settingsRouter from './routes/settings';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -122,6 +123,10 @@ app.use('/elearning/admin/stats', elearningSession, adminStatsRouter);
 
 // Dashboard module: read-only aggregation over the business APIs, session-bound.
 app.use('/dashboard', noStore, requireSession, dashboardRouter);
+
+// Settings module: the agent's own profile, preferences and security (second factor, passkeys, sessions, password).
+// Never cached; the router checks the session itself.
+app.use('/settings', noStore, settingsRouter);
 
 // Messaging module: its routes sit at the root (/conversations, /direct-messages, /messaging...), behind noStore and
 // requireSession in the router. Mounted last: the routers above keep their own paths.

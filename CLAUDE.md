@@ -6,12 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `bff-mairie360` is the single Backend-for-Frontend of the Mairie360 business front: the seven former BFFs (`BFF_user`,
 `BFF_Project`, `BFF_Calendar`, `BFF_Message`, `BFF_Elearning`, `BFF_Dashboard`, `BFF_Settings`) are merged into it one
-module at a time. Merged so far: the user module (session context, account / role / group administration, global
+module at a time. All seven are merged: the user module (session context, account / role / group administration, global
 search, upstream **Core API**) the project module (`/projects`, `/projects-page`, `/project-templates`,
 `/project-groups`, upstream **Project API**), the calendar module (`/calendar`, upstream **Calendar API**) ,
 the messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
-upstream **Message API**) , the e-learning module (`/elearning`, upstream **E-learning API**) and the dashboard module (`/dashboard`, a read-only
-aggregation over the business APIs). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+upstream **Message API**) , the e-learning module (`/elearning`, upstream **E-learning API**), the dashboard module (`/dashboard`, a read-only
+aggregation over the business APIs) and the settings module (`/settings`, the agent's own profile, preferences and
+security, upstream Core API). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -149,6 +150,18 @@ of the month) and `src/clients/dashboardUpstreams.ts` (the five generated API cl
 tests no longer compare the answer with a published `@mairie360/bff-dashboard-openapi`: no BFF contract is installed.
 Tests: `tests/dashboard*.test.ts`, `tests/occurrences.test.ts`, `tests/support/dashboard-fixtures.ts`. k6:
 `perf/dashboard.js` (`bootstrapRush`, as the agents of the project volume).
+
+### Settings module
+
+`src/routes/settings.ts` (mounted at `/settings` behind `noStore`; the router checks the session itself) and
+`src/clients/settingsCoreClient.ts` (the former `coreClient.ts` of `BFF_Settings`). Schemas in
+`src/settings-registry.ts`. It adds no upstream. It holds the security routes of the signed-in agent that the Settings
+screen uses (second factor, passkeys, sessions, password), which is why they stay in this BFF while every `/auth/*`
+route left. Tests: `tests/settings*.test.ts`, `tests/mair-1231-profile-details.upstream-mocks.test.ts`,
+`tests/support/settings-core-fixtures.ts`; the shared `tests/support/contract-mock-server.ts` and `openapi-contract.ts`
+are the versions of `BFF_Settings` (binary bodies, for the profile photo). In newman its second-factor journey uses its
+own `settings_tf_*` variables and account. k6: `perf/settings.js` (reads as the first 9 990 agents of the user volume,
+writes as the last ten, whose password `init-perf.sql` sets).
 
 ### Adding a module
 
