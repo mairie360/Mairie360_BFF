@@ -1,24 +1,100 @@
 # GDPR log marker journey (MAIR-290), played by mairie360/CICD tests/gdpr/marker.
 #
-# Template: list here the routes of the new BFF that receive or return personal data (free
-# text, searches, profile fields), with the marker's values in their bodies, in their query
-# strings and in deliberate errors (validation errors, wrong types, missing resources, invalid
-# token). The logs of every container of docker-compose-gdpr-marker.yml are then searched for
-# them (see gdpr_marker_test.sh and the GDPR log marker section of the mairie360/CICD README).
-# A log describes an error by its type and context, never by the value it received.
+# A marker user with unique values goes through the BFF flows that handle personal data,
+# deliberate errors included; the logs of every container of docker-compose-gdpr-marker.yml (the
+# BFF, Core API, Postgres, Redis...) are then searched for those values (see
+# gdpr_marker_test.sh). A log describes an error by its type and context, never by the value it
+# received.
 version: 1
-target: http://bff-template:4000 #change bff name and port
+target: http://bff-mairie360:4000
+targets:
+  core: http://core-api:3000
 wait: /health
 # The admin JWT of the run (sub=1, the seeded Admin), signed by stack_secrets.sh with its random secret.
 env: [ADMIN_JWT]
 steps:
-  - name: read the profile
-    request: {method: GET, path: /example/profile, headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}}
-  - name: read the profile with a query string holding the marker
-    request: {method: GET, path: "/example/profile?search={{marker.email}}&name={{marker.last_name}}&phone={{marker.phone}}", headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}}
-  - name: read the profile with an invalid token (deliberate error)
-    request: {method: GET, path: "/example/profile?search={{marker.first_name}}", headers: {Authorization: "Bearer {{marker.password}}"}}
-    expect: [401]
-  - name: read a route that does not exist (deliberate error)
-    request: {method: GET, path: "/example/{{marker.last_name}}?email={{marker.email}}", headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}}
+  # There is no public sign-up: an administrator creates the account.
+  - name: create the marker account (admin)
+    request:
+      method: POST
+      path: /admin/users
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+    expect: [201]
+  - name: create the same e-mail again (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.email}}", password: "{{marker.password}}"}
+    expect: [409]
+  - name: create an account with a too short password (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "x{{marker.email}}", password: "Mk1!"}
+    expect: [400]
+  - name: create an account with an invalid e-mail (deliberate error)
+    request:
+      method: POST
+      path: /admin/users
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", email: "{{marker.last_name}}", password: "{{marker.password}}"}
+    expect: [400]
+  - name: search the marker in the admin list (query string)
+    request:
+      method: GET
+      path: "/admin/users?search={{marker.email}}"
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+    capture:
+      user_id: body.users.0.id
+  # This BFF serves no sign-in route: the marker signs in on Core API, like the Login front does on the auth service.
+  - name: first login on Core, password change required
+    target: core
+    request: {method: POST, path: /api/v1/auth/login, json: {email: "{{marker.email}}", password: "{{marker.password}}", device_info: "gdpr marker"}}
+    expect: [412]
+    capture:
+      first_connection_token: {from: body.token, sensitive: true}
+  - name: change the password at first connection on Core
+    target: core
+    request: {method: POST, path: /api/v1/auth/force_change_password, json: {token: "{{first_connection_token}}", new_password: "{{marker.password}}2"}}
+    expect: [200, 204]
+  - name: log in on Core
+    target: core
+    request: {method: POST, path: /api/v1/auth/login, json: {email: "{{marker.email}}", password: "{{marker.password}}2", device_info: "gdpr marker"}}
+    expect: [200]
+    capture:
+      authorization: {from: header.authorization, sensitive: true}
+  - name: read the own session
+    request: {method: GET, path: /me, headers: {Authorization: "{{authorization}}"}}
+  - name: read the own public profile
+    request: {method: GET, path: "/user/{{user_id}}/about", headers: {Authorization: "{{authorization}}"}}
+  - name: update the marker as admin (names and phone)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {first_name: "{{marker.first_name}}", last_name: "{{marker.last_name}}", phone_number: "{{marker.phone}}", phone_country: "FR"}
+  - name: update the marker with an invalid phone (deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}"
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {phone_number: "{{marker.phone}}{{marker.last_name}}"}
+    expect: [400]
+  - name: reset the marker's password as admin (route removed, deliberate error)
+    request:
+      method: PATCH
+      path: "/admin/users/{{user_id}}/password"
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+      json: {new_password: "{{marker.password}}3"}
     expect: [404]
+  - name: archive the marker account (admin)
+    request:
+      method: DELETE
+      path: "/admin/users/{{user_id}}"
+      headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
+  - name: read the session of the archived account (deliberate error)
+    request: {method: GET, path: /me, headers: {Authorization: "{{authorization}}"}}
+    expect: [401]

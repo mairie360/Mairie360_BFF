@@ -4,7 +4,7 @@ const globals = require('globals');
 
 /** @type {import('eslint').Linter.FlatConfig[]} */
 module.exports = [
-  // Files that must not be parsed.
+  // 🔸 Ignorer les fichiers qui ne doivent pas être parsés
   {
     ignores: [
       'dist/',
@@ -12,15 +12,16 @@ module.exports = [
       'coverage/',
       'cicd-repo/',
       'eslint.config.cjs',
+      '.eslintrc.js',
       'jest.config.ts',
       'scripts/export-swagger.ts',
-      'load-test.js',
+      'load-test.js'
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts'], // Type-aware rules on the TypeScript sources only.
+    files: ['src/**/*.ts'], // ✅ On limite ESLint aux fichiers sources TypeScript
     languageOptions: {
       globals: {
         ...globals.node,

@@ -2,4 +2,4 @@
 // Off without OTEL_EXPORTER_OTLP_ENDPOINT, so tests and local runs export nothing.
 import { startTelemetry } from '@mairie360/bffs-lib';
 
-startTelemetry({ serviceName: 'bff-template' }); //change bff name
+startTelemetry({ serviceName: 'bff-mairie360' });

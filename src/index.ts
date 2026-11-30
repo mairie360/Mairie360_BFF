@@ -2,20 +2,17 @@ import 'dotenv/config';
 import type { Server } from 'node:http';
 // Before the app: OpenTelemetry must hook Express before it is loaded (MAIR-504).
 import './telemetry';
-import { assertConfigured, gracefulShutdown, type GracefulShutdown, logger, sessionKeysFromEnv } from '@mairie360/bffs-lib';
+import { assertConfigured, gracefulShutdown, type GracefulShutdown, sessionKeysFromEnv } from '@mairie360/bffs-lib';
 import app from './app';
-
-// Every upstream service the BFF calls (`<SERVICE>_URL`, optional `<SERVICE>_PORT`): add the others
-// here (`USER_BFF`, `PROJECT_API`...) when the BFF calls them.
-export const UPSTREAMS = ['CORE_API'] as const;
+import { logger } from './logger';
 
 /**
- * Fail fast: refuse to start, naming every missing or invalid upstream URL, or without a session key, instead of
- * answering 503. The session tokens are verified with Core's public key `JWT_PUBLIC_KEY` (MAIR-680, bffs-lib
- * requireSession, bffs-lib >= 3: EdDSA only, `JWT_SECRET` is ignored and HS256 tokens are refused).
+ * Fail-fast startup check: refuses to start without a valid `CORE_API_URL` or without a session key, naming the
+ * missing variable, instead of failing on the first request. The session tokens are verified with Core's public key
+ * `JWT_PUBLIC_KEY` (MAIR-680). Since bffs-lib 3, HS256 tokens are refused and `JWT_SECRET` is ignored.
  */
 export function assertStartupConfiguration(): void {
-  assertConfigured(UPSTREAMS);
+  assertConfigured(['CORE_API']);
   let keys: ReturnType<typeof sessionKeysFromEnv>;
   try {
     keys = sessionKeysFromEnv();
@@ -30,12 +27,14 @@ export function assertStartupConfiguration(): void {
 
 /** Listens and drains on SIGTERM instead of dropping the requests in flight (bffs-lib gracefulShutdown). */
 export function serve(port: number): { server: Server; shutdown: GracefulShutdown } {
-  const server = app.listen(port, () => logger.info('server listening', { port }));
+  const server = app.listen(port, '0.0.0.0', () => {
+    logger.info('server listening', { port, docs: '/docs' });
+  });
   return { server, shutdown: gracefulShutdown(server) };
 }
 
 if (require.main === module) {
   assertStartupConfiguration();
-  const listenPort = Number(process.env.PORT ?? 4000); //change port
+  const listenPort = Number(process.env.PORT || 4000);
   serve(listenPort);
 }

@@ -2,8 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type * as BffsLib from '@mairie360/bffs-lib';
 import request from 'supertest';
-import app from '../src/app';
-import { UPSTREAMS } from '../src/index';
+import { app } from '../src/app';
 import { eddsaToken, useSessionPublicKey } from './support/session-keys';
 
 // MAIR-538: an upstream that accepts the connection and never answers. The BFF must stop waiting on its own
@@ -11,6 +10,7 @@ import { eddsaToken, useSessionPublicKey } from './support/session-keys';
 // builds every upstream call with a 10 s timeout: the wrapper below only shortens it so the test stays fast; the
 // mapping from the timeout to the 502 is the real code path.
 const SHORT_TIMEOUT_MS = 150;
+const UPSTREAMS = ['CORE_API'];
 
 jest.mock('@mairie360/bffs-lib', () => {
   const actual = jest.requireActual<typeof BffsLib>('@mairie360/bffs-lib');
@@ -21,8 +21,8 @@ jest.mock('@mairie360/bffs-lib', () => {
   };
 });
 
-/** A session-bound route of this BFF that calls an upstream (bffs-lib requireSession, then callUpstream). */
-const ROUTE = '/example/profile';
+/** A session-bound read of this BFF that calls Core API (requireSession, then callUpstream). */
+const ROUTE = '/user/2/about';
 
 let blackHole: Server;
 let received = 0;

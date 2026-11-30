@@ -1,8 +1,8 @@
-// Builds dist/index.js for the production image.
+// Construit dist/index.js pour l'image de production.
 //
-// The @mairie360/*-openapi packages are published as TypeScript (their `main` is a .ts file): `tsc`
-// does not compile them, so `node dist/index.js` could not load them. esbuild inlines them in the
-// bundle; every other dependency stays external and is resolved from node_modules.
+// Les paquets @mairie360/*-openapi sont publiés en TypeScript (leur `main` est un .ts) : `tsc` ne les
+// compile pas et `node dist/index.js` ne peut donc pas les charger. esbuild les intègre au bundle ; les
+// autres dépendances restent externes et sont résolues dans node_modules comme avant.
 import { build } from 'esbuild';
 
 const bundleOnlyGeneratedClients = {

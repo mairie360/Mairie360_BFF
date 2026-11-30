@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Runs the isolated k6 performance stack, prints the results and tears the stack down.
 
 COMPOSE_FILE="docker-compose-performance.yml"
 SERVICE_NAME="k6-perf-test"
@@ -7,15 +6,32 @@ SERVICE_NAME="k6-perf-test"
 # The CI exports IMAGE_REF (the image published by release-dev). Locally, build
 # the BFF under test from development.Dockerfile and point the stack at it.
 if [ -z "${IMAGE_REF:-}" ]; then
-  LOCAL_IMAGE="bff-template:local" #change bff name
-  echo "==> [0/4] Building $LOCAL_IMAGE from development.Dockerfile..."
-  docker build -f development.Dockerfile -t "$LOCAL_IMAGE" \
+  echo "==> [0/4] Building bff-mairie360:local from development.Dockerfile..."
+  docker build -f development.Dockerfile -t bff-mairie360:local \
     --secret id=npmrc,src=.npmrc \
     --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
     . || exit 1
-  export IMAGE_REF="$LOCAL_IMAGE"
+  export IMAGE_REF="bff-mairie360:local"
 fi
 echo "==> BFF under test: $IMAGE_REF"
+
+# Fresh Ed25519 key pair for this run (MAIR-428, MAIR-680): Core signs the session JWTs with it, the
+# BFF only gets the public key; ADMIN_JWT (sub=1, 4 hours) is signed like Core signs it. Nothing is
+# committed.
+# shellcheck source=stack_secrets.sh
+source ./stack_secrets.sh || exit 1
+# Tokens of every caller of load-test.js (k6 cannot sign Ed25519): the Admin (1), the user 2 of
+# init-test.sql and the agents of init-perf.sql. Keep the range in step with AGENTS in load-test.js.
+# In a private directory (mode 700): the file stays readable by the k6 container user through its bind
+# mount, never by the other users of the host (MAIR-680).
+JWT_TOKENS_DIR="$(mktemp -d)" || exit 1
+# Removed on any exit from here on (the full trap below also removes the CPU-set file).
+trap 'rm -rf "$JWT_TOKENS_DIR"' EXIT
+JWT_TOKENS_FILE="$JWT_TOKENS_DIR/tokens.json"
+export JWT_TOKENS_FILE
+echo "==> Signing the k6 callers' tokens..."
+sign_jwt_file "$JWT_TOKENS_FILE" user 14400 1 2 $(seq 500001 510000) || exit 1
+chmod 644 "$JWT_TOKENS_FILE" # read by the k6 container user
 
 # Shared CI test files (OpenAPI coverage gate: ZAP hook and k6 coverage module). CI checks
 # mairie360/CICD out as cicd-repo/; locally it is cloned once at the cicd_version pinned in
@@ -28,26 +44,44 @@ if [ ! -f "$CICD_DIR/tests/k6/coverage.js" ]; then
   git clone --quiet --depth 1 --branch "$CICD_VERSION" https://github.com/mairie360/CICD "$CICD_DIR" || exit 1
 fi
 
-# Fresh Ed25519 key pair for this run (MAIR-680): Core signs the session JWTs with it, the BFFs only
-# get the public key, and the runner's token is signed like Core signs it. Nothing is committed.
-# shellcheck source=stack_secrets.sh
-source ./stack_secrets.sh || exit 1
-# The load test runs as the seeded user (sub=2, role user).
-USER_JWT="$(sign_jwt 2 user 14400)" || exit 1
-export USER_JWT
+# Same CPUs as the CI runner (MAIR-474): ubuntu-latest gives 4 vCPU to the API, Postgres, Redis
+# and k6 together. Every service of the stack is pinned to the first min(PERF_CPUS, nproc) CPUs
+# (PERF_CPUS defaults to 4), so a local run measures what CI will; on the runner it changes nothing.
+PERF_CPUS="${PERF_CPUS:-4}"
+CPUS=$(nproc)
+[ "$CPUS" -gt "$PERF_CPUS" ] && CPUS="$PERF_CPUS"
+CPUSET_FILE="$(mktemp --suffix=.yml)"
+trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR"' EXIT
+{
+    echo "services:"
+    for service in $(docker compose -f "$COMPOSE_FILE" config --services); do
+        printf '  %s:\n    cpuset: "0-%d"\n' "$service" "$((CPUS - 1))"
+    done
+} > "$CPUSET_FILE"
+echo "==> Stack pinned to $CPUS CPUs (PERF_CPUS=$PERF_CPUS)"
 
 echo "==> [1/4] Starting the stack and the k6 test..."
-docker compose -f "$COMPOSE_FILE" up -d
+# Fresh volumes on every run (MAIR-474): a volume left by a previous run would hand the stack its
+# rows (rows the scan deleted, a previous seed) instead of the seed under test.
+docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v --remove-orphans > /dev/null 2>&1
+# A failed dependency (seeder, migration, upstream readiness) leaves the test container created but
+# never started, and `docker compose wait` then reports its exit code as 0: fail here instead (MAIR-474).
+if ! docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" up -d; then
+    echo "==> The stack did not start: a dependency failed. Logs:"
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs --tail 80
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
+    exit 1
+fi
 
-echo "==> [2/4] Waiting for the k6 test to finish..."
-docker compose -f "$COMPOSE_FILE" wait "$SERVICE_NAME"
+echo "==> [2/4] Waiting for the end of the k6 test..."
+docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" wait "$SERVICE_NAME"
 EXIT_CODE=$?
 
-echo "==> [3/4] k6 results (logs)..."
-docker compose -f "$COMPOSE_FILE" logs "$SERVICE_NAME"
+echo "==> [3/4] Printing the results (logs)..."
+docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs "$SERVICE_NAME"
 
 echo "==> [4/4] Removing the containers..."
-docker compose -f "$COMPOSE_FILE" down -v
+docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
 
 echo "----------------------------------------"
 echo "Final exit code: $EXIT_CODE"

@@ -1,10 +1,22 @@
 {
-  "name": "BFF Template integration",
+  "name": "Mairie360 BFF integration",
   "_postman_variable_scope": "environment",
   "values": [
     {
       "key": "baseUrl",
       "value": "http://localhost:4000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "coreUrl",
+      "value": "http://localhost:3000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "bffProjectUrl",
+      "value": "http://localhost:4001",
       "type": "default",
       "enabled": true
     },
@@ -27,6 +39,54 @@
       "enabled": true
     },
     {
+      "key": "test_user_email",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "test_user_password",
+      "value": "Newman!Temporary123",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "test_user_new_password",
+      "value": "Newman!Password456",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "test_user_admin_password",
+      "value": "Newman!ByAdmin789",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "test_user_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "first_connection_token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "jwt",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "jwt_admin",
       "value": "",
       "type": "default",
@@ -39,6 +99,12 @@
       "enabled": true
     },
     {
+      "key": "jwt_maire",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "jwt_forged",
       "value": "",
       "type": "default",
@@ -46,6 +112,48 @@
     },
     {
       "key": "jwt_hs256",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "admin_role_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "role_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "group_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "kc_link_token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "kc_console_cookie",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_term",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_agent_last_name",
       "value": "",
       "type": "default",
       "enabled": true
