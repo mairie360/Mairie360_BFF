@@ -1,5 +1,7 @@
 import 'dotenv/config';
-import { apiOnlyHeaders, errorHandler, notFoundHandler, parseTrustProxy, requestLogger, securityHeaders } from '@mairie360/bffs-lib';
+import {
+  apiOnlyHeaders, errorHandler, noStore, notFoundHandler, parseTrustProxy, requestLogger, requireSession, securityHeaders,
+} from '@mairie360/bffs-lib';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './openapi';
@@ -10,6 +12,27 @@ import healthRouter from './routes/health';
 import searchRouter from './routes/search';
 import sessionRouter from './routes/session';
 import userRouter from './routes/user';
+import projectsPageRouter from './routes/Project/projects_page';
+import projectDetailsRouter from './routes/Project/project_details';
+import createProjectRouter from './routes/Project/create_project';
+import modifyProjectRouter from './routes/Project/modify_project';
+import deleteProjectRouter from './routes/Project/delete_project';
+import duplicateProjectRouter from './routes/Project/duplicate_project';
+import createTaskRouter from './routes/Project/create_task';
+import modifyTaskRouter from './routes/Project/modify_task';
+import modifyTaskStatusRouter from './routes/Project/modify_task_status';
+import deleteTaskRouter from './routes/Project/delete_task';
+import closeProjectRouter from './routes/Project/close_project';
+import taskCollaborationRouter from './routes/Project/task_collaboration';
+import archivedTasksRouter from './routes/Project/archived_tasks';
+import statusesRouter from './routes/Project/statuses';
+import milestonesRouter from './routes/Project/milestones';
+import membersRouter from './routes/Project/members';
+import activityRouter from './routes/Project/activity';
+import bulkDeleteRouter from './routes/Project/bulk_delete';
+import templatesRouter from './routes/Project/templates';
+import projectGroupsRouter from './routes/Project/groups';
+import { projectUserContextMiddleware } from './auth/project-user';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -40,6 +63,32 @@ app.use('/', sessionRouter);
 app.use('/admin', adminRouter);
 // The header's global search, over every business API (noStore + requireSession in the router).
 app.use('/search', searchRouter);
+
+// Project module. Session-bound: never cached, 401 before any upstream call without a Bearer token verified with
+// Core's public key (requireSession), then the caller's roles are read from the token (Core API for an older token).
+// Project API checks that the session was not revoked.
+app.use(['/projects-page', '/projects', '/project-templates', '/project-groups'], noStore, requireSession, projectUserContextMiddleware);
+app.use('/projects-page', projectsPageRouter);
+// Before the `/:projectId` routes: `bulk-delete` is not a project id.
+app.use('/projects', bulkDeleteRouter);
+app.use('/projects', projectDetailsRouter);
+app.use('/projects', createProjectRouter);
+app.use('/projects', modifyProjectRouter);
+app.use('/projects', deleteProjectRouter);
+app.use('/projects', duplicateProjectRouter);
+app.use('/projects', createTaskRouter);
+app.use('/projects', modifyTaskRouter);
+app.use('/projects', modifyTaskStatusRouter);
+app.use('/projects', deleteTaskRouter);
+app.use('/projects', closeProjectRouter);
+app.use('/projects', taskCollaborationRouter);
+app.use('/projects', archivedTasksRouter);
+app.use('/projects', statusesRouter);
+app.use('/projects', milestonesRouter);
+app.use('/projects', membersRouter);
+app.use('/projects', activityRouter);
+app.use('/project-templates', templatesRouter);
+app.use('/project-groups', projectGroupsRouter);
 
 // Unknown routes and every error end in the shared envelope `{ error: { code, message, details } }`:
 // the status of the error is kept (400 for an unparsable body, 401, 404, 409, 502, 503...) and anything

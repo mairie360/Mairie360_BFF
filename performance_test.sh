@@ -21,7 +21,7 @@ echo "==> BFF under test: $IMAGE_REF"
 # shellcheck source=stack_secrets.sh
 source ./stack_secrets.sh || exit 1
 # Tokens of every caller of load-test.js (k6 cannot sign Ed25519): the Admin (1), the user 2 of
-# init-test.sql and the agents of init-perf.sql. Keep the range in step with AGENTS in load-test.js.
+# init-test.sql and the agents of init-perf.sql. Keep the ranges in step with AGENTS in load-test.js and perf/project.js.
 # In a private directory (mode 700): the file stays readable by the k6 container user through its bind
 # mount, never by the other users of the host (MAIR-680).
 JWT_TOKENS_DIR="$(mktemp -d)" || exit 1
@@ -31,6 +31,15 @@ JWT_TOKENS_FILE="$JWT_TOKENS_DIR/tokens.json"
 export JWT_TOKENS_FILE
 echo "==> Signing the k6 callers' tokens..."
 sign_jwt_file "$JWT_TOKENS_FILE" user 14400 1 2 $(seq 500001 510000) || exit 1
+# Project module (perf/project.js): its agents as `User` and its Responsables as `Responsable` (the BFF trusts
+# the role claim), merged into the same file.
+PROJECT_TOKENS_FILE="$JWT_TOKENS_DIR/project.json"
+MANAGER_TOKENS_FILE="$JWT_TOKENS_DIR/managers.json"
+sign_jwt_file "$PROJECT_TOKENS_FILE" User 14400 $(seq 100001 102000) || exit 1
+sign_jwt_file "$MANAGER_TOKENS_FILE" Responsable 14400 $(seq 103001 103100) || exit 1
+node -e 'const fs = require("node:fs"); const [all, ...more] = process.argv.slice(1);
+fs.writeFileSync(all, `${JSON.stringify(Object.assign({}, ...[all, ...more].map((file) => JSON.parse(fs.readFileSync(file)))))}\n`);' \
+    "$JWT_TOKENS_FILE" "$PROJECT_TOKENS_FILE" "$MANAGER_TOKENS_FILE" || exit 1
 chmod 644 "$JWT_TOKENS_FILE" # read by the k6 container user
 
 # Shared CI test files (OpenAPI coverage gate: ZAP hook and k6 coverage module). CI checks

@@ -15,7 +15,8 @@ module.exports = [
       '.eslintrc.js',
       'jest.config.ts',
       'scripts/export-swagger.ts',
-      'load-test.js'
+      'load-test.js',
+      'perf/**'
     ],
   },
   js.configs.recommended,

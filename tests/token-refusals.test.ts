@@ -52,7 +52,7 @@ const forgedHeaders: Array<[string, string]> = [
     ['a well-signed token with a non-numeric subject', `Bearer ${eddsaToken('admin')}`],
 ];
 
-// Stands for Core API: counts the calls and fails them all, so a genuine token ends in a 502, never a 401.
+// Stands for every upstream API: counts the calls and fails them all, so a genuine token ends in a 502, never a 401.
 let coreCalls = 0;
 let core: Server;
 
@@ -62,7 +62,10 @@ beforeAll(async () => {
         res.writeHead(500).end();
     });
     await new Promise<void>((resolve) => core.listen(0, '127.0.0.1', resolve));
-    process.env.CORE_API_URL = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
+    for (const service of ['CORE_API', 'PROJECT_API']) {
+        process.env[`${service}_URL`] = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
+        delete process.env[`${service}_PORT`];
+    }
     useSessionPublicKey();
 });
 
@@ -88,7 +91,7 @@ describe('token refusals of the contract operations', () => {
     });
 
     it.each(secured.map((operation) => [operation.label, operation] as const))(
-        '%s refuses a missing or forged token with 401, without calling Core API',
+        '%s refuses a missing or forged token with 401, without calling an upstream',
         async (_label, { method, uri }) => {
             for (const [name, authorization] of [['no token', undefined] as const, ...forgedHeaders]) {
                 const call = request(app)[method](uri).send({});

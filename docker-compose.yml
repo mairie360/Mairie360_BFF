@@ -169,7 +169,33 @@ services:
     #   retries: 3
     #   start_period: 10s
   
-  #add other apis if needed
+  project:
+    container_name: project-bff-mairie360-developpement
+    image: ghcr.io/mairie360/project-api:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    ports:
+      - "3001:3001"
+    networks:
+      - backend
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 3001
+      REDIS_URL: redis://redis:6379
+      DB_TYPE: postgres
+      DB_NAME: mairie_360_database
+      DB_USER: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: password
+      DB_PORT: 5432
+      PUBLIC_URL: http://project:3001
+      # Verifies the session tokens with the public key of the Core of this stack (`source ./stack_secrets.sh`).
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_TIMEOUT: 3600
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   bff-mairie360:
     container_name: bff-mairie360-developpement
@@ -192,15 +218,16 @@ services:
     networks:
       - backend
     environment:
-      # Le BFF n'accède ni à PostgreSQL ni à Redis : tout passe par Core API.
+      # The BFF reaches neither PostgreSQL nor Redis: everything goes through the upstream APIs.
       HOST: "0.0.0.0"
       PORT: 4000
       # MAIR-680: the public key of the Core that signs this stack's sessions (local or remote), from the
       # shell (`source ./stack_secrets.sh` gives a pair only for a Core started here with it). Required:
       # bffs-lib >= 3 refuses HS256 tokens and ignores JWT_SECRET, so the BFF does not start without it.
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
-      # IMPORTANT : On utilise le nom du service Docker pour communiquer
+      # The Docker service names of the upstream APIs.
       CORE_API_URL: "http://core:3000"
+      PROJECT_API_URL: "http://project:3001"
     volumes:
       - /app/node_modules # Isolation des modules pour éviter les conflits OS (Mac/Windows vs Linux)
     # depends_on:

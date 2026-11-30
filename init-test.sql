@@ -82,3 +82,54 @@ ON CONFLICT DO NOTHING;
 INSERT INTO projects (id, title, description, owner_id)
 VALUES (900, 'Seeded project without a group', 'Listed by the administration groups tab', 1)
 ON CONFLICT (id) DO NOTHING;
+
+-- Project module ------------------------------------------------------------------------------------------------------
+-- The migrations already create user 1 under another name: the member lists of the project journeys sort by name and
+-- expect the names of this file.
+UPDATE users SET first_name = 'Security', last_name = 'Admin' WHERE id = 1;
+
+-- A plain agent that is a member of no seeded project (`bystander_user_id` of the newman collection).
+INSERT INTO users (id, first_name, last_name, email, password, status)
+SELECT 4, 'Newman', 'Bystander', 'newman-bystander@mairie360.fr', password, 'active' FROM users WHERE id = 1
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT 4, r.id FROM roles r WHERE lower(r.name) = 'user'
+ON CONFLICT DO NOTHING;
+
+-- Projects and tasks the ZAP scan and the k6 script read, update and delete.
+INSERT INTO projects (id, title, description, owner_id, responsible_id)
+VALUES
+    (1, 'Scan project', 'Project read and updated by the ZAP scan', 1, 1),
+    (2, 'Scan deleted project', 'Project deleted by the ZAP scan', 1, 1),
+    (3, 'Scan statuses project', 'Project receiving the task statuses created by the ZAP scan', 1, 1),
+    (4, 'Scan renamed statuses project', 'Project whose task status the ZAP scan renames', 1, 1)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO project_members (project_id, user_id)
+VALUES (1, 1), (1, 2), (2, 1), (3, 1), (4, 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tasks (id, project_id, title, assigned_to)
+VALUES
+    (1, 1, 'Scan task', 1),
+    (2, 1, 'Scan deleted task', 1)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO task_assignees (task_id, user_id)
+VALUES (1, 1), (2, 1)
+ON CONFLICT DO NOTHING;
+
+-- Groups a project can be linked to: one of the agent, one of the administrator only.
+INSERT INTO groups (id, owner_id, name, description)
+VALUES (3, 1, 'Roads', 'Road maintenance agents'), (4, 1, 'Administration', 'Administrator only')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO group_members (group_id, user_id)
+VALUES (3, 2), (4, 1)
+ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users));
+SELECT setval(pg_get_serial_sequence('projects', 'id'), (SELECT max(id) FROM projects));
+SELECT setval(pg_get_serial_sequence('tasks', 'id'), (SELECT max(id) FROM tasks));
+SELECT setval(pg_get_serial_sequence('groups', 'id'), (SELECT max(id) FROM groups));

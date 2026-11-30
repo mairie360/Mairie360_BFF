@@ -6,13 +6,16 @@ import { assertConfigured, gracefulShutdown, type GracefulShutdown, sessionKeysF
 import app from './app';
 import { logger } from './logger';
 
+/** Every upstream this BFF cannot work without, configured by `<SERVICE>_URL` (+ optional `<SERVICE>_PORT`). */
+export const UPSTREAM_SERVICES = ['PROJECT_API', 'CORE_API'] as const;
+
 /**
- * Fail-fast startup check: refuses to start without a valid `CORE_API_URL` or without a session key, naming the
+ * Fail-fast startup check: refuses to start without a valid URL for each upstream or without a session key, naming the
  * missing variable, instead of failing on the first request. The session tokens are verified with Core's public key
  * `JWT_PUBLIC_KEY` (MAIR-680). Since bffs-lib 3, HS256 tokens are refused and `JWT_SECRET` is ignored.
  */
 export function assertStartupConfiguration(): void {
-  assertConfigured(['CORE_API']);
+  assertConfigured(UPSTREAM_SERVICES);
   let keys: ReturnType<typeof sessionKeysFromEnv>;
   try {
     keys = sessionKeysFromEnv();

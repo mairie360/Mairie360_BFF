@@ -15,7 +15,7 @@ Business domain: Identity and administration.
 - Session lookup with identity, groups and roles through `/me` and `/session/me`.
 - Global search of the shared header (`/search`): agents, projects and tasks, events, conversations and messages, and courses, grouped by module.
 - User, role, group, membership and session operations under `/admin`.
-- List of the projects left without a group (`/admin/projects-without-group`, read from BFF_Project) for the groups tab.
+- List of the projects left without a group (`/admin/projects-without-group`, read from Project API) for the groups tab.
 
 ## Typical workflow
 
@@ -31,7 +31,7 @@ This repository contains the BFF server and its contract. Associated web service
 
 ## Data and current state
 
-Core API supplies identity, sessions, users, roles and groups: the BFF has no database or Redis access, and every read or write goes through Core API. The only exception is the list of projects without a group, read from BFF_Project.
+Core API supplies identity, sessions, users, roles and groups: the BFF has no database or Redis access, and every read or write goes through Core API. The project routes and the list of projects without a group read Project API.
 
 ## Scope and limitations
 
