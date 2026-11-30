@@ -253,6 +253,43 @@ services:
       redis:
         condition: service_healthy
 
+  elearning:
+    container_name: elearning-bff-mairie360-developpement
+    image: ghcr.io/mairie360/elearning-api:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    ports:
+      - "3006:3006"
+    networks:
+      - backend
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 3006
+      REDIS_URL: redis://redis:6379
+      DB_TYPE: postgres
+      DB_NAME: mairie_360_database
+      DB_USER: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: password
+      DB_PORT: 5432
+      PUBLIC_URL: http://elearning:3006
+      # Verifies the session tokens with the public key of the Core of this stack (`source ./stack_secrets.sh`).
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_TIMEOUT: 3600
+      # Object storage of the course files: placeholders, presigning is a local computation.
+      S3_BUCKET: mairie360-elearning
+      S3_REGION: fr-par
+      S3_ENDPOINT: https://s3.fr-par.scw.cloud
+      S3_ACCESS_KEY: placeholder-access-key
+      S3_SECRET_KEY: placeholder-secret-key
+      S3_PRESIGN_TTL_SECS: 900
+      RATE_LIMIT_PER_SECOND: "100000"
+      RATE_LIMIT_BURST: "100000"
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
   bff-mairie360:
     container_name: bff-mairie360-developpement
     build:
@@ -286,6 +323,7 @@ services:
       PROJECT_API_URL: "http://project:3001"
       CALENDAR_API_URL: "http://calendar:3002"
       MESSAGE_API_URL: "http://message:3003"
+      ELEARNING_API_URL: "http://elearning:3006"
     volumes:
       - /app/node_modules # Isolation des modules pour éviter les conflits OS (Mac/Windows vs Linux)
     # depends_on:

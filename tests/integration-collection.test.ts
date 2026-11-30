@@ -20,8 +20,8 @@ const contract = JSON.parse(readFileSync(join(__dirname, '..', 'contracts', 'ope
 
 // Routes the collection calls on the BFF that are not operations of the contract (served by the app anyway,
 // or removed on purpose and checked to answer 404: an administrator never changes the password of an account, and
-// the SSE stream of the messaging gave way to GET /ws).
-const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route', 'PATCH /admin/users/{}/password', 'GET /stream'];
+// the SSE stream of the messaging gave way to GET /ws, the e-learning profile is read-only).
+const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route', 'PATCH /admin/users/{}/password', 'GET /stream', 'PATCH /elearning/profile'];
 
 type Flat = { name: string; folder: string; request: Request; tests: string[] };
 

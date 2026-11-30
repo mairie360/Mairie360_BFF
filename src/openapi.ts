@@ -28,6 +28,19 @@ import './routes/Project/templates';
 import './routes/Project/groups';
 import './routes/calendar-routes';
 import './routes/Messages';
+import './routes/Elearning/admin_courses';
+import './routes/Elearning/admin_stats';
+import './routes/Elearning/admin_learners';
+import './routes/Elearning/admin_agents';
+import './routes/Elearning/certificate';
+import './routes/Elearning/certificates';
+import './routes/Elearning/content_file';
+import './routes/Elearning/training_time';
+import './routes/Elearning/catalog';
+import './routes/Elearning/content_complete';
+import './routes/Elearning/profile';
+import './routes/Elearning/rating';
+import './routes/Elearning/start';
 
 // Runtime documentation and exported clients use the same mounted routes.
 export const openApiDocument = new OpenApiGeneratorV31(registry.definitions).generateDocument({
