@@ -20,6 +20,8 @@ export function bind(sharedCoverage) {
 // MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every seeded
 // caller's id to its token (role `user`); the Admin's comes in `data.admin`.
 const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
+// The agent of init-test.sql the administration handlers enrol and look up (the default caller of `crud`).
+const USER_ID = __ENV.PERF_USER_ID || '2';
 // E-learning formation seeded by init-test.sql.
 const FIXTURE_COURSE_ID = '4';
 const FIXTURE_CHAPTER_ID = '11';
