@@ -13478,6 +13478,5684 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business-references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the projects, tasks and events a message can refer to */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description References read from Project API and Calendar API (never another BFF) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BusinessReferencesResponse"];
+                    };
+                };
+                /** @description Missing session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Too many requests from this caller: retry after the delay given by `Retry-After` */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an attachment (not available yet: no attachment storage exists upstream)
+         * @description Message API has no attachment storage yet. Rather than answering ids of files that are stored nowhere, the operation answers 503 to an authenticated caller; `attachmentIds` is likewise refused on `POST /conversations/{conversationId}/messages`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description File to upload as an attachment (multipart part named `files`)
+                         */
+                        files: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Attachment upload is not available yet: nothing was stored (also when Core API is not configured) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messaging/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the startup data of the current user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Startup data of the current user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            contacts: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the contact
+                                 * @example Alice Dupont
+                                 */
+                                name: string;
+                                /**
+                                 * Format: email
+                                 * @description Email address of the contact
+                                 * @example alice.dupont@mairie360.fr
+                                 */
+                                email?: string;
+                                /**
+                                 * @description Department of the contact
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the contact
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the contact
+                                 * @example AD
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the contact: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                            }[];
+                            /** @description Currently signed-in user */
+                            currentUser: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the current user
+                                 * @example Alice Dupont
+                                 */
+                                name: string;
+                                /** Format: email */
+                                email?: string;
+                                role?: string;
+                                /** Format: uri */
+                                avatarUrl?: string;
+                                phone?: string;
+                                service?: string;
+                                position?: string;
+                                address?: string;
+                                city?: string;
+                                lastConnection?: string;
+                            };
+                            conversations: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            }[];
+                            /**
+                             * @description Unique id, either a string or a number
+                             * @example 12345
+                             */
+                            activeConversationId?: string | number;
+                            messages: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API or Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API or Core API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the contacts */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Search term filtering the contacts (no control characters) */
+                    search?: string;
+                    /** @description Maximum number of contacts to return */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Contacts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Contacts */
+                            contacts: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the contact
+                                 * @example Alice Dupont
+                                 */
+                                name: string;
+                                /**
+                                 * Format: email
+                                 * @description Email address of the contact
+                                 * @example alice.dupont@mairie360.fr
+                                 */
+                                email?: string;
+                                /**
+                                 * @description Department of the contact
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the contact
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the contact
+                                 * @example AD
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the contact: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the conversations of the current user
+         * @description One page of the caller's conversations, newest first (`limit` 1 to 30, default 20; pass `nextCursor` as `cursor` for the next page), read with ONE Message API call. Each conversation carries what the list displays: its name (the other participant's name for a direct conversation), kind, contact id, member count and unread counter. The members and their names come with `GET /conversations/{conversationId}`. `search` keeps the conversations whose name contains the text, or in which another member's name does ("autoroute" finds "Projet autoroute", "Xavier Bertrand" finds the direct conversation with him and the groups he belongs to); the pagination applies to the filtered list.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Keeps the conversations whose name contains this text, or in which another member has a first name, last name or full name containing it (a direct conversation is named after its contact). Case-insensitive; the pagination applies to the filtered list. */
+                    search?: string;
+                    /** @description Number of conversations per page, 1 to 30. Default 20. */
+                    limit?: number;
+                    /** @description The `nextCursor` of the previous page. Absent: the first page. */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Conversations of the current user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Conversations */
+                            conversations: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            }[];
+                            /**
+                             * @description Pass it as `cursor` to get the next page; absent on the last page
+                             * @example 20
+                             */
+                            nextCursor?: string;
+                        };
+                    };
+                };
+                /** @description Invalid query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opens a conversation: its members and one page of messages
+         * @description Everything needed to display one conversation, read with two Message API calls made in parallel (the members with their names, and a page of messages with the conversation itself): the conversation (name, kind, contact, member count, unread counter), its `participants`, and the latest `limit` messages (1 to 100, default 30) oldest first, each with its sender id and, when it answers another message, the quoted message (author and excerpt) also when that message is older than the page. `nextCursor` goes in `before` of `GET /conversations/{conversationId}/messages` to load older messages without reloading the members.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Number of messages per page, 1 to 100. Default 30. */
+                    limit?: number;
+                    /** @description The `nextCursor` of the previous page: only the messages older than the message with this numeric id are returned. Absent: the latest messages. */
+                    before?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The conversation, its participants and one page of messages */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The conversation: name to display, kind, contact, member count, unread counter */
+                            conversation: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            };
+                            /** @description The members of the conversation, the caller included, with their names */
+                            participants: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the contact
+                                 * @example Alice Dupont
+                                 */
+                                name: string;
+                                /**
+                                 * Format: email
+                                 * @description Email address of the contact
+                                 * @example alice.dupont@mairie360.fr
+                                 */
+                                email?: string;
+                                /**
+                                 * @description Department of the contact
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the contact
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the contact
+                                 * @example AD
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the contact: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                            }[];
+                            /** @description One page of messages, oldest first, with the sender id and the quoted message */
+                            messages: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            }[];
+                            /**
+                             * @description Whether older messages remain
+                             * @example true
+                             */
+                            hasMore: boolean;
+                            /**
+                             * @description Pass it as `before` to `GET /conversations/{conversationId}/messages` to get the previous page; absent on the last page
+                             * @example 117
+                             */
+                            nextCursor?: string;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a conversation */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Conversation deleted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Whether the conversation was deleted
+                             * @example true
+                             * @enum {boolean}
+                             */
+                            deleted: true;
+                            /**
+                             * @description Id of the deleted conversation
+                             * @example 12345
+                             */
+                            conversationId?: string | number;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Only an administrator may delete a conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledges the messages of a conversation as read
+         * @description Acknowledges every message up to and including `readUntilMessageId` (Message API `POST /api/v1/{chat_id}/read/`), or up to the latest message when the body or the id is absent. Later messages stay unread. Acknowledging an empty conversation does nothing and answers `unreadCount: 0`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Last message the caller has displayed (`message-<id>` or integer): every message up to and including it is acknowledged. Absent: up to the latest message of the conversation.
+                         * @example 1001
+                         */
+                        readUntilMessageId?: number | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Acknowledgement recorded (or already recorded), with the number of messages still unread by the caller */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Id of the conversation marked as read
+                             * @example 12345
+                             */
+                            conversationId: string | number;
+                            /**
+                             * @description Number of unread messages left in the conversation after the update
+                             * @example 0
+                             */
+                            unreadCount: number;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or body (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller may not acknowledge reads in this conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, the caller is not one of its members, or the message is not one of this conversation */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new group */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Name of the group to create
+                         * @example Marketing team
+                         */
+                        name: string;
+                        /**
+                         * @description Description of the group to create
+                         * @example Group of the marketing team
+                         */
+                        description?: string;
+                        /** @description Ids of the members to add to the group */
+                        memberIds: (number | string)[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Group created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Details of the created group */
+                            conversation: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid body (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/link-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller may link a message to after #
+         * @description The projects, tasks and events the caller may read whose title contains `q` (case- and accent-insensitive, at most 50), with the id to send in `links` and the page of the object in its front. A source that fails is reported `unavailable` and contributes nothing. Rate limited per session like `GET /business-references`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description What the agent typed after `#` (at most 100 characters), matched case- and accent-insensitively against the titles. Absent or empty: every suggestion. */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Projects, tasks and events the caller may read whose title matches `q` */
+                            items: {
+                                /**
+                                 * @description Id to send in `links` (`project-<n>`, `task-<n>` or `event-<n>`)
+                                 * @example project-12
+                                 */
+                                id: string;
+                                /**
+                                 * @description Kind of business object: a project, a task or a calendar event
+                                 * @example project
+                                 * @enum {string}
+                                 */
+                                kind: "project" | "task" | "event";
+                                /**
+                                 * @description Title of the object
+                                 * @example Rénovation de la médiathèque
+                                 */
+                                title: string;
+                                /**
+                                 * @description What the object is, to display under its title
+                                 * @example Projet
+                                 */
+                                detail?: string;
+                                /**
+                                 * @description Page of the object in its front (`<PROJECT_FRONT_URL>/?project=<id>`, `?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`), absent when `PROJECT_FRONT_URL` / `CALENDAR_FRONT_URL` is not set on the BFF
+                                 * @example https://projets.mairie360.fr/projects/12
+                                 */
+                                url?: string;
+                            }[];
+                            /** @description Whether Project API and Calendar API answered: an unavailable source contributes no item */
+                            sources: {
+                                /** @enum {string} */
+                                projects: "available" | "unavailable";
+                                /** @enum {string} */
+                                calendar: "available" | "unavailable";
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Too many requests from this caller: retry after the delay given by `Retry-After` */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messaging/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the messaging profile of the current user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profile of the current user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Currently signed-in user */
+                            currentUser: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the current user
+                                 * @example Alice Dupont
+                                 */
+                                name: string;
+                                /** Format: email */
+                                email?: string;
+                                role?: string;
+                                /** Format: uri */
+                                avatarUrl?: string;
+                                phone?: string;
+                                service?: string;
+                                position?: string;
+                                address?: string;
+                                city?: string;
+                                lastConnection?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the members of a conversation
+         * @description Every member with their name and whether they administer the group (its creator, while a member), and whether the caller may add and remove members (`canManage`).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The members of the conversation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The members of the conversation, the caller included */
+                            members: {
+                                /**
+                                 * @description Id of the agent (`user-<n>`)
+                                 * @example user-3
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the agent
+                                 * @example Contact Sample
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department of the agent, when known
+                                 * @example Urbanisme
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Whether the agent administers the group: its creator, as long as they stay a member
+                                 * @example false
+                                 */
+                                isAdmin: boolean;
+                            }[];
+                            /**
+                             * @description Whether the caller may add and remove members: a group conversation, and the caller is its administrator or a platform administrator
+                             * @example true
+                             */
+                            canManage: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add members to a group conversation
+         * @description The administrator of the group (or a platform administrator) adds agents. The conversation records a system note (`members_added`), answered as `systemMessage`; every member gets a `members_changed` stream event.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Agents to add (`user-<n>` or integer), 1 to 50, none already a member
+                         * @example [
+                         *       10
+                         *     ]
+                         */
+                        userIds: (number | string)[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The members after the change and the system note */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The members of the conversation, the caller included */
+                            members: {
+                                /**
+                                 * @description Id of the agent (`user-<n>`)
+                                 * @example user-3
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the agent
+                                 * @example Contact Sample
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department of the agent, when known
+                                 * @example Urbanisme
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Whether the agent administers the group: its creator, as long as they stay a member
+                                 * @example false
+                                 */
+                                isAdmin: boolean;
+                            }[];
+                            /**
+                             * @description Whether the caller may add and remove members: a group conversation, and the caller is its administrator or a platform administrator
+                             * @example true
+                             */
+                            canManage: boolean;
+                            /** @description The system note the change wrote in the conversation (`kind: system`); absent when it could not be read back */
+                            systemMessage?: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or body (details lists the invalid fields), or an unknown agent */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller does not administer the group */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An agent is already a member, or the conversation is a direct one (its participants never change) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member from a group conversation
+         * @description The administrator of the group (or a platform administrator) removes another member; the caller leaves with `POST /conversations/{conversationId}/leave`. The conversation records a system note (`member_removed`), answered as `systemMessage`; the members and the removed agent get a `members_changed` stream event.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (user-<id> or integer) */
+                    userId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The members after the change and the system note */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The members of the conversation, the caller included */
+                            members: {
+                                /**
+                                 * @description Id of the agent (`user-<n>`)
+                                 * @example user-3
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the agent
+                                 * @example Contact Sample
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department of the agent, when known
+                                 * @example Urbanisme
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Whether the agent administers the group: its creator, as long as they stay a member
+                                 * @example false
+                                 */
+                                isAdmin: boolean;
+                            }[];
+                            /**
+                             * @description Whether the caller may add and remove members: a group conversation, and the caller is its administrator or a platform administrator
+                             * @example true
+                             */
+                            canManage: boolean;
+                            /** @description The system note the change wrote in the conversation (`kind: system`); absent when it could not be read back */
+                            systemMessage?: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid ids, or `userId` is the caller (use the leave route) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller does not administer the group, or the conversation is a direct one */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, the caller is not one of its members, or the agent is not a member */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a conversation
+         * @description The caller leaves a group (a system note `member_left` is recorded, the group is deleted with its last member) or hides a direct conversation from their list (it comes back with the next message).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The caller left the conversation */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid conversation id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller may not leave this conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search a conversation
+         * @description One page of the messages whose content contains `q` (newest first, with an excerpt and the position of each match, and the message id to scroll to), of the members whose name contains it (`type=people`), or of the files (`type=files`: always empty, attachments are not supported yet).
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Text to find, case-insensitive: in the content of the messages, or in the first name, last name or full name of the members. 1 to 150 characters, no control character. */
+                    q: string;
+                    /** @description `messages` (default), `files` (always empty: attachments are not supported yet) or `people` */
+                    type?: "messages" | "files" | "people";
+                    /** @description Results per page, 1 to 50. Default 20. */
+                    limit?: number;
+                    /** @description Results to skip: the previous `offset` plus `limit` while `hasMore`. Default 0. */
+                    offset?: number | null;
+                };
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of results */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What was searched
+                             * @example messages
+                             * @enum {string}
+                             */
+                            type: "messages" | "files" | "people";
+                            /** @description One page of results, newest message first or by name: `SearchMessageItem` for `messages`, `SearchPersonItem` for `people`, always empty for `files` */
+                            items: ({
+                                /**
+                                 * @description Id of the message (`message-<n>`), to scroll to it
+                                 * @example message-1001
+                                 */
+                                messageId: string | number;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the account is deleted
+                                 * @example user-3
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author when they are a current member
+                                 * @example Contact Sample
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description The content of the message, cut around the first match when it is long (`…` marks a cut)
+                                 * @example Any news about the building permit?
+                                 */
+                                excerpt: string;
+                                /** @description Every match of `q` in `excerpt`, case-insensitive, in order */
+                                highlights: {
+                                    /**
+                                     * @description Index of the match in `excerpt` (UTF-16 code units, as JavaScript counts them)
+                                     * @example 22
+                                     */
+                                    start: number;
+                                    /**
+                                     * @description Length of the match (UTF-16 code units)
+                                     * @example 6
+                                     */
+                                    length: number;
+                                }[];
+                            } | {
+                                /**
+                                 * @description Id of the member (`user-<n>`)
+                                 * @example user-3
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the member
+                                 * @example Contact Sample
+                                 */
+                                name: string;
+                            })[];
+                            /**
+                             * @description Whether more results follow (next page: `offset` + `limit`)
+                             * @example false
+                             */
+                            hasMore: boolean;
+                            /**
+                             * @description Number of results of the whole search
+                             * @example 1
+                             */
+                            total: number;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/mention-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller may mention after @
+         * @description The other members whose name contains `q` (case- and accent-insensitive), the groups a member belongs to whose name contains it (at most 20), and whether to offer a mention of everyone.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description What the agent typed after `@` (at most 64 characters). Absent or empty: every suggestion. */
+                    q?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Whether to suggest mentioning everyone: `q` is empty or the start of `everyone` or of its French label
+                             * @example true
+                             */
+                            everyone: boolean;
+                            /** @description Groups a member of the conversation belongs to whose name contains `q` (at most 20) */
+                            groups: {
+                                /**
+                                 * @description Id of the group (`group-<n>`), for `groupMentionIds`
+                                 * @example group-4
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the group
+                                 * @example Service urbanisme
+                                 */
+                                name: string;
+                            }[];
+                            /** @description Members of the conversation but the caller whose name contains `q` (case- and accent-insensitive) */
+                            people: {
+                                /**
+                                 * @description Id of the member (`user-<n>`), for `mentionIds`
+                                 * @example user-3
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Full name of the member
+                                 * @example Contact Sample
+                                 */
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the messages of a conversation
+         * @description One page of messages, oldest first (`limit` 1 to 100, default 30), with the conversation: `nextCursor` goes in `before` for the older page. The whole history is never read. The author names come from the members of the conversation (one Message API call, no Core API call); `GET /conversations/{conversationId}` returns them with the first page.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Number of messages per page, 1 to 100. Default 30. */
+                    limit?: number;
+                    /** @description The `nextCursor` of the previous page: only the messages older than the message with this numeric id are returned. Absent: the latest messages. */
+                    before?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Messages of the conversation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Details of the conversation of the messages */
+                            conversation: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            };
+                            /** @description Messages */
+                            messages: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            }[];
+                            /**
+                             * @description Whether older messages remain
+                             * @example true
+                             */
+                            hasMore?: boolean;
+                            /**
+                             * @description Pass it as `before` to get the previous (older) page; absent on the last page
+                             * @example 117
+                             */
+                            nextCursor?: string;
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or query (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a new message in a conversation */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Content of the message to send
+                         * @example Hello everyone!
+                         */
+                        content: string;
+                        /** @description Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped. */
+                        attachmentIds?: (number | string)[];
+                        /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
+                        mentionIds?: (number | string)[];
+                        /**
+                         * @description Whether the message mentions every member of the conversation (`@everyone`)
+                         * @example false
+                         */
+                        mentionEveryone?: boolean;
+                        /** @description Groups the message mentions (`group-<n>` or integer, from `GET /conversations/{conversationId}/mention-suggestions`), at most 50: groups a member of the conversation belongs to (400 otherwise) */
+                        groupMentionIds?: (number | string)[];
+                        /** @description Projects, tasks and events the message links to, at most 50: objects the author may read (400 otherwise) */
+                        links?: {
+                            /**
+                             * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                             * @example project-12
+                             */
+                            id: string;
+                        }[];
+                        /**
+                         * @description Id of the message this one answers (`message-<n>` or integer), in the same conversation: the answer then carries `citation` and `quoted`
+                         * @example 1001
+                         */
+                        replyTo?: number | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Message created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Sent message */
+                            message: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                            /** @description Details of the conversation of the sent message */
+                            conversation?: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid conversation id or body (details lists the invalid fields), or Message API refused a tag: a mention of a non-member, a group no member belongs to, an object the caller may not read, or `replyTo` a message of another conversation */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller is a platform administrator who is not a member of the conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a message
+         * @description Deletes a message (its author, or a platform administrator moderating): it stays in the history as a tombstone, answered here with `deleted: true`, an empty content and no tag nor reaction. The other members get a `MSG_DELETED` stream event.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (message-<id> or integer) */
+                    messageId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The deleted message (tombstone) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The deleted message: `deleted: true`, empty content, no tag nor reaction */
+                            message: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid ids, or the message is a system note */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The message was written by another member and the caller is not an administrator */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation or message, a message already deleted, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Edit a message
+         * @description The author edits the content of their message (administrators included: nobody edits someone else's message). Each tag field present (`mentionIds`, `mentionEveryone`, `groupMentionIds`, `links`) replaces those tags; an absent one keeps them. The answer carries `editedAt`. The other members get a `MSG_EDITED` stream event, and a newly mentioned member a `MENTIONED` one.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (message-<id> or integer) */
+                    messageId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description New content of the message
+                         * @example The meeting is moved to 3 pm.
+                         */
+                        content: string;
+                        /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
+                        mentionIds?: (number | string)[];
+                        /**
+                         * @description Whether the message mentions every member of the conversation (`@everyone`)
+                         * @example false
+                         */
+                        mentionEveryone?: boolean;
+                        /** @description Groups the message mentions (`group-<n>` or integer, from `GET /conversations/{conversationId}/mention-suggestions`), at most 50: groups a member of the conversation belongs to (400 otherwise) */
+                        groupMentionIds?: (number | string)[];
+                        /** @description Projects, tasks and events the message links to, at most 50: objects the author may read (400 otherwise) */
+                        links?: {
+                            /**
+                             * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                             * @example project-12
+                             */
+                            id: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The message as it now reads */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The message as it now reads */
+                            message: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid ids or body (details lists the invalid fields), a tag Message API refused, or the message is a system note */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The message was written by someone else */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation or message (or a deleted one), or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/conversations/{conversationId}/messages/{messageId}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * React to a message
+         * @description Adds the caller's reaction with `emoji` (nothing changes when it is already there) and answers every reaction of the message. Members only. The other members get a `message_reacted` stream event.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (message-<id> or integer) */
+                    messageId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The emoji: 1 to 32 characters of one or more emoji (pictographs, flags, keycaps and their modifiers), no other text
+                         * @example 👍
+                         */
+                        emoji: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The reactions of the message */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Every reaction to the message after the change */
+                            reactions: {
+                                /**
+                                 * @description The emoji
+                                 * @example 👍
+                                 */
+                                emoji: string;
+                                /**
+                                 * @description Number of agents who reacted with it
+                                 * @example 2
+                                 */
+                                count: number;
+                                /**
+                                 * @description Whether the caller is one of them
+                                 * @example true
+                                 */
+                                reactedByMe: boolean;
+                                /**
+                                 * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                 * @example [
+                                 *       "Alice Dupont",
+                                 *       "Contact Sample"
+                                 *     ]
+                                 */
+                                userNames: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid ids or emoji (details lists the invalid fields), or the message is a system note */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller is a platform administrator who is not a member of the conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation or message (or a deleted one), or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        /**
+         * Remove a reaction to a message
+         * @description Removes the caller's reaction with `emoji` and answers the reactions left. Members only.
+         */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description The emoji: 1 to 32 characters of one or more emoji (pictographs, flags, keycaps and their modifiers), no other text */
+                    emoji: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (message-<id> or integer) */
+                    messageId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reactions left on the message */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Every reaction to the message after the change */
+                            reactions: {
+                                /**
+                                 * @description The emoji
+                                 * @example 👍
+                                 */
+                                emoji: string;
+                                /**
+                                 * @description Number of agents who reacted with it
+                                 * @example 2
+                                 */
+                                count: number;
+                                /**
+                                 * @description Whether the caller is one of them
+                                 * @example true
+                                 */
+                                reactedByMe: boolean;
+                                /**
+                                 * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                 * @example [
+                                 *       "Alice Dupont",
+                                 *       "Contact Sample"
+                                 *     ]
+                                 */
+                                userNames: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid ids or emoji (details lists the invalid fields) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The caller is a platform administrator who is not a member of the conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation or message, or the caller had not reacted with this emoji */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a new direct message
+         * @description Finds or creates the caller's direct conversation with `recipientId` (one per pair), then posts the message in it with its optional `links`, checked like those of `POST /conversations/{conversationId}/messages`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Id (user-<id> or integer)
+                         * @example 3
+                         */
+                        recipientId: number | string;
+                        /**
+                         * @description Content of the direct message to send
+                         * @example Hi! How are you?
+                         */
+                        message: string;
+                        /** @description Projects, tasks and events the message links to (a message sent from a project page carries that project), at most 50: objects the author may read (400 otherwise) */
+                        links?: {
+                            /**
+                             * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                             * @example project-12
+                             */
+                            id: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Direct message created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Details of the created direct conversation */
+                            conversation: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Name of the conversation
+                                 * @example Discussion de groupe
+                                 */
+                                name: string;
+                                /**
+                                 * @description Department tied to the conversation
+                                 * @example Marketing
+                                 */
+                                department?: string;
+                                /**
+                                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                                 * @example direct
+                                 * @enum {string}
+                                 */
+                                kind?: "direct" | "group";
+                                /**
+                                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                                 * @example user-8
+                                 */
+                                contactId?: string | number;
+                                /**
+                                 * Format: uri
+                                 * @description Avatar URL of the conversation
+                                 * @example https://example.com/avatar.png
+                                 */
+                                avatarUrl?: string;
+                                /**
+                                 * @description Initials of the conversation
+                                 * @example DG
+                                 */
+                                initials?: string;
+                                /**
+                                 * @description Presence of the user: online, offline or away
+                                 * @example online
+                                 * @enum {string}
+                                 */
+                                presence?: "online" | "offline" | "away";
+                                /**
+                                 * @description Last message of the conversation
+                                 * @example Hello everyone!
+                                 */
+                                lastMessage?: string;
+                                /**
+                                 * @description Date and time of the last message (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                lastMessageAt?: string;
+                                /**
+                                 * @description Number of unread messages in the conversation
+                                 * @example 5
+                                 */
+                                unreadCount?: number;
+                                /**
+                                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                                 * @example 8
+                                 */
+                                memberCount?: number;
+                            };
+                            /** @description Sent direct message */
+                            message: {
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                id: string | number;
+                                /**
+                                 * @description Unique id, either a string or a number
+                                 * @example 12345
+                                 */
+                                conversationId: string | number;
+                                /**
+                                 * @description Content of the message
+                                 * @example Hello everyone!
+                                 */
+                                content: string;
+                                /**
+                                 * @description Date and time the message was sent (ISO format)
+                                 * @example 2026-06-23T12:32:00Z
+                                 */
+                                sentAt: string;
+                                /**
+                                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                                 * @example user-12
+                                 */
+                                authorId?: string | number;
+                                /**
+                                 * @description Name of the author of the message
+                                 * @example Alice Dupont
+                                 */
+                                authorName?: string;
+                                /**
+                                 * @description Direction of the message, incoming or outgoing
+                                 * @example incoming
+                                 * @enum {string}
+                                 */
+                                direction?: "incoming" | "outgoing";
+                                /**
+                                 * @description Attachments of the message
+                                 * @example []
+                                 */
+                                attachments?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the attachment
+                                     * @example document.pdf
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Size of the attachment in bytes
+                                     * @example 102400
+                                     */
+                                    size?: number;
+                                    /**
+                                     * @description MIME type of the attachment
+                                     * @example application/pdf
+                                     */
+                                    type?: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL to reach the attachment
+                                     * @example https://example.com/document.pdf
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Mentions in the message
+                                 * @example []
+                                 */
+                                mentions?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the mention
+                                     * @example Alice Dupont
+                                     */
+                                    name: string;
+                                    /**
+                                     * @description Type of conversation tied to the mention
+                                     * @example direct
+                                     * @enum {string}
+                                     */
+                                    kind?: "direct" | "group";
+                                    /**
+                                     * @description Description of the mention
+                                     * @example Mention of a user in a message
+                                     */
+                                    description?: string;
+                                }[];
+                                /**
+                                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                                 * @example message-117
+                                 */
+                                citation?: string | number;
+                                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                                quoted?: {
+                                    /**
+                                     * @description Unique id, either a string or a number
+                                     * @example 12345
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                                     * @example user-12
+                                     */
+                                    authorId?: string | number;
+                                    /**
+                                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                                     * @example Alice Dupont
+                                     */
+                                    authorName?: string;
+                                    /**
+                                     * @description First 100 characters of the quoted message; absent once it is deleted
+                                     * @example Any news about the building permit?
+                                     */
+                                    excerpt?: string;
+                                    /**
+                                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                                     * @example false
+                                     */
+                                    deleted: boolean;
+                                };
+                                /**
+                                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                                 * @example user
+                                 * @enum {string}
+                                 */
+                                kind: "user" | "system";
+                                /** @description System notes only (`kind: system`): the membership change the note records */
+                                systemEvent?: {
+                                    /**
+                                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                                     * @example members_added
+                                     * @enum {string}
+                                     */
+                                    action: "members_added" | "member_removed" | "member_left";
+                                    /**
+                                     * @description Id of the agent who made the change (`user-<n>`)
+                                     * @example user-1
+                                     */
+                                    actorId: string | number;
+                                    /**
+                                     * @description Name of the actor, absent when the directory does not know the account any more
+                                     * @example Alice Dupont
+                                     */
+                                    actorName?: string;
+                                    /**
+                                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                                     * @example [
+                                     *       "user-3"
+                                     *     ]
+                                     */
+                                    userIds: (string | number)[];
+                                    /**
+                                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                                     * @example [
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                };
+                                /**
+                                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                                 * @example 2026-06-23T12:40:00Z
+                                 */
+                                editedAt?: string;
+                                /**
+                                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                                 * @example false
+                                 */
+                                deleted: boolean;
+                                /**
+                                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                                 * @example false
+                                 */
+                                mentionsEveryone: boolean;
+                                /**
+                                 * @description Groups the message mentions
+                                 * @example []
+                                 */
+                                groupMentions: {
+                                    /**
+                                     * @description Id of the group (`group-<n>`)
+                                     * @example group-4
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                                     * @example Service urbanisme
+                                     */
+                                    name?: string;
+                                }[];
+                                /**
+                                 * @description Projects, tasks and events the message links to (`#`)
+                                 * @example []
+                                 */
+                                links: {
+                                    /**
+                                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                                     * @example project-12
+                                     */
+                                    id: string | number;
+                                    /**
+                                     * @description Kind of business object: a project, a task or a calendar event
+                                     * @example project
+                                     * @enum {string}
+                                     */
+                                    kind: "project" | "task" | "event";
+                                    /**
+                                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                                     * @example Rénovation de la médiathèque
+                                     */
+                                    title?: string;
+                                    /**
+                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                                     * @example https://projets.mairie360.fr/projects/12
+                                     */
+                                    url?: string;
+                                }[];
+                                /**
+                                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                                 * @example []
+                                 */
+                                reactions: {
+                                    /**
+                                     * @description The emoji
+                                     * @example 👍
+                                     */
+                                    emoji: string;
+                                    /**
+                                     * @description Number of agents who reacted with it
+                                     * @example 2
+                                     */
+                                    count: number;
+                                    /**
+                                     * @description Whether the caller is one of them
+                                     * @example true
+                                     */
+                                    reactedByMe: boolean;
+                                    /**
+                                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                                     * @example [
+                                     *       "Alice Dupont",
+                                     *       "Contact Sample"
+                                     *     ]
+                                     */
+                                    userNames: string[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid body (details lists the invalid fields), or a link to an object the caller may not read */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Real-time WebSocket of the caller's conversations
+         * @description Upgrades the connection to a **WebSocket** relaying Message API's (MAIR-658): one UTF-8 text frame per `MessageRealtimeEvent`, for the conversations the caller is a member of. The full contract (frames, close codes, limits, client behaviour) is Message_API `docs/en/realtime-websocket.md`.
+         *
+         *     Send a `GET` with `Upgrade: websocket` and `Authorization: Bearer <JWT>`; nothing goes in the URL. The session is checked before Message API is called, and the connection is upgraded only once Message API accepted it: a refusal is a real status (`401`, `502`, `503`) with the `ErrorResponse` body. A `GET` without `Upgrade` answers `400`.
+         *
+         *     The client sends no data: a data frame is dropped, a frame larger than 4 KiB closes with `1009`. The BFF pings every 15 seconds and closes with `1001` a client that answered none for 45 seconds, and after `MESSAGE_WS_MAX_MS` (30 minutes ± 10 % by default). Message API's `4001` (session ended: renew it before reconnecting), `4008` (evicted by a 6th connection: do not reconnect automatically) and `1001` are relayed; any other end of Message API's connection closes with `1013` (reconnect with backoff).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Switched to the WebSocket protocol; the body documented is the payload of **one** text frame */
+                101: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageRealtimeEvent"];
+                    };
+                };
+                /** @description Not a WebSocket handshake (no `Upgrade: websocket`, or an invalid `Sec-WebSocket-Key` / version) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session, or Message API refused it */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API refused the handshake otherwise or did not answer within 10 seconds */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured on the BFF */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13613,6 +19291,8 @@ export interface components {
             project_api: "Connected" | "Unreachable";
             /** @enum {string} */
             calendar_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            message_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -16404,6 +22084,3508 @@ export interface components {
              * @enum {string}
              */
             status: "accepted" | "declined";
+        };
+        /**
+         * @description Unique id, either a string or a number
+         * @example 12345
+         */
+        IdSchema: string | number;
+        /** @description Currently signed-in user */
+        CurrentUserDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Full name of the current user
+             * @example Alice Dupont
+             */
+            name: string;
+            /** Format: email */
+            email?: string;
+            role?: string;
+            /** Format: uri */
+            avatarUrl?: string;
+            phone?: string;
+            service?: string;
+            position?: string;
+            address?: string;
+            city?: string;
+            lastConnection?: string;
+        };
+        /** @description A contact */
+        ContactDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Name of the contact
+             * @example Alice Dupont
+             */
+            name: string;
+            /**
+             * Format: email
+             * @description Email address of the contact
+             * @example alice.dupont@mairie360.fr
+             */
+            email?: string;
+            /**
+             * @description Department of the contact
+             * @example Marketing
+             */
+            department?: string;
+            /**
+             * Format: uri
+             * @description Avatar URL of the contact
+             * @example https://example.com/avatar.png
+             */
+            avatarUrl?: string;
+            /**
+             * @description Initials of the contact
+             * @example AD
+             */
+            initials?: string;
+            /**
+             * @description Presence of the contact: online, offline or away
+             * @example online
+             * @enum {string}
+             */
+            presence?: "online" | "offline" | "away";
+        };
+        /** @description A conversation */
+        ConversationDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Name of the conversation
+             * @example Discussion de groupe
+             */
+            name: string;
+            /**
+             * @description Department tied to the conversation
+             * @example Marketing
+             */
+            department?: string;
+            /**
+             * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+             * @example direct
+             * @enum {string}
+             */
+            kind?: "direct" | "group";
+            /**
+             * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+             * @example user-8
+             */
+            contactId?: string | number;
+            /**
+             * Format: uri
+             * @description Avatar URL of the conversation
+             * @example https://example.com/avatar.png
+             */
+            avatarUrl?: string;
+            /**
+             * @description Initials of the conversation
+             * @example DG
+             */
+            initials?: string;
+            /**
+             * @description Presence of the user: online, offline or away
+             * @example online
+             * @enum {string}
+             */
+            presence?: "online" | "offline" | "away";
+            /**
+             * @description Last message of the conversation
+             * @example Hello everyone!
+             */
+            lastMessage?: string;
+            /**
+             * @description Date and time of the last message (ISO format)
+             * @example 2026-06-23T12:32:00Z
+             */
+            lastMessageAt?: string;
+            /**
+             * @description Number of unread messages in the conversation
+             * @example 5
+             */
+            unreadCount?: number;
+            /**
+             * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+             * @example 8
+             */
+            memberCount?: number;
+        };
+        /** @description A message */
+        MessageDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            conversationId: string | number;
+            /**
+             * @description Content of the message
+             * @example Hello everyone!
+             */
+            content: string;
+            /**
+             * @description Date and time the message was sent (ISO format)
+             * @example 2026-06-23T12:32:00Z
+             */
+            sentAt: string;
+            /**
+             * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+             * @example user-12
+             */
+            authorId?: string | number;
+            /**
+             * @description Name of the author of the message
+             * @example Alice Dupont
+             */
+            authorName?: string;
+            /**
+             * @description Direction of the message, incoming or outgoing
+             * @example incoming
+             * @enum {string}
+             */
+            direction?: "incoming" | "outgoing";
+            /**
+             * @description Attachments of the message
+             * @example []
+             */
+            attachments?: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the attachment
+                 * @example document.pdf
+                 */
+                name: string;
+                /**
+                 * @description Size of the attachment in bytes
+                 * @example 102400
+                 */
+                size?: number;
+                /**
+                 * @description MIME type of the attachment
+                 * @example application/pdf
+                 */
+                type?: string;
+                /**
+                 * Format: uri
+                 * @description URL to reach the attachment
+                 * @example https://example.com/document.pdf
+                 */
+                url?: string;
+            }[];
+            /**
+             * @description Mentions in the message
+             * @example []
+             */
+            mentions?: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the mention
+                 * @example Alice Dupont
+                 */
+                name: string;
+                /**
+                 * @description Type of conversation tied to the mention
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Description of the mention
+                 * @example Mention of a user in a message
+                 */
+                description?: string;
+            }[];
+            /**
+             * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+             * @example message-117
+             */
+            citation?: string | number;
+            /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+            quoted?: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the quoted message when they are a current member of the conversation
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description First 100 characters of the quoted message; absent once it is deleted
+                 * @example Any news about the building permit?
+                 */
+                excerpt?: string;
+                /**
+                 * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                 * @example false
+                 */
+                deleted: boolean;
+            };
+            /**
+             * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+             * @example user
+             * @enum {string}
+             */
+            kind: "user" | "system";
+            /** @description System notes only (`kind: system`): the membership change the note records */
+            systemEvent?: {
+                /**
+                 * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                 * @example members_added
+                 * @enum {string}
+                 */
+                action: "members_added" | "member_removed" | "member_left";
+                /**
+                 * @description Id of the agent who made the change (`user-<n>`)
+                 * @example user-1
+                 */
+                actorId: string | number;
+                /**
+                 * @description Name of the actor, absent when the directory does not know the account any more
+                 * @example Alice Dupont
+                 */
+                actorName?: string;
+                /**
+                 * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                 * @example [
+                 *       "user-3"
+                 *     ]
+                 */
+                userIds: (string | number)[];
+                /**
+                 * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                 * @example [
+                 *       "Contact Sample"
+                 *     ]
+                 */
+                userNames: string[];
+            };
+            /**
+             * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+             * @example 2026-06-23T12:40:00Z
+             */
+            editedAt?: string;
+            /**
+             * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+             * @example false
+             */
+            deleted: boolean;
+            /**
+             * @description Whether the message mentions every member of the conversation (`@everyone`)
+             * @example false
+             */
+            mentionsEveryone: boolean;
+            /**
+             * @description Groups the message mentions
+             * @example []
+             */
+            groupMentions: {
+                /**
+                 * @description Id of the group (`group-<n>`)
+                 * @example group-4
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                 * @example Service urbanisme
+                 */
+                name?: string;
+            }[];
+            /**
+             * @description Projects, tasks and events the message links to (`#`)
+             * @example []
+             */
+            links: {
+                /**
+                 * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                 * @example project-12
+                 */
+                id: string | number;
+                /**
+                 * @description Kind of business object: a project, a task or a calendar event
+                 * @example project
+                 * @enum {string}
+                 */
+                kind: "project" | "task" | "event";
+                /**
+                 * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                 * @example Rénovation de la médiathèque
+                 */
+                title?: string;
+                /**
+                 * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                 * @example https://projets.mairie360.fr/projects/12
+                 */
+                url?: string;
+            }[];
+            /**
+             * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+             * @example []
+             */
+            reactions: {
+                /**
+                 * @description The emoji
+                 * @example 👍
+                 */
+                emoji: string;
+                /**
+                 * @description Number of agents who reacted with it
+                 * @example 2
+                 */
+                count: number;
+                /**
+                 * @description Whether the caller is one of them
+                 * @example true
+                 */
+                reactedByMe: boolean;
+                /**
+                 * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                 * @example [
+                 *       "Alice Dupont",
+                 *       "Contact Sample"
+                 *     ]
+                 */
+                userNames: string[];
+            }[];
+        };
+        /** @description An attachment */
+        AttachmentDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Name of the attachment
+             * @example document.pdf
+             */
+            name: string;
+            /**
+             * @description Size of the attachment in bytes
+             * @example 102400
+             */
+            size?: number;
+            /**
+             * @description MIME type of the attachment
+             * @example application/pdf
+             */
+            type?: string;
+            /**
+             * Format: uri
+             * @description URL to reach the attachment
+             * @example https://example.com/document.pdf
+             */
+            url?: string;
+        };
+        /** @description A mention */
+        MentionDtoSchema: {
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            id: string | number;
+            /**
+             * @description Name of the mention
+             * @example Alice Dupont
+             */
+            name: string;
+            /**
+             * @description Type of conversation tied to the mention
+             * @example direct
+             * @enum {string}
+             */
+            kind?: "direct" | "group";
+            /**
+             * @description Description of the mention
+             * @example Mention of a user in a message
+             */
+            description?: string;
+        };
+        /** @description Response holding the conversations and a pagination cursor */
+        ConversationsResponse: {
+            /** @description Conversations */
+            conversations: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            }[];
+            /**
+             * @description Pass it as `cursor` to get the next page; absent on the last page
+             * @example 20
+             */
+            nextCursor?: string;
+        };
+        /** @description Response holding the messages and a pagination cursor */
+        MessagesResponse: {
+            /** @description Details of the conversation of the messages */
+            conversation: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            };
+            /** @description Messages */
+            messages: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            }[];
+            /**
+             * @description Whether older messages remain
+             * @example true
+             */
+            hasMore?: boolean;
+            /**
+             * @description Pass it as `before` to get the previous (older) page; absent on the last page
+             * @example 117
+             */
+            nextCursor?: string;
+        };
+        /** @description Response holding the contacts */
+        ContactsResponse: {
+            /** @description Contacts */
+            contacts: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the contact
+                 * @example Alice Dupont
+                 */
+                name: string;
+                /**
+                 * Format: email
+                 * @description Email address of the contact
+                 * @example alice.dupont@mairie360.fr
+                 */
+                email?: string;
+                /**
+                 * @description Department of the contact
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the contact
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the contact
+                 * @example AD
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the contact: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+            }[];
+        };
+        /** @description Response holding the sent message and the details of its conversation */
+        SendMessageResponse: {
+            /** @description Sent message */
+            message: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            };
+            /** @description Details of the conversation of the sent message */
+            conversation?: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            };
+        };
+        /** @description Response holding the details of the created direct conversation and the sent message */
+        NewDirectMessageResponse: {
+            /** @description Details of the created direct conversation */
+            conversation: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            };
+            /** @description Sent direct message */
+            message: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            };
+        };
+        /** @description Response holding the details of the created group */
+        CreateGroupResponse: {
+            /** @description Details of the created group */
+            conversation: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            };
+        };
+        /** @description Response telling whether the conversation was deleted */
+        DeleteConversationResponse: {
+            /**
+             * @description Whether the conversation was deleted
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+            /**
+             * @description Id of the deleted conversation
+             * @example 12345
+             */
+            conversationId?: string | number;
+        };
+        /** @description Response holding the id of the conversation and the number of unread messages left after the update */
+        MarkConversationAsReadResponse: {
+            /**
+             * @description Id of the conversation marked as read
+             * @example 12345
+             */
+            conversationId: string | number;
+            /**
+             * @description Number of unread messages left in the conversation after the update
+             * @example 0
+             */
+            unreadCount: number;
+        };
+        /** @description Response holding the uploaded attachments */
+        UploadAttachmentResponse: {
+            /** @description Uploaded attachments */
+            attachments: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the attachment
+                 * @example document.pdf
+                 */
+                name: string;
+                /**
+                 * @description Size of the attachment in bytes
+                 * @example 102400
+                 */
+                size?: number;
+                /**
+                 * @description MIME type of the attachment
+                 * @example application/pdf
+                 */
+                type?: string;
+                /**
+                 * Format: uri
+                 * @description URL to reach the attachment
+                 * @example https://example.com/document.pdf
+                 */
+                url?: string;
+            }[];
+        };
+        /** @description Response holding the base data to start the messaging module */
+        MessagingBootstrapResponse: {
+            contacts: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the contact
+                 * @example Alice Dupont
+                 */
+                name: string;
+                /**
+                 * Format: email
+                 * @description Email address of the contact
+                 * @example alice.dupont@mairie360.fr
+                 */
+                email?: string;
+                /**
+                 * @description Department of the contact
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the contact
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the contact
+                 * @example AD
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the contact: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+            }[];
+            /** @description Currently signed-in user */
+            currentUser: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the current user
+                 * @example Alice Dupont
+                 */
+                name: string;
+                /** Format: email */
+                email?: string;
+                role?: string;
+                /** Format: uri */
+                avatarUrl?: string;
+                phone?: string;
+                service?: string;
+                position?: string;
+                address?: string;
+                city?: string;
+                lastConnection?: string;
+            };
+            conversations: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the conversation
+                 * @example Discussion de groupe
+                 */
+                name: string;
+                /**
+                 * @description Department tied to the conversation
+                 * @example Marketing
+                 */
+                department?: string;
+                /**
+                 * @description Conversation type: `direct` for a conversation created by `POST /direct-messages` between the caller and one contact, `group` otherwise
+                 * @example direct
+                 * @enum {string}
+                 */
+                kind?: "direct" | "group";
+                /**
+                 * @description Direct conversations only: id of the other participant (the contact), to post a new message to that contact in this conversation instead of creating another one
+                 * @example user-8
+                 */
+                contactId?: string | number;
+                /**
+                 * Format: uri
+                 * @description Avatar URL of the conversation
+                 * @example https://example.com/avatar.png
+                 */
+                avatarUrl?: string;
+                /**
+                 * @description Initials of the conversation
+                 * @example DG
+                 */
+                initials?: string;
+                /**
+                 * @description Presence of the user: online, offline or away
+                 * @example online
+                 * @enum {string}
+                 */
+                presence?: "online" | "offline" | "away";
+                /**
+                 * @description Last message of the conversation
+                 * @example Hello everyone!
+                 */
+                lastMessage?: string;
+                /**
+                 * @description Date and time of the last message (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                lastMessageAt?: string;
+                /**
+                 * @description Number of unread messages in the conversation
+                 * @example 5
+                 */
+                unreadCount?: number;
+                /**
+                 * @description Number of members of a group conversation (always 2 for a direct one). The names of the members come with `GET /conversations/{conversationId}`.
+                 * @example 8
+                 */
+                memberCount?: number;
+            }[];
+            /**
+             * @description Unique id, either a string or a number
+             * @example 12345
+             */
+            activeConversationId?: string | number;
+            messages: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            }[];
+        };
+        /** @description Response holding the current user */
+        CurrentUserResponse: {
+            /** @description Currently signed-in user */
+            currentUser: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the current user
+                 * @example Alice Dupont
+                 */
+                name: string;
+                /** Format: email */
+                email?: string;
+                role?: string;
+                /** Format: uri */
+                avatarUrl?: string;
+                phone?: string;
+                service?: string;
+                position?: string;
+                address?: string;
+                city?: string;
+                lastConnection?: string;
+            };
+        };
+        /** @description Request body to send a message */
+        SendMessageBody: {
+            /**
+             * @description Content of the message to send
+             * @example Hello everyone!
+             */
+            content: string;
+            /** @description Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped. */
+            attachmentIds?: (number | string)[];
+            /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
+            mentionIds?: (number | string)[];
+            /**
+             * @description Whether the message mentions every member of the conversation (`@everyone`)
+             * @example false
+             */
+            mentionEveryone?: boolean;
+            /** @description Groups the message mentions (`group-<n>` or integer, from `GET /conversations/{conversationId}/mention-suggestions`), at most 50: groups a member of the conversation belongs to (400 otherwise) */
+            groupMentionIds?: (number | string)[];
+            /** @description Projects, tasks and events the message links to, at most 50: objects the author may read (400 otherwise) */
+            links?: {
+                /**
+                 * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                 * @example project-12
+                 */
+                id: string;
+            }[];
+            /**
+             * @description Id of the message this one answers (`message-<n>` or integer), in the same conversation: the answer then carries `citation` and `quoted`
+             * @example 1001
+             */
+            replyTo?: number | string;
+        };
+        /** @description Request body to create a new direct message */
+        NewDirectMessageBody: {
+            /**
+             * @description Id (user-<id> or integer)
+             * @example 3
+             */
+            recipientId: number | string;
+            /**
+             * @description Content of the direct message to send
+             * @example Hi! How are you?
+             */
+            message: string;
+            /** @description Projects, tasks and events the message links to (a message sent from a project page carries that project), at most 50: objects the author may read (400 otherwise) */
+            links?: {
+                /**
+                 * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                 * @example project-12
+                 */
+                id: string;
+            }[];
+        };
+        /** @description Request body to create a new group */
+        CreateGroupBody: {
+            /**
+             * @description Name of the group to create
+             * @example Marketing team
+             */
+            name: string;
+            /**
+             * @description Description of the group to create
+             * @example Group of the marketing team
+             */
+            description?: string;
+            /** @description Ids of the members to add to the group */
+            memberIds: (number | string)[];
+        };
+        /** @description Body of a read acknowledgement (optional) */
+        MarkConversationAsReadBody: {
+            /**
+             * @description Last message the caller has displayed (`message-<id>` or integer): every message up to and including it is acknowledged. Absent: up to the latest message of the conversation.
+             * @example 1001
+             */
+            readUntilMessageId?: number | string;
+        };
+        /** @description Request body to upload an attachment */
+        UploadAttachmentBody: {
+            /**
+             * Format: binary
+             * @description File to upload as an attachment (multipart part named `files`)
+             */
+            files: string;
+        };
+        /** @description Query parameters to filter and page the conversations */
+        ConversationsQuery: {
+            /**
+             * @description Keeps the conversations whose name contains this text, or in which another member has a first name, last name or full name containing it (a direct conversation is named after its contact). Case-insensitive; the pagination applies to the filtered list.
+             * @example Xavier Bertrand
+             */
+            search?: string;
+            /**
+             * @description Number of conversations per page, 1 to 30. Default 20.
+             * @example 20
+             */
+            limit?: number;
+            /**
+             * @description The `nextCursor` of the previous page. Absent: the first page.
+             * @example 20
+             */
+            cursor?: string;
+        };
+        /** @description Query parameters to page the messages */
+        MessagesQuery: {
+            /**
+             * @description Number of messages per page, 1 to 100. Default 30.
+             * @example 30
+             */
+            limit?: number;
+            /**
+             * @description The `nextCursor` of the previous page: only the messages older than the message with this numeric id are returned. Absent: the latest messages.
+             * @example 117
+             */
+            before?: number;
+        };
+        /** @description Query parameters to filter the contacts */
+        ContactsQuery: {
+            /**
+             * @description Search term filtering the contacts (no control characters)
+             * @example Alice
+             */
+            search?: string;
+            /**
+             * @description Maximum number of contacts to return
+             * @example 10
+             */
+            limit?: number;
+        };
+        /** @description Parameters identifying a conversation */
+        ConversationIdParams: {
+            /**
+             * @description Id (conversation-<id> or integer)
+             * @example 101
+             */
+            conversationId: number | string;
+        };
+        /** @description Request body to edit a message: each tag field present replaces the tags of that kind, an absent one keeps them */
+        EditMessageBody: {
+            /**
+             * @description New content of the message
+             * @example The meeting is moved to 3 pm.
+             */
+            content: string;
+            /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
+            mentionIds?: (number | string)[];
+            /**
+             * @description Whether the message mentions every member of the conversation (`@everyone`)
+             * @example false
+             */
+            mentionEveryone?: boolean;
+            /** @description Groups the message mentions (`group-<n>` or integer, from `GET /conversations/{conversationId}/mention-suggestions`), at most 50: groups a member of the conversation belongs to (400 otherwise) */
+            groupMentionIds?: (number | string)[];
+            /** @description Projects, tasks and events the message links to, at most 50: objects the author may read (400 otherwise) */
+            links?: {
+                /**
+                 * @description The object (`project-<n>`, `task-<n>` or `event-<n>`, as `GET /link-suggestions` gives it), which the author must be allowed to read
+                 * @example project-12
+                 */
+                id: string;
+            }[];
+        };
+        /** @description Request body to react to a message */
+        ReactionBody: {
+            /**
+             * @description The emoji: 1 to 32 characters of one or more emoji (pictographs, flags, keycaps and their modifiers), no other text
+             * @example 👍
+             */
+            emoji: string;
+        };
+        /** @description Request body to add members to a group conversation */
+        AddMembersBody: {
+            /**
+             * @description Agents to add (`user-<n>` or integer), 1 to 50, none already a member
+             * @example [
+             *       10
+             *     ]
+             */
+            userIds: (number | string)[];
+        };
+        /** @description Response holding the edited message */
+        EditMessageResponse: {
+            /** @description The message as it now reads */
+            message: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            };
+        };
+        /** @description Response holding the deleted message (tombstone) */
+        DeleteMessageResponse: {
+            /** @description The deleted message: `deleted: true`, empty content, no tag nor reaction */
+            message: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            };
+        };
+        /** @description Response holding the reactions of a message */
+        ReactionsResponse: {
+            /** @description Every reaction to the message after the change */
+            reactions: {
+                /**
+                 * @description The emoji
+                 * @example 👍
+                 */
+                emoji: string;
+                /**
+                 * @description Number of agents who reacted with it
+                 * @example 2
+                 */
+                count: number;
+                /**
+                 * @description Whether the caller is one of them
+                 * @example true
+                 */
+                reactedByMe: boolean;
+                /**
+                 * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                 * @example [
+                 *       "Alice Dupont",
+                 *       "Contact Sample"
+                 *     ]
+                 */
+                userNames: string[];
+            }[];
+        };
+        /** @description A member of a conversation */
+        MemberDtoSchema: {
+            /**
+             * @description Id of the agent (`user-<n>`)
+             * @example user-3
+             */
+            id: string | number;
+            /**
+             * @description Full name of the agent
+             * @example Contact Sample
+             */
+            name: string;
+            /**
+             * @description Department of the agent, when known
+             * @example Urbanisme
+             */
+            department?: string;
+            /**
+             * @description Whether the agent administers the group: its creator, as long as they stay a member
+             * @example false
+             */
+            isAdmin: boolean;
+        };
+        /** @description The members of a conversation */
+        MembersResponse: {
+            /** @description The members of the conversation, the caller included */
+            members: {
+                /**
+                 * @description Id of the agent (`user-<n>`)
+                 * @example user-3
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the agent
+                 * @example Contact Sample
+                 */
+                name: string;
+                /**
+                 * @description Department of the agent, when known
+                 * @example Urbanisme
+                 */
+                department?: string;
+                /**
+                 * @description Whether the agent administers the group: its creator, as long as they stay a member
+                 * @example false
+                 */
+                isAdmin: boolean;
+            }[];
+            /**
+             * @description Whether the caller may add and remove members: a group conversation, and the caller is its administrator or a platform administrator
+             * @example true
+             */
+            canManage: boolean;
+        };
+        /** @description The members of a conversation after a change, and the system note recording it */
+        MembersChangeResponse: {
+            /** @description The members of the conversation, the caller included */
+            members: {
+                /**
+                 * @description Id of the agent (`user-<n>`)
+                 * @example user-3
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the agent
+                 * @example Contact Sample
+                 */
+                name: string;
+                /**
+                 * @description Department of the agent, when known
+                 * @example Urbanisme
+                 */
+                department?: string;
+                /**
+                 * @description Whether the agent administers the group: its creator, as long as they stay a member
+                 * @example false
+                 */
+                isAdmin: boolean;
+            }[];
+            /**
+             * @description Whether the caller may add and remove members: a group conversation, and the caller is its administrator or a platform administrator
+             * @example true
+             */
+            canManage: boolean;
+            /** @description The system note the change wrote in the conversation (`kind: system`); absent when it could not be read back */
+            systemMessage?: {
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                id: string | number;
+                /**
+                 * @description Unique id, either a string or a number
+                 * @example 12345
+                 */
+                conversationId: string | number;
+                /**
+                 * @description Content of the message
+                 * @example Hello everyone!
+                 */
+                content: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                sentAt: string;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the author's account is deleted
+                 * @example user-12
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author of the message
+                 * @example Alice Dupont
+                 */
+                authorName?: string;
+                /**
+                 * @description Direction of the message, incoming or outgoing
+                 * @example incoming
+                 * @enum {string}
+                 */
+                direction?: "incoming" | "outgoing";
+                /**
+                 * @description Attachments of the message
+                 * @example []
+                 */
+                attachments?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the attachment
+                     * @example document.pdf
+                     */
+                    name: string;
+                    /**
+                     * @description Size of the attachment in bytes
+                     * @example 102400
+                     */
+                    size?: number;
+                    /**
+                     * @description MIME type of the attachment
+                     * @example application/pdf
+                     */
+                    type?: string;
+                    /**
+                     * Format: uri
+                     * @description URL to reach the attachment
+                     * @example https://example.com/document.pdf
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Mentions in the message
+                 * @example []
+                 */
+                mentions?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the mention
+                     * @example Alice Dupont
+                     */
+                    name: string;
+                    /**
+                     * @description Type of conversation tied to the mention
+                     * @example direct
+                     * @enum {string}
+                     */
+                    kind?: "direct" | "group";
+                    /**
+                     * @description Description of the mention
+                     * @example Mention of a user in a message
+                     */
+                    description?: string;
+                }[];
+                /**
+                 * @description Id of the message this one answers (`message-<n>`), absent when it answers none or once that message is deleted
+                 * @example message-117
+                 */
+                citation?: string | number;
+                /** @description The message `citation` points to (author and excerpt), also when it is older than the loaded page */
+                quoted?: {
+                    /**
+                     * @description Unique id, either a string or a number
+                     * @example 12345
+                     */
+                    id: string | number;
+                    /**
+                     * @description Id of the author of the quoted message (`user-<n>`), absent once the account is deleted
+                     * @example user-12
+                     */
+                    authorId?: string | number;
+                    /**
+                     * @description Name of the author of the quoted message when they are a current member of the conversation
+                     * @example Alice Dupont
+                     */
+                    authorName?: string;
+                    /**
+                     * @description First 100 characters of the quoted message; absent once it is deleted
+                     * @example Any news about the building permit?
+                     */
+                    excerpt?: string;
+                    /**
+                     * @description `true` once the quoted message is deleted: only `id` is given, show the quote as deleted
+                     * @example false
+                     */
+                    deleted: boolean;
+                };
+                /**
+                 * @description `user` for a message written by an agent, `system` for a note the conversation writes itself (a membership change)
+                 * @example user
+                 * @enum {string}
+                 */
+                kind: "user" | "system";
+                /** @description System notes only (`kind: system`): the membership change the note records */
+                systemEvent?: {
+                    /**
+                     * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+                     * @example members_added
+                     * @enum {string}
+                     */
+                    action: "members_added" | "member_removed" | "member_left";
+                    /**
+                     * @description Id of the agent who made the change (`user-<n>`)
+                     * @example user-1
+                     */
+                    actorId: string | number;
+                    /**
+                     * @description Name of the actor, absent when the directory does not know the account any more
+                     * @example Alice Dupont
+                     */
+                    actorName?: string;
+                    /**
+                     * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+                     * @example [
+                     *       "user-3"
+                     *     ]
+                     */
+                    userIds: (string | number)[];
+                    /**
+                     * @description Names of `userIds`, in the same order, for the agents the directory still knows
+                     * @example [
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                };
+                /**
+                 * @description Date and time of the last edit of the content (ISO format); absent when the message was never edited
+                 * @example 2026-06-23T12:40:00Z
+                 */
+                editedAt?: string;
+                /**
+                 * @description Whether the message was deleted (tombstone): its content is then empty, and it carries no tag nor reaction
+                 * @example false
+                 */
+                deleted: boolean;
+                /**
+                 * @description Whether the message mentions every member of the conversation (`@everyone`)
+                 * @example false
+                 */
+                mentionsEveryone: boolean;
+                /**
+                 * @description Groups the message mentions
+                 * @example []
+                 */
+                groupMentions: {
+                    /**
+                     * @description Id of the group (`group-<n>`)
+                     * @example group-4
+                     */
+                    id: string | number;
+                    /**
+                     * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+                     * @example Service urbanisme
+                     */
+                    name?: string;
+                }[];
+                /**
+                 * @description Projects, tasks and events the message links to (`#`)
+                 * @example []
+                 */
+                links: {
+                    /**
+                     * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+                     * @example project-12
+                     */
+                    id: string | number;
+                    /**
+                     * @description Kind of business object: a project, a task or a calendar event
+                     * @example project
+                     * @enum {string}
+                     */
+                    kind: "project" | "task" | "event";
+                    /**
+                     * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+                     * @example Rénovation de la médiathèque
+                     */
+                    title?: string;
+                    /**
+                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+                     * @example https://projets.mairie360.fr/projects/12
+                     */
+                    url?: string;
+                }[];
+                /**
+                 * @description Reactions to the message, one entry per emoji, in the order of their first reaction
+                 * @example []
+                 */
+                reactions: {
+                    /**
+                     * @description The emoji
+                     * @example 👍
+                     */
+                    emoji: string;
+                    /**
+                     * @description Number of agents who reacted with it
+                     * @example 2
+                     */
+                    count: number;
+                    /**
+                     * @description Whether the caller is one of them
+                     * @example true
+                     */
+                    reactedByMe: boolean;
+                    /**
+                     * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+                     * @example [
+                     *       "Alice Dupont",
+                     *       "Contact Sample"
+                     *     ]
+                     */
+                    userNames: string[];
+                }[];
+            };
+        };
+        /** @description A message found by a search */
+        SearchMessageItem: {
+            /**
+             * @description Id of the message (`message-<n>`), to scroll to it
+             * @example message-1001
+             */
+            messageId: string | number;
+            /**
+             * @description Id of the author (`user-<n>`), absent once the account is deleted
+             * @example user-3
+             */
+            authorId?: string | number;
+            /**
+             * @description Name of the author when they are a current member
+             * @example Contact Sample
+             */
+            authorName?: string;
+            /**
+             * @description Date and time the message was sent (ISO format)
+             * @example 2026-06-23T12:32:00Z
+             */
+            createdAt: string;
+            /**
+             * @description The content of the message, cut around the first match when it is long (`…` marks a cut)
+             * @example Any news about the building permit?
+             */
+            excerpt: string;
+            /** @description Every match of `q` in `excerpt`, case-insensitive, in order */
+            highlights: {
+                /**
+                 * @description Index of the match in `excerpt` (UTF-16 code units, as JavaScript counts them)
+                 * @example 22
+                 */
+                start: number;
+                /**
+                 * @description Length of the match (UTF-16 code units)
+                 * @example 6
+                 */
+                length: number;
+            }[];
+        };
+        /** @description A member found by a search */
+        SearchPersonItem: {
+            /**
+             * @description Id of the member (`user-<n>`)
+             * @example user-3
+             */
+            id: string | number;
+            /**
+             * @description Full name of the member
+             * @example Contact Sample
+             */
+            name: string;
+        };
+        /** @description One page of the results of a search in a conversation */
+        ConversationSearchResponse: {
+            /**
+             * @description What was searched
+             * @example messages
+             * @enum {string}
+             */
+            type: "messages" | "files" | "people";
+            /** @description One page of results, newest message first or by name: `SearchMessageItem` for `messages`, `SearchPersonItem` for `people`, always empty for `files` */
+            items: ({
+                /**
+                 * @description Id of the message (`message-<n>`), to scroll to it
+                 * @example message-1001
+                 */
+                messageId: string | number;
+                /**
+                 * @description Id of the author (`user-<n>`), absent once the account is deleted
+                 * @example user-3
+                 */
+                authorId?: string | number;
+                /**
+                 * @description Name of the author when they are a current member
+                 * @example Contact Sample
+                 */
+                authorName?: string;
+                /**
+                 * @description Date and time the message was sent (ISO format)
+                 * @example 2026-06-23T12:32:00Z
+                 */
+                createdAt: string;
+                /**
+                 * @description The content of the message, cut around the first match when it is long (`…` marks a cut)
+                 * @example Any news about the building permit?
+                 */
+                excerpt: string;
+                /** @description Every match of `q` in `excerpt`, case-insensitive, in order */
+                highlights: {
+                    /**
+                     * @description Index of the match in `excerpt` (UTF-16 code units, as JavaScript counts them)
+                     * @example 22
+                     */
+                    start: number;
+                    /**
+                     * @description Length of the match (UTF-16 code units)
+                     * @example 6
+                     */
+                    length: number;
+                }[];
+            } | {
+                /**
+                 * @description Id of the member (`user-<n>`)
+                 * @example user-3
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the member
+                 * @example Contact Sample
+                 */
+                name: string;
+            })[];
+            /**
+             * @description Whether more results follow (next page: `offset` + `limit`)
+             * @example false
+             */
+            hasMore: boolean;
+            /**
+             * @description Number of results of the whole search
+             * @example 1
+             */
+            total: number;
+        };
+        /** @description What an agent may mention after `@` in a conversation */
+        MentionSuggestionsResponse: {
+            /**
+             * @description Whether to suggest mentioning everyone: `q` is empty or the start of `everyone` or of its French label
+             * @example true
+             */
+            everyone: boolean;
+            /** @description Groups a member of the conversation belongs to whose name contains `q` (at most 20) */
+            groups: {
+                /**
+                 * @description Id of the group (`group-<n>`), for `groupMentionIds`
+                 * @example group-4
+                 */
+                id: string | number;
+                /**
+                 * @description Name of the group
+                 * @example Service urbanisme
+                 */
+                name: string;
+            }[];
+            /** @description Members of the conversation but the caller whose name contains `q` (case- and accent-insensitive) */
+            people: {
+                /**
+                 * @description Id of the member (`user-<n>`), for `mentionIds`
+                 * @example user-3
+                 */
+                id: string | number;
+                /**
+                 * @description Full name of the member
+                 * @example Contact Sample
+                 */
+                name: string;
+            }[];
+        };
+        /** @description What an agent may link a message to after `#` */
+        LinkSuggestionsResponse: {
+            /** @description Projects, tasks and events the caller may read whose title matches `q` */
+            items: {
+                /**
+                 * @description Id to send in `links` (`project-<n>`, `task-<n>` or `event-<n>`)
+                 * @example project-12
+                 */
+                id: string;
+                /**
+                 * @description Kind of business object: a project, a task or a calendar event
+                 * @example project
+                 * @enum {string}
+                 */
+                kind: "project" | "task" | "event";
+                /**
+                 * @description Title of the object
+                 * @example Rénovation de la médiathèque
+                 */
+                title: string;
+                /**
+                 * @description What the object is, to display under its title
+                 * @example Projet
+                 */
+                detail?: string;
+                /**
+                 * @description Page of the object in its front (`<PROJECT_FRONT_URL>/?project=<id>`, `?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`), absent when `PROJECT_FRONT_URL` / `CALENDAR_FRONT_URL` is not set on the BFF
+                 * @example https://projets.mairie360.fr/projects/12
+                 */
+                url?: string;
+            }[];
+            /** @description Whether Project API and Calendar API answered: an unavailable source contributes no item */
+            sources: {
+                /** @enum {string} */
+                projects: "available" | "unavailable";
+                /** @enum {string} */
+                calendar: "available" | "unavailable";
+            };
+        };
+        /** @description The reactions to a message with one emoji */
+        ReactionDtoSchema: {
+            /**
+             * @description The emoji
+             * @example 👍
+             */
+            emoji: string;
+            /**
+             * @description Number of agents who reacted with it
+             * @example 2
+             */
+            count: number;
+            /**
+             * @description Whether the caller is one of them
+             * @example true
+             */
+            reactedByMe: boolean;
+            /**
+             * @description Names of the agents who reacted with it, in the order of their reaction, for the agents the directory still knows
+             * @example [
+             *       "Alice Dupont",
+             *       "Contact Sample"
+             *     ]
+             */
+            userNames: string[];
+        };
+        /** @description A project, task or event a message links to */
+        MessageLinkDtoSchema: {
+            /**
+             * @description Id of the object (`project-<n>`, `task-<n>` or `event-<n>`)
+             * @example project-12
+             */
+            id: string | number;
+            /**
+             * @description Kind of business object: a project, a task or a calendar event
+             * @example project
+             * @enum {string}
+             */
+            kind: "project" | "task" | "event";
+            /**
+             * @description Current title of the object, read from its API with the caller's rights (link suggestions, and the links of a message); absent when the caller may not read the object or it is gone
+             * @example Rénovation de la médiathèque
+             */
+            title?: string;
+            /**
+             * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
+             * @example https://projets.mairie360.fr/projects/12
+             */
+            url?: string;
+        };
+        /** @description A group mentioned by a message */
+        GroupMentionDtoSchema: {
+            /**
+             * @description Id of the group (`group-<n>`)
+             * @example group-4
+             */
+            id: string | number;
+            /**
+             * @description Name of the group, absent when none of the members of the conversation belongs to it any more
+             * @example Service urbanisme
+             */
+            name?: string;
+        };
+        /** @description The membership change a system note records */
+        SystemEventDtoSchema: {
+            /**
+             * @description `members_added`: the actor added `userIds`; `member_removed`: the actor removed `userIds`; `member_left`: the actor left
+             * @example members_added
+             * @enum {string}
+             */
+            action: "members_added" | "member_removed" | "member_left";
+            /**
+             * @description Id of the agent who made the change (`user-<n>`)
+             * @example user-1
+             */
+            actorId: string | number;
+            /**
+             * @description Name of the actor, absent when the directory does not know the account any more
+             * @example Alice Dupont
+             */
+            actorName?: string;
+            /**
+             * @description Agents added or removed (`user-<n>`); the actor alone for `member_left`
+             * @example [
+             *       "user-3"
+             *     ]
+             */
+            userIds: (string | number)[];
+            /**
+             * @description Names of `userIds`, in the same order, for the agents the directory still knows
+             * @example [
+             *       "Contact Sample"
+             *     ]
+             */
+            userNames: string[];
+        };
+        BusinessReferencesResponse: {
+            references: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                kind: "project" | "task" | "event";
+                description?: string;
+            }[];
+            sources: {
+                /** @enum {string} */
+                projects: "available" | "unavailable";
+                /** @enum {string} */
+                calendar: "available" | "unavailable";
+            };
+        };
+        MessageRealtimeEvent: {
+            /**
+             * @description What happened: a message posted, edited or deleted by someone else, the caller acknowledged the conversation (on another tab or device), or a message posted or edited by someone else mentions the caller (`MENTIONED`, by id, `@everyone` or a group, sent besides `NEW_MSG` / `MSG_EDITED`, always with `messageId`; an edit only signals the members it newly mentions). Ignore an unknown type: new ones may be added.
+             * @example NEW_MSG
+             * @enum {string}
+             */
+            type: "NEW_MSG" | "MSG_EDITED" | "MSG_DELETED" | "CHAT_READ" | "MENTIONED";
+            /**
+             * @description Conversation concerned
+             * @example conversation-5
+             */
+            conversationId: string;
+            /**
+             * @description Message concerned (for `CHAT_READ`, the last message read; for `MENTIONED`, the message that mentions the caller, always present); absent from a signal of an older Message API replica
+             * @example message-118
+             */
+            messageId?: string;
+            /**
+             * @description Unread messages left in the conversation, on `CHAT_READ` only
+             * @example 0
+             */
+            unreadCount?: number;
         };
         PasskeyRegisterOptionsResponse: {
             /**

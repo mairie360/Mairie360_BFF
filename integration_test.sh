@@ -40,7 +40,9 @@ JWT_ADMINISTRATEUR="$(sign_jwt 1 Administrateur 3600)" || exit 1
 JWT_CUSTOM_ROLE="$(sign_jwt 1 Stagiaire 3600)" || exit 1
 # The Responsable of the calendar journeys (user 5 of init-test.sql).
 JWT_RESPONSABLE="$(sign_jwt 5 responsable 3600)" || exit 1
-export JWT_ADMIN JWT_AGENT JWT_MAIRE JWT_FORGED JWT_ADMINISTRATEUR JWT_CUSTOM_ROLE JWT_RESPONSABLE
+# The contact of the messaging journeys and the outsider of the WebSocket journey (user 6 of init-test.sql).
+JWT_THIRD="$(sign_jwt 6 user 3600)" || exit 1
+export JWT_ADMIN JWT_AGENT JWT_MAIRE JWT_FORGED JWT_ADMINISTRATEUR JWT_CUSTOM_ROLE JWT_RESPONSABLE JWT_THIRD
 
 # The newman container (non-root) writes its junit report here; the CI job publishes it.
 rm -rf "$REPORT_DIR" && mkdir -p "$REPORT_DIR" && chmod a+rwx "$REPORT_DIR"
@@ -66,6 +68,13 @@ echo "==> [3/4] Report (logs)..."
 docker compose -f "$COMPOSE_FILE" logs "$SERVICE_NAME"
 
 # Passkey journey with a software authenticator (newman cannot sign a WebAuthn answer), only when newman passed.
+# newman cannot open a WebSocket either: the journey over GET /ws (frames relayed from Message API, ACL, eviction).
+if [ "$EXIT_CODE" -eq 0 ]; then
+  echo "==> [3/4] WebSocket journey..."
+  docker compose -f "$COMPOSE_FILE" --profile journey run --rm ws-journey
+  EXIT_CODE=$?
+fi
+
 if [ "$EXIT_CODE" -eq 0 ]; then
   echo "==> [3/4] Passkey journey..."
   docker compose -f "$COMPOSE_FILE" --profile journey run --rm passkey-journey

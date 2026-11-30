@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Mairie360 BFF integration tests",
-    "description": "MAIR-262: working checks (the BFF starts, resolves sessions against Core API, main routes) the account lifecycle , the project and the calendar journeys the fronts rely on, replayed by newman on docker-compose-integration.yml (./integration_test.sh). The seeded Admin (user 1) and agent (user 2) are impersonated with EdDSA JWTs signed by integration_test.sh with the run's key, like Core signs them (MAIR-680); the test account is created through POST /admin/users (MAIR-225) and deleted at the end.",
+    "description": "MAIR-262: working checks (the BFF starts, resolves sessions against Core API, main routes) the account lifecycle , the project, the calendar and the messaging journeys the fronts rely on, replayed by newman on docker-compose-integration.yml (./integration_test.sh). The seeded Admin (user 1) and agent (user 2) are impersonated with EdDSA JWTs signed by integration_test.sh with the run's key, like Core signs them (MAIR-680); the test account is created through POST /admin/users (MAIR-225) and deleted at the end.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -98,6 +98,7 @@
                   "    pm.expect(body.core_api).to.eql('Connected');",
                   "    pm.expect(body.project_api).to.eql('Connected');",
                   "    pm.expect(body.calendar_api).to.eql('Connected');",
+                  "    pm.expect(body.message_api).to.eql('Connected');",
                   "});"
                 ]
               }
@@ -8958,7 +8959,7 @@
                   "    pm.expect(agent.parent_id).to.eql(null);",
                   "});",
                   "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
-                  "    pm.expect(body.unavailable).to.have.members(['messages', 'elearning']);",
+                  "    pm.expect(body.unavailable).to.have.members(['elearning']);",
                   "});"
                 ]
               }
@@ -19303,7 +19304,7 @@
                   "    pm.expect(item.updated_at === null || typeof item.updated_at === 'string').to.eql(true);",
                   "});",
                   "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
-                  "    pm.expect(body.unavailable).to.have.members(['messages', 'elearning']);",
+                  "    pm.expect(body.unavailable).to.have.members(['elearning']);",
                   "    pm.expect(body.unavailable).to.not.include('agents');",
                   "    pm.expect(body.unavailable).to.not.include('projects');",
                   "});"
@@ -22578,7 +22579,7 @@
                   "    pm.expect(item.updated_at).to.be.a('string');",
                   "});",
                   "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
-                  "    pm.expect(body.unavailable).to.have.members(['messages', 'elearning']);",
+                  "    pm.expect(body.unavailable).to.have.members(['elearning']);",
                   "});"
                 ]
               }
@@ -23009,6 +23010,5465 @@
                   "key": "to",
                   "value": "2030-06-30"
                 }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"The refusal is the error envelope, without data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(Object.keys(body)).to.eql(['error']);",
+                  "    pm.expect(body.error.code).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging: Session resolution",
+      "item": [
+        {
+          "name": "Profile without a session is rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 Profile of the seeded administrator (EdDSA, Core's key)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Profile comes from the Core API directory\", function () {",
+                  "    const user = pm.response.json().currentUser;",
+                  "    pm.expect(user.id).to.eql('user-1');",
+                  "    pm.expect(user.name, 'name of the seeded Admin (liquibase keeps its own)').to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('admin_name', user.name);",
+                  "    pm.expect(user.email).to.be.a('string').and.not.empty;",
+                  "    pm.expect(String(user.role).toLowerCase()).to.eql('admin');",
+                  "});",
+                  "pm.test(\"The token is an EdDSA token under Core's kid (MAIR-680)\", function () {",
+                  "    const header = JSON.parse(atob(pm.environment.get('jwt_admin').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "    pm.expect(header.alg).to.eql('EdDSA');",
+                  "    pm.expect(header.kid).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 EdDSA JWT signed with another key under Core's kid is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_forged}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_forged'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 HS256 JWT of the administrator is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_hs256'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Profile of the seeded agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Agent is a plain user\", function () {",
+                  "    const user = pm.response.json().currentUser;",
+                  "    pm.expect(user.id).to.eql('user-2');",
+                  "    pm.expect(user.name).to.eql('Perf Tester');",
+                  "    pm.expect(String(user.role).toLowerCase()).to.eql('user');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Bootstrap of the agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messaging/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messaging",
+                "bootstrap"
+              ]
+            },
+            "description": "The first screen: the profile, the contacts, the conversations and the messages of the first one. At this point the agent is only a member of the seeded conversation 101."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Profile, contacts, conversations and the messages of the active conversation\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.currentUser.id).to.eql('user-2');",
+                  "    const contactIds = body.contacts.map((c) => c.id);",
+                  "    pm.expect(contactIds).to.not.include('user-2');",
+                  "    pm.expect(contactIds).to.include('user-6');",
+                  "    const seeded = body.conversations.find((c) => c.id === 'conversation-101');",
+                  "    pm.expect(seeded, 'conversation 101').to.be.an('object');",
+                  "    pm.expect(seeded.name).to.eql('Scan conversation');",
+                  "    pm.expect(seeded.kind).to.eql('group');",
+                  "    pm.expect(seeded.memberCount).to.eql(3);",
+                  "    pm.expect(seeded.department).to.eql('3 membres');",
+                  "    pm.expect(body.activeConversationId).to.eql('conversation-101');",
+                  "    const message = body.messages.find((m) => m.id === 'message-1001');",
+                  "    pm.expect(message, 'message 1001').to.be.an('object');",
+                  "    pm.expect(message.conversationId).to.eql('conversation-101');",
+                  "    pm.expect(message.content).to.eql('Message read by the ZAP scan');",
+                  "    pm.expect(message.authorId).to.eql('user-6');",
+                  "    pm.expect(message.authorName).to.eql('Contact Sample');",
+                  "    pm.expect(message.direction).to.eql('incoming');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "The session is the Bearer JWT verified by the BFF; the profile is read from the Core API directory."
+    },
+    {
+      "name": "Messaging: Directory",
+      "item": [
+        {
+          "name": "Contacts of the agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Every other agent, with initials and presence\", function () {",
+                  "    const contacts = pm.response.json().contacts;",
+                  "    const ids = contacts.map((c) => c.id);",
+                  "    pm.expect(ids).to.not.include('user-2');",
+                  "    pm.expect(ids).to.include('user-1');",
+                  "    pm.expect(ids).to.include('user-6');",
+                  "    const contact = contacts.find((c) => c.id === 'user-6');",
+                  "    pm.expect(contact.name).to.eql('Contact Sample');",
+                  "    pm.expect(contact.initials).to.eql('CS');",
+                  "    pm.expect(contact.presence).to.eql('offline');",
+                  "    contacts.forEach((c) => pm.expect(c.name, `name of ${c.id}`).to.be.a('string').and.not.empty);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Search a contact by name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts?search=Sample&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Sample"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The contact is found, at most 10 results\", function () {",
+                  "    const contacts = pm.response.json().contacts;",
+                  "    pm.expect(contacts.length).to.be.at.most(10);",
+                  "    pm.expect(contacts.map((c) => c.id)).to.include('user-6');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "The contacts come from the Core API directory, without the caller."
+    },
+    {
+      "name": "Seeded conversation",
+      "item": [
+        {
+          "name": "Open the seeded conversation by its numeric id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "101"
+              ]
+            },
+            "description": "A bare numeric id is accepted as well as `conversation-101`; the answer uses the public id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Members with their names and the seeded message\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql('conversation-101');",
+                  "    pm.expect(body.conversation.kind).to.eql('group');",
+                  "    pm.expect(body.participants.map((p) => p.id).sort()).to.eql(['user-1', 'user-2', 'user-6']);",
+                  "    pm.expect(body.participants.map((p) => p.name)).to.include.members([pm.environment.get('admin_name'), 'Perf Tester', 'Contact Sample']);",
+                  "    pm.expect(body.messages.map((m) => m.id)).to.eql(['message-1001']);",
+                  "    pm.expect(body.messages[0].direction).to.eql('incoming');",
+                  "    pm.expect(body.messages[0].authorName).to.eql('Contact Sample');",
+                  "    pm.expect(body.hasMore).to.eql(false);",
+                  "    pm.expect(body).to.not.have.property('nextCursor');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "A conversation the agent is not a member of is unknown",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/conversation-102",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "conversation-102"
+              ]
+            },
+            "description": "Conversation 102 only has users 1 and 3: Message API answers the same 404 as for an unknown chat."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Posting in a conversation the agent is not a member of is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/conversation-102/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "conversation-102",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Intrusion {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Acknowledge the seeded message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/conversation-101/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "conversation-101",
+                "read"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readUntilMessageId\": \"message-1001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing left unread\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversationId).to.eql('conversation-101');",
+                  "    pm.expect(body.unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The seeded conversation is found by its name with no unread message",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search=Scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Scan"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only conversation 101 matches for the agent\", function () {",
+                  "    const conversations = pm.response.json().conversations;",
+                  "    pm.expect(conversations.map((c) => c.id)).to.eql(['conversation-101']);",
+                  "    pm.expect(conversations[0].unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "Conversation 101 of init-test.sql (members 1, 2 and 3, message 1001 by user 3)."
+    },
+    {
+      "name": "Direct conversation",
+      "item": [
+        {
+          "name": "The administrator writes to the agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-2\",\n  \"message\": \"Hello from the administrator {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('direct_conversation_id', body.conversation.id);",
+                  "    pm.environment.set('direct_conversation_number', String(body.conversation.id).replace(/^conversation-/, ''));",
+                  "});",
+                  "pm.test(\"The direct conversation and the message sent\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const text = `Hello from the administrator ${pm.environment.get('run_id')}`;",
+                  "    pm.expect(body.conversation.id).to.match(/^conversation-\\d+$/);",
+                  "    pm.expect(body.conversation.kind).to.eql('direct');",
+                  "    pm.expect(body.conversation.contactId).to.eql('user-2');",
+                  "    pm.expect(body.conversation.name).to.eql('Perf Tester');",
+                  "    pm.expect(body.conversation.memberCount).to.eql(2);",
+                  "    pm.expect(body.conversation.lastMessage).to.eql(text);",
+                  "    pm.expect(body.message.id).to.match(/^message-\\d+$/);",
+                  "    // MAIR-603: the message carries the public id of its conversation, as is (the front matches the two).",
+                  "    pm.expect(body.message.conversationId).to.eql(body.conversation.id);",
+                  "    pm.expect(body.message.content).to.eql(text);",
+                  "    pm.expect(body.message.authorId).to.eql('user-1');",
+                  "    pm.expect(body.message.authorName).to.eql(pm.environment.get('admin_name'));",
+                  "    pm.expect(body.message.direction).to.eql('outgoing');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 The administrator's HS256 JWT cannot write to the agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-2\",\n  \"message\": \"Hello from the administrator {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// MAIR-680 business journey: what the administrator does next with Core's EdDSA token is refused to",
+                  "// an HS256 token for the same administrator, whatever secret signed it.",
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_hs256'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The conversation is in the administrator list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Listed as a direct conversation with the agent\", function () {",
+                  "    const found = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(found, 'direct conversation').to.be.an('object');",
+                  "    pm.expect(found.kind).to.eql('direct');",
+                  "    pm.expect(found.contactId).to.eql('user-2');",
+                  "    pm.expect(found.name).to.eql('Perf Tester');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The conversation is in the agent list with one unread message",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Listed as a direct conversation with the administrator, unread\", function () {",
+                  "    const found = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(found, 'direct conversation').to.be.an('object');",
+                  "    pm.expect(found.kind).to.eql('direct');",
+                  "    pm.expect(found.contactId).to.eql('user-1');",
+                  "    pm.expect(found.name).to.eql(pm.environment.get('admin_name'));",
+                  "    pm.expect(found.unreadCount).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent answers through the direct route: the same conversation is reused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "description": "One direct conversation per pair, whoever opened it; a numeric recipient id is accepted.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": {{admin_user_id}},\n  \"message\": \"Hello from the agent {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Same conversation, message sent by the agent\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.conversation.contactId).to.eql('user-1');",
+                  "    pm.expect(body.message.authorId).to.eql('user-2');",
+                  "    pm.expect(body.message.direction).to.eql('outgoing');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent opens the conversation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Both participants and the two messages, oldest first\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.conversation.kind).to.eql('direct');",
+                  "    pm.expect(body.participants.map((p) => p.id).sort()).to.eql(['user-1', 'user-2']);",
+                  "    pm.expect(body.participants.map((p) => p.name).sort()).to.eql(['Perf Tester', pm.environment.get('admin_name')].sort());",
+                  "    pm.expect(body.messages).to.have.lengthOf(2);",
+                  "    pm.expect(body.messages[0].authorId).to.eql('user-1');",
+                  "    pm.expect(body.messages[0].authorName).to.eql(pm.environment.get('admin_name'));",
+                  "    pm.expect(body.messages[0].direction).to.eql('incoming');",
+                  "    pm.expect(body.messages[1].authorId).to.eql('user-2');",
+                  "    pm.expect(body.messages[1].direction).to.eql('outgoing');",
+                  "    pm.expect(body.hasMore).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-603 Opened by its numeric id, the conversation answers its public id on every message",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_number}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_number}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// MAIR-603 technical check: a client may address a conversation by its bare number; the answer still uses",
+                  "// the public id, the same on the conversation and on each message (the front matches the two).",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Every message carries the public conversation id\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.messages).to.be.an('array').that.is.not.empty;",
+                  "    body.messages.forEach((message) => pm.expect(message.conversationId).to.eql(body.conversation.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator replies in the conversation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Reply from the administrator {{run_id}}\",\n  \"mentionIds\": [\n    \"user-2\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('direct_last_message_id', body.message.id);",
+                  "});",
+                  "pm.test(\"The reply and the conversation it was posted in\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const text = `Reply from the administrator ${pm.environment.get('run_id')}`;",
+                  "    pm.expect(body.message.id).to.match(/^message-\\d+$/);",
+                  "    pm.expect(body.message.content).to.eql(text);",
+                  "    pm.expect(body.message.authorId).to.eql('user-1');",
+                  "    pm.expect(body.message.direction).to.eql('outgoing');",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.conversation.lastMessage).to.eql(text);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent reads the latest page of messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}/messages?limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('direct_next_cursor', body.nextCursor);",
+                  "});",
+                  "pm.test(\"Two messages, the oldest one left for the next page\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.messages).to.have.lengthOf(2);",
+                  "    pm.expect(body.messages[0].content).to.eql(`Hello from the agent ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(body.messages[1].id).to.eql(pm.environment.get('direct_last_message_id'));",
+                  "    pm.expect(body.hasMore).to.eql(true);",
+                  "    pm.expect(body.nextCursor).to.match(/^\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent reads the older page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}/messages?limit=2&before={{direct_next_cursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "before",
+                  "value": "{{direct_next_cursor}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The first message only, nothing older\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.messages).to.have.lengthOf(1);",
+                  "    pm.expect(body.messages[0].content).to.eql(`Hello from the administrator ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(body.messages[0].direction).to.eql('incoming');",
+                  "    pm.expect(body.hasMore).to.eql(false);",
+                  "    pm.expect(body).to.not.have.property('nextCursor');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent acknowledges up to the last message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}",
+                "read"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readUntilMessageId\": \"{{direct_last_message_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing left unread\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversationId).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(body.unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Nothing is left unread in the agent list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The direct conversation shows the reply and no unread message\", function () {",
+                  "    const found = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(found, 'direct conversation').to.be.an('object');",
+                  "    pm.expect(found.unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Acknowledging without a body reads up to the latest message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}",
+                "read"
+              ]
+            },
+            "description": "The body is optional: the BFF resolves the latest message itself."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing left unread for the administrator\", function () {",
+                  "    pm.expect(pm.response.json().unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator leaves the conversation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            },
+            "description": "Leaving a direct conversation hides it on the caller side; it is deleted once both sides left."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Deleted for the caller\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.deleted).to.eql(true);",
+                  "    pm.expect(body.conversationId).to.eql(pm.environment.get('direct_conversation_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The conversation left the administrator list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No longer listed\", function () {",
+                  "    const found = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "    pm.expect(found).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent still reads the whole history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Three messages kept\", function () {",
+                  "    pm.expect(pm.response.json().messages).to.have.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent leaves too: the conversation is deleted",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Deleted for the caller\", function () {",
+                  "    pm.expect(pm.response.json().deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The deleted conversation is unknown",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Leaving it again answers 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{direct_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{direct_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "The administrator writes to the agent: one direct conversation per pair, seen by both, read, acknowledged, then hidden by each side (deleted with the last one)."
+    },
+    {
+      "name": "Group conversation",
+      "item": [
+        {
+          "name": "The agent creates a group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Newman group {{run_id}}\",\n  \"description\": \"Group created by the integration tests\",\n  \"memberIds\": [\n    \"user-1\",\n    \"user-6\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('group_id', (body.conversation ?? body).id);",
+                  "});",
+                  "pm.test(\"The group with its creator and the two members\", function () {",
+                  "    const conversation = pm.response.json().conversation;",
+                  "    pm.expect(conversation.id).to.match(/^conversation-\\d+$/);",
+                  "    pm.expect(conversation.kind).to.eql('group');",
+                  "    pm.expect(conversation.name).to.eql(`Newman group ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(conversation.memberCount).to.eql(3);",
+                  "    pm.expect(conversation.department).to.eql('3 membres');",
+                  "    pm.expect(conversation.unreadCount).to.eql(0);",
+                  "    pm.expect(conversation.initials).to.eql('NG');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent posts in the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello group {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('group_message_id', body.message.id);",
+                  "});",
+                  "pm.test(\"The message with the group it was posted in\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message.content).to.eql(`Hello group ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(body.message.authorId).to.eql('user-2');",
+                  "    pm.expect(body.message.authorName).to.eql('Perf Tester');",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('group_id'));",
+                  "    pm.expect(body.conversation.kind).to.eql('group');",
+                  "    pm.expect(body.conversation.memberCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent finds the group by its name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search={{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{run_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only the group of this run matches\", function () {",
+                  "    const conversations = pm.response.json().conversations;",
+                  "    pm.expect(conversations.map((c) => c.id)).to.eql([pm.environment.get('group_id')]);",
+                  "    pm.expect(conversations[0].memberCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The list is paged",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "The agent has two conversations (101 and the group): one per page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('first_page_conversation_id', body.conversations[0].id);",
+                  "});",
+                  "pm.test(\"One conversation and the cursor of the next page\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversations).to.have.lengthOf(1);",
+                  "    pm.expect(body.nextCursor).to.eql('1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The next page follows the cursor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?limit=1&cursor=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                },
+                {
+                  "key": "cursor",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The other conversation, last page\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversations).to.have.lengthOf(1);",
+                  "    pm.expect(body.conversations[0].id).to.not.eql(pm.environment.get('first_page_conversation_id'));",
+                  "    pm.expect(body).to.not.have.property('nextCursor');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator opens the group with one unread message",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The three members with their names and the message of the agent\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.id).to.eql(pm.environment.get('group_id'));",
+                  "    pm.expect(body.conversation.department).to.eql('3 membres');",
+                  "    pm.expect(body.conversation.unreadCount).to.eql(1);",
+                  "    pm.expect(body.participants.map((p) => p.id).sort()).to.eql(['user-1', 'user-2', 'user-6']);",
+                  "    pm.expect(body.participants.map((p) => p.name)).to.include.members([pm.environment.get('admin_name'), 'Perf Tester', 'Contact Sample']);",
+                  "    pm.expect(body.messages.map((m) => m.id)).to.eql([pm.environment.get('group_message_id')]);",
+                  "    pm.expect(body.messages[0].authorName).to.eql('Perf Tester');",
+                  "    pm.expect(body.messages[0].direction).to.eql('incoming');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator acknowledges the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}",
+                "read"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing left unread\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversationId).to.eql(pm.environment.get('group_id'));",
+                  "    pm.expect(body.unreadCount).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator leaves the group",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Deleted for the caller\", function () {",
+                  "    pm.expect(pm.response.json().deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The group has two members left",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The administrator is no longer a member, the message is kept\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.participants.map((p) => p.id).sort()).to.eql(['user-2', 'user-6']);",
+                  "    pm.expect(body.conversation.memberCount).to.eql(2);",
+                  "    pm.expect(body.conversation.department).to.eql('2 membres');",
+                  "    const written = body.messages.filter((m) => m.kind === 'user');",
+                  "    pm.expect(written).to.have.lengthOf(1);",
+                  "});",
+                  "pm.test(\"MAIR-661 Leaving the group records a member_left system note of the administrator\", function () {",
+                  "    const notes = pm.response.json().messages.filter((m) => m.kind === 'system');",
+                  "    pm.expect(notes).to.have.lengthOf(1);",
+                  "    pm.expect(notes[0].systemEvent.action).to.eql('member_left');",
+                  "    pm.expect(notes[0].systemEvent.actorId).to.eql('user-1');",
+                  "    pm.expect(notes[0].systemEvent.userIds).to.eql(['user-1']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator no longer lists the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search={{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{run_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No conversation of this run left for the administrator\", function () {",
+                  "    pm.expect(pm.response.json().conversations).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent leaves the group",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Deleted for the caller\", function () {",
+                  "    pm.expect(pm.response.json().deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent no longer reaches the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{group_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "The agent creates a group with the administrator and a contact, posts in it, the list is searched and paged, the administrator reads and acknowledges, then both leave."
+    },
+    {
+      "name": "MAIR-1181 Message sent from a project",
+      "description": "A first direct message sent from a project page carries the project as a business link, checked by Message API (the author must be allowed to read it).",
+      "item": [
+        {
+          "name": "MAIR-1181 The administrator writes to the agent from a project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-2\",\n  \"message\": \"About this project {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"project-9001\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves the ids for the next requests\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('project_message_conversation_id', body.conversation.id);",
+                  "    pm.environment.set('project_message_id', body.message.id);",
+                  "});",
+                  "pm.test(\"The message carries the project link\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.conversation.kind).to.eql('direct');",
+                  "    pm.expect(body.message.conversationId).to.eql(body.conversation.id);",
+                  "    pm.expect(body.message.content).to.eql(`About this project ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(body.message.links).to.have.lengthOf(1);",
+                  "    pm.expect(body.message.links[0].id).to.eql('project-9001');",
+                  "    pm.expect(body.message.links[0].kind).to.eql('project');",
+                  "});",
+                  "pm.test(\"MAIR-1202 The link carries the title of the project the administrator may read\", function () {",
+                  "    const link = pm.response.json().message.links[0];",
+                  "    pm.expect(link.title).to.eql('Integration linked project');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1181 The agent reads the message with its project link",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{project_message_conversation_id}}/messages?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{project_message_conversation_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The last message links the project\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const message = body.messages.find((item) => item.id === pm.environment.get('project_message_id'));",
+                  "    pm.expect(message, 'the message sent from the project').to.be.an('object');",
+                  "    pm.expect(message.direction).to.eql('incoming');",
+                  "    pm.expect(message.links.map((link) => link.id)).to.eql(['project-9001']);",
+                  "});",
+                  "pm.test(\"MAIR-1202 The agent may not read the project: its link keeps no title\", function () {",
+                  "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('project_message_id'));",
+                  "    pm.expect(message.links[0]).to.not.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1202 The administrator reads the message back: the link carries the project title",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{project_message_conversation_id}}/messages?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{project_message_conversation_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The link of the message carries the title and the kind of the project\", function () {",
+                  "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('project_message_id'));",
+                  "    pm.expect(message, 'the message sent from the project').to.be.an('object');",
+                  "    pm.expect(message.direction).to.eql('outgoing');",
+                  "    pm.expect(message.links).to.have.lengthOf(1);",
+                  "    pm.expect(message.links[0]).to.include({ id: 'project-9001', kind: 'project', title: 'Integration linked project' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1181 A link to a project nobody may read is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-2\",\n  \"message\": \"Unknown project {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"project-999999999\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error.code).to.eql('BAD_REQUEST');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1181 A link that is not a project, task or event is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-2\",\n  \"message\": \"Invalid link {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"folder-1\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error.code).to.eql('BAD_REQUEST');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1181 The administrator leaves the conversation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{project_message_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{project_message_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1181 The agent leaves too: the conversation is deleted",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{project_message_conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{project_message_conversation_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging V2 (MAIR-1154)",
+      "item": [
+        {
+          "name": "The agent creates a group with the administrator and a contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Newman V2 {{run_id}}\",\n  \"memberIds\": [\n    \"user-1\",\n    \"user-6\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves the group\", function () {",
+                  "    pm.environment.set('v2_group_id', pm.response.json().conversation.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent, creator of the group, administers it",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The three members, the agent as administrator, who may manage them\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.members.map((m) => m.id).sort()).to.eql(['user-1', 'user-2', 'user-6']);",
+                  "    pm.expect(body.members.find((m) => m.id === 'user-2').isAdmin).to.eql(true);",
+                  "    pm.expect(body.members.find((m) => m.id === 'user-6').isAdmin).to.eql(false);",
+                  "    pm.expect(body.canManage).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "A plain member may not manage the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"canManage is false for the contact\", function () {",
+                  "    pm.expect(pm.response.json().canManage).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The @ suggestions list the other members and everyone",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/mention-suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "mention-suggestions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Everyone, and the two other members\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.everyone).to.eql(true);",
+                  "    pm.expect(body.people.map((p) => p.id).sort()).to.eql(['user-1', 'user-6']);",
+                  "    pm.expect(body.groups).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The @ suggestions are filtered by name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/mention-suggestions?q=sample",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "mention-suggestions"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "sample"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only the contact, not everyone\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.everyone).to.eql(false);",
+                  "    pm.expect(body.people.map((p) => p.id)).to.eql(['user-6']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent posts a message mentioning the contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Permis {{run_id}} @Contact Sample\",\n  \"mentionIds\": [\n    \"user-6\"\n  ],\n  \"mentionEveryone\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The message carries its mention\", function () {",
+                  "    const message = pm.response.json().message;",
+                  "    pm.environment.set('v2_message_id', message.id);",
+                  "    pm.expect(message.kind).to.eql('user');",
+                  "    pm.expect(message.mentions).to.eql([{ id: 'user-6', name: 'Contact Sample' }]);",
+                  "    pm.expect(message.mentionsEveryone).to.eql(true);",
+                  "    pm.expect(message.deleted).to.eql(false);",
+                  "    pm.expect(message.reactions).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Mentioning an agent who is not a member is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello\",\n  \"mentionIds\": [\n    \"user-10\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400 BAD_REQUEST in the error envelope\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The contact replies to the message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Reply {{run_id}}\",\n  \"replyTo\": \"{{v2_message_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The answer quotes the message\", function () {",
+                  "    pm.expect(pm.response.json().message.citation).to.eql(pm.environment.get('v2_message_id'));",
+                  "});",
+                  "pm.test(\"MAIR-1220 The sent reply carries its quote at once\", function () {",
+                  "    const message = pm.response.json().message;",
+                  "    pm.expect(message.quoted, 'quoted').to.be.an('object');",
+                  "    pm.expect(message.quoted.id).to.eql(pm.environment.get('v2_message_id'));",
+                  "    pm.expect(message.quoted.deleted).to.eql(false);",
+                  "    pm.expect(message.quoted.excerpt).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('v2_reply_id', message.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent edits the message",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Permis {{run_id}} edited\",\n  \"mentionIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The edited message, its mentions replaced\", function () {",
+                  "    const message = pm.response.json().message;",
+                  "    pm.expect(message.content).to.eql(`Permis ${pm.environment.get('run_id')} edited`);",
+                  "    pm.expect(message.editedAt).to.be.a('string');",
+                  "    pm.expect(message.mentions).to.eql([]);",
+                  "    pm.expect(message.mentionsEveryone).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The contact may not edit the agent's message",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Not mine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 403 FORBIDDEN in the error envelope\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "An unknown message cannot be edited",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "999999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Nobody\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1203 A reaction that is not an emoji is refused with a 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}/reactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}",
+                "reactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"emoji\": \"<script>alert(1);</script>\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error envelope names the emoji\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error.code).to.eql('BAD_REQUEST');",
+                  "    pm.expect(body.error.details.map((d) => d.path)).to.include('body.emoji');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The contact reacts to the message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}/reactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}",
+                "reactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emoji\": \"👍\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The reaction is the contact's\", function () {",
+                  "    pm.expect(pm.response.json().reactions).to.eql([{ emoji: '👍', count: 1, reactedByMe: true, userNames: ['Contact Sample'] }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "A reaction with whitespace is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}/reactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}",
+                "reactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emoji\": \"a b\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400 BAD_REQUEST in the error envelope\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent sees the reaction on the message",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Not the agent's own reaction\", function () {",
+                  "    const message = pm.response.json().messages.find((m) => m.id === pm.environment.get('v2_message_id'));",
+                  "    pm.expect(message.reactions).to.eql([{ emoji: '👍', count: 1, reactedByMe: false, userNames: ['Contact Sample'] }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The contact removes the reaction",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}/reactions?emoji=%F0%9F%91%8D",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}",
+                "reactions"
+              ],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "%F0%9F%91%8D"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No reaction left\", function () {",
+                  "    pm.expect(pm.response.json().reactions).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Removing a reaction the agent never made answers 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}/reactions?emoji=%F0%9F%91%8D",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}",
+                "reactions"
+              ],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "%F0%9F%91%8D"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent searches the messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/search?q=permis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "permis"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The edited message, with its excerpt and match\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.type).to.eql('messages');",
+                  "    pm.expect(body.total).to.eql(1);",
+                  "    pm.expect(body.items[0].messageId).to.eql(pm.environment.get('v2_message_id'));",
+                  "    pm.expect(body.items[0].highlights[0]).to.eql({ start: 0, length: 6 });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent searches the people",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/search?q=Sample&type=people",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Sample"
+                },
+                {
+                  "key": "type",
+                  "value": "people"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The contact\", function () {",
+                  "    pm.expect(pm.response.json().items).to.eql([{ id: 'user-6', name: 'Contact Sample' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Searching the files answers nothing yet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/search?q=plan&type=files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "plan"
+                },
+                {
+                  "key": "type",
+                  "value": "files"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No file\", function () {",
+                  "    pm.expect(pm.response.json().items).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "A blank search is refused",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/search?q=%20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "%20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400 BAD_REQUEST in the error envelope\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The # suggestions degrade without Calendar API",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/link-suggestions?q=projet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "link-suggestions"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "projet"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Project API answers, Calendar API is unavailable\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.items).to.be.an('array');",
+                  "    pm.expect(body.sources).to.eql({ projects: 'available', calendar: 'available' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The # suggestions require a session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/link-suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "link-suggestions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 401 UNAUTHORIZED in the error envelope\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The contact may not add a member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIds\": [\n    \"user-10\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 403 FORBIDDEN in the error envelope\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent adds an agent to the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIds\": [\n    \"user-10\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Four members and the system note\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.members.map((m) => m.id)).to.include('user-10');",
+                  "    pm.expect(body.systemMessage.kind).to.eql('system');",
+                  "    pm.expect(body.systemMessage.systemEvent).to.include({ action: 'members_added', actorId: 'user-2' });",
+                  "    pm.expect(body.systemMessage.systemEvent.userIds).to.eql(['user-10']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Adding a member again answers 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIds\": [\n    \"user-10\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 409 CONFLICT in the error envelope\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent removes the added agent",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members/user-10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members",
+                "user-10"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Three members and the system note\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.members.map((m) => m.id)).to.not.include('user-10');",
+                  "    pm.expect(body.systemMessage.systemEvent.action).to.eql('member_removed');",
+                  "    pm.expect(body.systemMessage.systemEvent.userNames).to.eql(['Scan Target']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Removing an agent who is not a member answers 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members/user-10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members",
+                "user-10"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent removes themself through the leave route only",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/members/user-2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "members",
+                "user-2"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 400 BAD_REQUEST in the error envelope\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent deletes the message",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The tombstone\", function () {",
+                  "    const message = pm.response.json().message;",
+                  "    pm.expect(message.id).to.eql(pm.environment.get('v2_message_id'));",
+                  "    pm.expect(message.deleted).to.eql(true);",
+                  "    pm.expect(message.content).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Deleting it again answers 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/{{v2_message_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "{{v2_message_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "An unknown message cannot be deleted",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1220 After a reload the reply keeps its citation, marked deleted",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "messages"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The reply keeps its citation and a deleted quote without author nor content\", function () {",
+                  "    const reply = pm.response.json().messages.find((m) => m.id === pm.environment.get('v2_reply_id'));",
+                  "    pm.expect(reply, 'reply').to.exist;",
+                  "    pm.expect(reply.citation).to.eql(pm.environment.get('v2_message_id'));",
+                  "    pm.expect(reply.quoted).to.eql({ id: pm.environment.get('v2_message_id'), deleted: true });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The administrator leaves the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "leave"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The contact leaves the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "leave"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The agent leaves the group: it is deleted",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "leave"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Leaving it again answers 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{v2_group_id}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{v2_group_id}}",
+                "leave"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answers 404 NOT_FOUND in the error envelope\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Business references and attachments",
+      "item": [
+        {
+          "name": "Business references without a session are rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/business-references",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business-references"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Business references degrade without Calendar API",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/business-references",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business-references"
+              ]
+            },
+            "description": "The stack runs Project API and Calendar API: both sources are available."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Project API answers, Calendar API is unavailable\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.references).to.be.an('array');",
+                  "    pm.expect(body.sources).to.eql({ projects: 'available', calendar: 'available' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Attachment upload without a session is rejected",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attachments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attachments"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "newman-attachment.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Attachment upload is not available yet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/attachments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attachments"
+              ]
+            },
+            "description": "The file is tests/postman/newman-attachment.txt (newman reads it from its --working-dir). No upstream stores attachments yet: the BFF answers 503 rather than made-up ids (MAIR-400).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "newman-attachment.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 503\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "Project API and Calendar API are not part of the stack (the references degrade per source); attachment upload is not available yet (MAIR-400)."
+    },
+    {
+      "name": "SSE stream removed",
+      "item": [
+        {
+          "name": "MAIR-662 the SSE stream is gone, even with a session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stream"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Real time is the /ws WebSocket only.",
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Body is the error envelope, not an event stream\", function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error.code).to.equal('NOT_FOUND');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "GET /stream relays Message API's SSE channel; the stack ends each stream after MESSAGE_STREAM_MAX_MS (1 s), so newman gets a complete answer."
+    },
+    {
+      "name": "Real-time WebSocket",
+      "description": "MAIR-658: GET /ws relays Message API's WebSocket. newman cannot open a WebSocket: these are the refused handshakes, answered before any upstream call; the relay itself is tested by tests/mair-658-websocket.test.ts.",
+      "item": [
+        {
+          "name": "The WebSocket handshake without a session is rejected before any upstream call",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Connection",
+                "value": "Upgrade",
+                "type": "text"
+              },
+              {
+                "key": "Upgrade",
+                "value": "websocket",
+                "type": "text"
+              },
+              {
+                "key": "Sec-WebSocket-Version",
+                "value": "13",
+                "type": "text"
+              },
+              {
+                "key": "Sec-WebSocket-Key",
+                "value": "dGhlIHNhbXBsZSBub25jZQ==",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401, the connection is not upgraded\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('Upgrade')).to.be.undefined;",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"The code is UNAUTHORIZED\", function () {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The WebSocket handshake with a forged session is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Connection",
+                "value": "Upgrade",
+                "type": "text"
+              },
+              {
+                "key": "Upgrade",
+                "value": "websocket",
+                "type": "text"
+              },
+              {
+                "key": "Sec-WebSocket-Version",
+                "value": "13",
+                "type": "text"
+              },
+              {
+                "key": "Sec-WebSocket-Key",
+                "value": "dGhlIHNhbXBsZSBub25jZQ==",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_forged}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401, the connection is not upgraded\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('Upgrade')).to.be.undefined;",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "A plain GET /ws without Upgrade is not a handshake",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"The code is BAD_REQUEST and the answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('BAD_REQUEST');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging: MAIR-1229 Global search",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A term made of letters only, unique to this run: the search matches it as a substring.",
+              "if (!pm.environment.get('search_term')) {",
+              "    const letters = Date.now().toString(36).replace(/[0-9]/g, (digit) => 'abcdefghij'[digit]);",
+              "    pm.environment.set('search_term', `Recherche${letters}`);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Create a group whose name holds a unique term",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('search_group_id', (body.conversation ?? body).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{search_term}} voirie\",\n  \"description\": \"Group created by the integration tests\",\n  \"memberIds\": [\n    \"user-1\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Post a message holding the term",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('search_message_id', (body.message ?? body).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{search_group_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{search_group_id}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Rendez-vous {{search_term}} jeudi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The global search finds the group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-store\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const wanted = Number(String(pm.environment.get('search_group_id')).replace(/\\D/g, ''));",
+                  "const group = body.groups.find((entry) => entry.module === 'messages');",
+                  "const item = group && group.items.find((entry) => entry.kind === 'conversation' && entry.id === wanted);",
+                  "pm.test(\"The conversation is in the messages group, with the contract shape\", function () {",
+                  "    pm.expect(item, 'the searched item').to.be.an('object');",
+                  "    pm.expect(item.title).to.include(pm.environment.get('search_term'));",
+                  "    pm.expect(item).to.have.property('excerpt');",
+                  "    pm.expect(item).to.have.property('parent_id');",
+                  "    pm.expect(item.updated_at === null || typeof item.updated_at === 'string').to.eql(true);",
+                  "});",
+                  "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
+                  "    pm.expect(body.unavailable).to.have.members(['elearning']);",
+                  "    pm.expect(body.unavailable).to.not.include('agents');",
+                  "    pm.expect(body.unavailable).to.not.include('messages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The global search finds the message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-store\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const wanted = Number(String(pm.environment.get('search_message_id')).replace(/\\D/g, ''));",
+                  "const group = body.groups.find((entry) => entry.module === 'messages');",
+                  "const item = group && group.items.find((entry) => entry.kind === 'message' && entry.id === wanted);",
+                  "pm.test(\"The message is in the messages group, with the contract shape\", function () {",
+                  "    pm.expect(item, 'the searched item').to.be.an('object');",
+                  "    pm.expect(item.title).to.include(pm.environment.get('search_term'));",
+                  "    pm.expect(item).to.have.property('excerpt');",
+                  "    pm.expect(item).to.have.property('parent_id');",
+                  "    pm.expect(item.updated_at === null || typeof item.updated_at === 'string').to.eql(true);",
+                  "});",
+                  "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
+                  "    pm.expect(body.unavailable).to.have.members(['elearning']);",
+                  "    pm.expect(body.unavailable).to.not.include('agents');",
+                  "    pm.expect(body.unavailable).to.not.include('messages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A one-character term is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"The error names the field\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((detail) => detail.path)).to.include('query.q');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A limit over 20 is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"The error names the field\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((detail) => detail.path)).to.include('query.limit');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}&limit=21",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "21"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Without a session the search is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The agent leaves the searched group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{search_group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{search_group_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A group the agent left is no longer found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-store\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const wanted = Number(String(pm.environment.get('search_group_id')).replace(/\\D/g, ''));",
+                  "const group = body.groups.find((entry) => entry.module === 'messages');",
+                  "const item = group && group.items.find((entry) => entry.kind === 'conversation' && entry.id === wanted);",
+                  "pm.test(\"The conversation is no longer found by a messages search that answered\", function () {",
+                  "    pm.expect(body.unavailable, 'the messages API answered').to.not.include('messages');",
+                  "    pm.expect(item).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Its messages are no longer found either",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-store\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const wanted = Number(String(pm.environment.get('search_message_id')).replace(/\\D/g, ''));",
+                  "const group = body.groups.find((entry) => entry.module === 'messages');",
+                  "const item = group && group.items.find((entry) => entry.kind === 'message' && entry.id === wanted);",
+                  "pm.test(\"The message is no longer found by a messages search that answered\", function () {",
+                  "    pm.expect(body.unavailable, 'the messages API answered').to.not.include('messages');",
+                  "    pm.expect(item).to.eql(undefined);",
+                  "});",
+                  "pm.environment.unset('search_term');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messaging: MAIR-772 A session closed in Core is refused",
+      "item": [
+        {
+          "name": "MAIR-772 Sign in through Core (seeded administrator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "host": [
+                "{{coreUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{core_admin_email}}\",\n  \"password\": \"{{core_admin_password}}\",\n  \"device_info\": \"newman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Core hands out a JWT and a refresh token\", function () {",
+                  "    const authorization = pm.response.headers.get('Authorization') || '';",
+                  "    pm.expect(authorization).to.match(/^Bearer [^.]+\\.[^.]+\\.[^.]+$/);",
+                  "    pm.expect(pm.response.json().refresh_token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('jwt_session', authorization.replace(/^Bearer /, ''));",
+                  "    pm.environment.set('refresh_token_session', pm.response.json().refresh_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-772 The open session reaches the conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_session}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-772 Sign out through Core",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{coreUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{coreUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token_session}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-772 The JWT of the closed session is refused",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_session}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
               ]
             }
           },

@@ -319,6 +319,60 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "jwt_third",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "direct_conversation_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "direct_last_message_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "direct_next_cursor",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "group_message_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "first_page_conversation_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "admin_name",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_group_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_message_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ]
 }

@@ -19,8 +19,9 @@ const contract = JSON.parse(readFileSync(join(__dirname, '..', 'contracts', 'ope
 };
 
 // Routes the collection calls on the BFF that are not operations of the contract (served by the app anyway,
-// or removed on purpose: an administrator never changes the password of an account, the route answers 404).
-const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route', 'PATCH /admin/users/{}/password'];
+// or removed on purpose and checked to answer 404: an administrator never changes the password of an account, and
+// the SSE stream of the messaging gave way to GET /ws).
+const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route', 'PATCH /admin/users/{}/password', 'GET /stream'];
 
 type Flat = { name: string; folder: string; request: Request; tests: string[] };
 
