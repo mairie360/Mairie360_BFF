@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `bff-mairie360` is the single Backend-for-Frontend of the Mairie360 business front: the seven former BFFs (`BFF_user`,
 `BFF_Project`, `BFF_Calendar`, `BFF_Message`, `BFF_Elearning`, `BFF_Dashboard`, `BFF_Settings`) are merged into it one
 module at a time. Merged so far: the user module (session context, account / role / group administration, global
-search), adapting the upstream **Core API**. It is an Express 5 + TypeScript HTTP service with no UI of its own.
+search, upstream **Core API**) and the project module (`/projects`, `/projects-page`, `/project-templates`,
+`/project-groups`, upstream **Project API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -73,16 +74,31 @@ instance without base URL: every call passes `baseURL: baseUrl('CORE_API')` (`@m
 consume. There is **no fallback bearer**: routes forward only the caller's session. There is no public
 self-registration: accounts are created by administrators through `/admin/users`.
 
-One exception: `GET /admin/projects-without-group` (groups tab of the administration) reads BFF_Project through
-`src/clients/projectBffClient.ts` (`@mairie360/bff-project-openapi`, `PROJECT_BFF_URL` + optional `PROJECT_BFF_PORT`,
-read per call, 503 when missing, not required at startup). It forwards the caller's session after `requireAdmin`; the
-test stacks run `project-api` and `bff-project` images for it.
+### Project module
 
-Second exception: `GET /search` (`src/routes/search.ts`, the global search of the shared header) is
+`src/routes/Project/*` (one router per operation family, mounted in `src/app.ts` behind `noStore`, `requireSession` and
+`projectUserContextMiddleware` of `src/auth/project-user.ts`), `src/services/projectData.ts` (`projectCall`: 401, 503
+without `PROJECT_API_URL`, declared 4xx relayed, else 502) and `src/clients/projectClient.ts`
+(`@mairie360/project-api-openapi`). Its schemas are in `src/project-registry.ts`, registered on the single registry of
+`src/openapi-registry.ts` (which it re-exports: the project routes import everything from `project-registry`).
+`PROJECT_API_URL` is required at startup (`UPSTREAM_SERVICES` in `src/index.ts`) and probed by `/check_apis`.
+
+**No BFF calls another BFF**: `GET /admin/projects-without-group` (groups tab of the administration) calls
+`listProjectsWithoutGroup` in process, the read behind `GET /project-groups/projects-without-group`, after its own
+Admin / Maire check. `tests/mair-683-projects-without-group.test.ts` mocks Project API and checks that no
+`@mairie360/bff-*-openapi` package is installed.
+
+Tests: `tests/projects.upstream-mocks.test.ts`, `tests/project.upstream-contracts.test.ts`, `tests/support/project-fixtures.ts`;
+`tests/support/env.ts` (jest `setupFiles`) sets Core's test public key for every suite. k6: `perf/project.js` (handlers,
+`prepare` / `cleanup` of the working project, `pageRush`), composed by `load-test.js`; `init-perf.sql` and
+`performance_test.sh` hold both modules' volumes and tokens (agents `100001`-`102000`, Responsables `103001`-`103100`).
+In `init-test.sql` user 3 is the mayor and user 4 the bystander of the project journeys (`bystander_user_id`).
+
+`GET /search` (`src/routes/search.ts`, the global search of the shared header) is
 `globalSearchHandler` of `@mairie360/bffs-lib` (>= 3.1.0): it queries `GET /api/v1/search` of Core, Project, Calendar,
 Message and E-learning API in parallel with the caller's session (`CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`,
 `MESSAGE_API_URL`, `ELEARNING_API_URL`, read per call, optional at startup) and lists a module whose API fails or is not
-configured in `unavailable`. The test stacks only configure Core for it, so newman expects the other modules unavailable;
+configured in `unavailable`. The test stacks only configure Core and Project API for it;
 `tests/mair-1230-global-search.upstream-mocks.test.ts` mocks the five APIs from their installed `*-api-openapi` packages
 (devDependencies).
 

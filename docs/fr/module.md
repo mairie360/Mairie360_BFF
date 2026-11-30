@@ -15,7 +15,7 @@ Domaine fonctionnel: Identité et administration.
 - Consultation de la session avec identité, groupes et rôles via `/me` et `/session/me`.
 - Recherche globale de l’en-tête partagé (`/search`) : agents, projets et tâches, événements, conversations et messages, et formations, regroupés par module.
 - Gestion des utilisateurs, rôles, groupes, membres et opérations de session sous `/admin`.
-- Liste des projets restés sans groupe (`/admin/projects-without-group`, lue dans BFF_Project) pour l’onglet Groupes.
+- Liste des projets restés sans groupe (`/admin/projects-without-group`, lue dans Project API) pour l’onglet Groupes.
 
 ## Parcours type
 
@@ -31,7 +31,7 @@ Ce dépôt contient le serveur BFF et son contrat. Les web services associés po
 
 ## Données et état actuel
 
-Core API fournit l’identité, les sessions, les utilisateurs, les rôles et les groupes : le BFF n’accède ni à une base de données ni à Redis, et toute lecture ou écriture passe par Core API. Seule exception : la liste des projets sans groupe, lue dans BFF_Project.
+Core API fournit l’identité, les sessions, les utilisateurs, les rôles et les groupes : le BFF n’accède ni à une base de données ni à Redis, et toute lecture ou écriture passe par Core API. Les routes projets et la liste des projets sans groupe lisent Project API.
 
 ## Périmètre et limites
 

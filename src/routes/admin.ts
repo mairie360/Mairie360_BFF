@@ -32,7 +32,8 @@ import {
     coreUsersClient,
 } from '../clients/coreClient';
 import { forwardCoreResponse, whitelist } from './admin_helpers';
-import { projectBff } from '../clients/projectBffClient';
+import { callerOf } from '../services/projectData';
+import { listProjectsWithoutGroup } from './Project/project_helpers';
 
 const router = Router();
 
@@ -359,32 +360,28 @@ const requireAdmin = (req: Request) => requireRole(req, isAdminRole, 'Administra
 router.use(noStore);
 
 // Projects left without a group (created before groups were required, or their group was deleted in Core API), for the
-// groups tab. Like BFF_Project, it accepts the Admin and Maire roles, while every other /admin route stays Admin only:
+// groups tab. Like the project module's own route, it accepts the Admin and Maire roles, while every other /admin route stays Admin only:
 // mounted before the admin guard below, with its own role check.
 registry.registerPath({
     method: 'get',
     path: '/admin/projects-without-group',
     tags: ['Administration'],
-    summary: 'List the projects without a group through BFF_Project',
+    summary: 'List the projects without a group through Project API',
     responses: {
         200: { description: 'The projects without a group', content: { 'application/json': { schema: AdministrationProjectsWithoutGroupSchema } } },
         401: { description: 'Not authenticated', content: { 'application/json': { schema: ErrorResponse } } },
         403: { description: 'Access denied', content: { 'application/json': { schema: ErrorResponse } } },
-        429: { description: 'Core API or BFF_Project rate limit reached: retry after the Retry-After header (seconds)', content: { 'application/json': { schema: ErrorResponse } } },
+        429: { description: 'Core API or Project API rate limit reached: retry after the Retry-After header (seconds)', content: { 'application/json': { schema: ErrorResponse } } },
         500: { description: 'Unexpected server error; the cause is only logged', content: { 'application/json': { schema: ErrorResponse } } },
-        502: { description: 'Core API or BFF_Project unavailable, failed or answered an undeclared error', content: { 'application/json': { schema: ErrorResponse } } },
-        503: { description: 'Instance misconfigured: CORE_API_URL, PROJECT_BFF_URL or the session key (JWT_PUBLIC_KEY) is not set or invalid', content: { 'application/json': { schema: ErrorResponse } } },
+        502: { description: 'Core API or Project API unavailable, failed or answered an undeclared error', content: { 'application/json': { schema: ErrorResponse } } },
+        503: { description: 'Instance misconfigured: CORE_API_URL, PROJECT_API_URL or the session key (JWT_PUBLIC_KEY) is not set or invalid', content: { 'application/json': { schema: ErrorResponse } } },
     },
 });
 
 router.get('/projects-without-group', async (req: Request, res: Response) => {
     await requireRole(req, (role) => isAdminRole(role) || canonicalRole(role) === 'Maire', 'Administrator or mayor role required');
-    const { data } = await callUpstream(
-        'PROJECT_BFF',
-        () => projectBff.getProjectGroupsProjectsWithoutGroup(asCaller('PROJECT_BFF', req)),
-        { declared: [401, 403], retry: true },
-    );
-    const projects = data.projects.map(({ id, title, createdAt }) => ({ id, title, createdAt: createdAt ?? null }));
+    // Same read as GET /project-groups/projects-without-group, called in process: Project API with the caller's session.
+    const projects = await listProjectsWithoutGroup(callerOf(req, [401, 403]));
     res.status(200).json({ total: projects.length, projects });
 });
 

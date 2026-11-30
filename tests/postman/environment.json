@@ -15,12 +15,6 @@
       "enabled": true
     },
     {
-      "key": "bffProjectUrl",
-      "value": "http://localhost:4001",
-      "type": "default",
-      "enabled": true
-    },
-    {
       "key": "admin_user_id",
       "value": "1",
       "type": "default",
@@ -154,6 +148,144 @@
     },
     {
       "key": "search_agent_last_name",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "bystander_user_id",
+      "value": "4",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "default_template_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "template_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "project_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "duplicate_project_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "seed_task_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "todo_status_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "in_progress_status_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "done_status_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "review_status_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "comment_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "group_project_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "milestone_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "planned_task_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "members_project_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "project_comment_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "core_admin_email",
+      "value": "admin@example.invalid",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "core_admin_password",
+      "value": "password_template",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "jwt_session",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "refresh_token_session",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "deadline_project_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_project_id",
       "value": "",
       "type": "default",
       "enabled": true

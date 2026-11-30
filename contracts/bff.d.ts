@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Checks that Core API is reachable */
+        /** Checks that the upstream APIs are reachable */
         get: {
             parameters: {
                 query?: never;
@@ -55,7 +55,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Core API is reachable */
+                /** @description Every upstream is reachable */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -64,7 +64,7 @@ export interface paths {
                         "application/json": components["schemas"]["CheckApisResponse"];
                     };
                 };
-                /** @description Core API is unreachable or CORE_API_URL is not set */
+                /** @description At least one upstream is unreachable or not configured */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -807,7 +807,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the projects without a group through BFF_Project */
+        /** List the projects without a group through Project API */
         get: {
             parameters: {
                 query?: never;
@@ -844,7 +844,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description Core API or BFF_Project rate limit reached: retry after the Retry-After header (seconds) */
+                /** @description Core API or Project API rate limit reached: retry after the Retry-After header (seconds) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -862,7 +862,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description Core API or BFF_Project unavailable, failed or answered an undeclared error */
+                /** @description Core API or Project API unavailable, failed or answered an undeclared error */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -871,7 +871,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description Instance misconfigured: CORE_API_URL, PROJECT_BFF_URL or the session key (JWT_PUBLIC_KEY) is not set or invalid */
+                /** @description Instance misconfigured: CORE_API_URL, PROJECT_API_URL or the session key (JWT_PUBLIC_KEY) is not set or invalid */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -5859,6 +5859,6499 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Close a project, put it on hold or in review */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description `done` closes the project, `on-hold` puts it on hold, `review` puts it in review
+                         * @default done
+                         * @enum {string}
+                         */
+                        status?: "done" | "review" | "on-hold";
+                    };
+                };
+            };
+            responses: {
+                /** @description Project closed or suspended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A project for the card, table or kanban views */
+                            project: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                                members: components["schemas"]["ProjectMember"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                                /** @description Group linked to the project, `null` without one */
+                                group: {
+                                    /**
+                                     * @description Id of the group, to send as `groupId`
+                                     * @example group-3
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the group
+                                     * @example Roads
+                                     */
+                                    name: string;
+                                } | null;
+                                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                                milestones: components["schemas"]["Milestone"][];
+                                /**
+                                 * @description Number of milestones of the project
+                                 * @example 3
+                                 */
+                                milestonesTotal: number;
+                            };
+                            taskItems: {
+                                /**
+                                 * @description Unique id of the task
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the task
+                                 * @example New task
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the task, line breaks kept; an empty string when it has none
+                                 * @example Ask three roofers for a quote
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the task status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description People assigned to the task */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the task priority
+                                 * @example Moyenne
+                                 */
+                                priorityLabel: string;
+                                /**
+                                 * @description Labels of the task
+                                 * @example [
+                                 *       "backend",
+                                 *       "important"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Due date of the task, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                                 * @example 2024-12-01T00:00:00Z
+                                 */
+                                startDate: string | null;
+                                /**
+                                 * @description Whether the task is completed
+                                 * @example false
+                                 */
+                                completed: boolean;
+                                /**
+                                 * @description Creation date of the task, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description Date of the last update of the task, ISO 8601
+                                 * @example 2024-01-15T15:30:00Z
+                                 */
+                                updatedAt?: string;
+                                /**
+                                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                                 * @example status-1
+                                 */
+                                statusId?: string;
+                                /**
+                                 * @description Name of that status, as the Kanban column shows it
+                                 * @example À valider
+                                 */
+                                statusName?: string;
+                                permissions: {
+                                    canView: boolean;
+                                    canEdit: boolean;
+                                    canDelete: boolean;
+                                    canUpdateStatus: boolean;
+                                    canComment: boolean;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a project
+         * @description Creates the project with its status and priority (stored as chosen, MAIR-558), then its members and its tasks. `dueDate` is recorded by Project API as the deadline of the project (the day it was written for) and read back as entered; `labels` are accepted but not persisted: the response is the re-read state. If a step fails, the project is deleted again. `groupId` links a group whose current and future members all see the project: an unknown group, or one the caller may not link, answers `404` and creates nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan project */
+                        title: string;
+                        /** @example Project created by the ZAP scan */
+                        description: string;
+                        /**
+                         * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                         * @example todo
+                         * @enum {string}
+                         */
+                        status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                        /**
+                         * @description Priority of the project
+                         * @example high
+                         * @enum {string}
+                         */
+                        priority: "high" | "medium" | "low";
+                        /** @example user-1 */
+                        responsibleId: string;
+                        assigneeIds: string[];
+                        labels: string[];
+                        /**
+                         * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                         * @example 2030-12-31
+                         */
+                        dueDate: string;
+                        taskItems?: {
+                            /** @example Scan task */
+                            title: string;
+                            /**
+                             * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                             * @example todo
+                             * @enum {string}
+                             */
+                            status: "todo" | "in-progress" | "done";
+                            /**
+                             * @description Priority of the project
+                             * @example high
+                             * @enum {string}
+                             */
+                            priority: "high" | "medium" | "low";
+                            assigneeIds: string[];
+                            labels: string[];
+                            /**
+                             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                             * @example 2030-12-31
+                             */
+                            dueDate: string;
+                        }[];
+                        /**
+                         * @description Template the project is created from (`GET /project-templates`): its statuses are copied into the project. Absent: the default template
+                         * @example template-1
+                         */
+                        templateId?: string;
+                        /**
+                         * @description Group whose current and future members all see the project (`GET /project-groups`); the id has 1 to 15 digits
+                         * @example group-3
+                         */
+                        groupId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Project created, as re-read from Project API */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A project for the card, table or kanban views */
+                            project: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                                members: components["schemas"]["ProjectMember"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                                /** @description Group linked to the project, `null` without one */
+                                group: {
+                                    /**
+                                     * @description Id of the group, to send as `groupId`
+                                     * @example group-3
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the group
+                                     * @example Roads
+                                     */
+                                    name: string;
+                                } | null;
+                                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                                milestones: components["schemas"]["Milestone"][];
+                                /**
+                                 * @description Number of milestones of the project
+                                 * @example 3
+                                 */
+                                milestonesTotal: number;
+                            };
+                            taskItems: {
+                                /**
+                                 * @description Unique id of the task
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the task
+                                 * @example New task
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the task, line breaks kept; an empty string when it has none
+                                 * @example Ask three roofers for a quote
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the task status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description People assigned to the task */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the task priority
+                                 * @example Moyenne
+                                 */
+                                priorityLabel: string;
+                                /**
+                                 * @description Labels of the task
+                                 * @example [
+                                 *       "backend",
+                                 *       "important"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Due date of the task, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                                 * @example 2024-12-01T00:00:00Z
+                                 */
+                                startDate: string | null;
+                                /**
+                                 * @description Whether the task is completed
+                                 * @example false
+                                 */
+                                completed: boolean;
+                                /**
+                                 * @description Creation date of the task, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description Date of the last update of the task, ISO 8601
+                                 * @example 2024-01-15T15:30:00Z
+                                 */
+                                updatedAt?: string;
+                                /**
+                                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                                 * @example status-1
+                                 */
+                                statusId?: string;
+                                /**
+                                 * @description Name of that status, as the Kanban column shows it
+                                 * @example À valider
+                                 */
+                                statusName?: string;
+                                permissions: {
+                                    canView: boolean;
+                                    canEdit: boolean;
+                                    canDelete: boolean;
+                                    canUpdateStatus: boolean;
+                                    canComment: boolean;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown group, or a group the caller may not link (`GET /project-groups`) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new task in an existing project */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan task */
+                        title: string;
+                        /** @example Task created by the ZAP scan */
+                        description?: string;
+                        /**
+                         * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                         * @example todo
+                         * @enum {string}
+                         */
+                        status: "todo" | "in-progress" | "done";
+                        /**
+                         * @description Priority of the project
+                         * @example high
+                         * @enum {string}
+                         */
+                        priority: "high" | "medium" | "low";
+                        /** @example user-1 */
+                        responsibleId: string;
+                        assigneeIds: string[];
+                        labels: string[];
+                        /**
+                         * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                         * @example 2030-12-31
+                         */
+                        dueDate: string;
+                        /**
+                         * @description Start date (MAIR-1087): a date (`YYYY-MM-DD`, read as midnight UTC) or an ISO 8601 date-time, at or before the due date (400 otherwise). On creation, absent, empty or `null` means none; on update, absent keeps it, `null` or an empty string clears it
+                         * @example 2030-11-02
+                         */
+                        startDate?: string | null;
+                        /**
+                         * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+                         * @example status-1
+                         */
+                        statusId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Task created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Unique id of the task
+                             * @example 123e4567-e89b-12d3-a456-426614174000
+                             */
+                            id: string;
+                            /**
+                             * @description Title of the task
+                             * @example New task
+                             */
+                            title: string;
+                            /**
+                             * @description Description of the task, line breaks kept; an empty string when it has none
+                             * @example Ask three roofers for a quote
+                             */
+                            description: string;
+                            /**
+                             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                             * @example todo
+                             * @enum {string}
+                             */
+                            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                            /**
+                             * @description Label of the task status
+                             * @example À faire
+                             */
+                            statusLabel: string;
+                            /** @description A person who can be assigned to a project */
+                            responsible: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            };
+                            /** @description People assigned to the task */
+                            assignees: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            }[];
+                            /**
+                             * @description Priority of the project
+                             * @example high
+                             * @enum {string}
+                             */
+                            priority: "high" | "medium" | "low";
+                            /**
+                             * @description Label of the task priority
+                             * @example Moyenne
+                             */
+                            priorityLabel: string;
+                            /**
+                             * @description Labels of the task
+                             * @example [
+                             *       "backend",
+                             *       "important"
+                             *     ]
+                             */
+                            labels: string[];
+                            /**
+                             * @description Due date of the task, ISO 8601
+                             * @example 2024-12-31T23:59:59Z
+                             */
+                            dueDate: string;
+                            /**
+                             * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                             * @example 2024-12-01T00:00:00Z
+                             */
+                            startDate: string | null;
+                            /**
+                             * @description Whether the task is completed
+                             * @example false
+                             */
+                            completed: boolean;
+                            /**
+                             * @description Creation date of the task, ISO 8601
+                             * @example 2024-01-01T12:00:00Z
+                             */
+                            createdAt: string;
+                            /**
+                             * @description Date of the last update of the task, ISO 8601
+                             * @example 2024-01-15T15:30:00Z
+                             */
+                            updatedAt?: string;
+                            /**
+                             * @description The status of the project the task is in (MAIR-566); `status` is its category
+                             * @example status-1
+                             */
+                            statusId?: string;
+                            /**
+                             * @description Name of that status, as the Kanban column shows it
+                             * @example À valider
+                             */
+                            statusName?: string;
+                            permissions: {
+                                canView: boolean;
+                                canEdit: boolean;
+                                canDelete: boolean;
+                                canUpdateStatus: boolean;
+                                canComment: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the detail of a project */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Project found */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A project for the card, table or kanban views */
+                            project: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                                members: components["schemas"]["ProjectMember"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                                /** @description Group linked to the project, `null` without one */
+                                group: {
+                                    /**
+                                     * @description Id of the group, to send as `groupId`
+                                     * @example group-3
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the group
+                                     * @example Roads
+                                     */
+                                    name: string;
+                                } | null;
+                                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                                milestones: components["schemas"]["Milestone"][];
+                                /**
+                                 * @description Number of milestones of the project
+                                 * @example 3
+                                 */
+                                milestonesTotal: number;
+                            };
+                            taskItems: {
+                                /**
+                                 * @description Unique id of the task
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the task
+                                 * @example New task
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the task, line breaks kept; an empty string when it has none
+                                 * @example Ask three roofers for a quote
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the task status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description People assigned to the task */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the task priority
+                                 * @example Moyenne
+                                 */
+                                priorityLabel: string;
+                                /**
+                                 * @description Labels of the task
+                                 * @example [
+                                 *       "backend",
+                                 *       "important"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Due date of the task, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                                 * @example 2024-12-01T00:00:00Z
+                                 */
+                                startDate: string | null;
+                                /**
+                                 * @description Whether the task is completed
+                                 * @example false
+                                 */
+                                completed: boolean;
+                                /**
+                                 * @description Creation date of the task, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description Date of the last update of the task, ISO 8601
+                                 * @example 2024-01-15T15:30:00Z
+                                 */
+                                updatedAt?: string;
+                                /**
+                                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                                 * @example status-1
+                                 */
+                                statusId?: string;
+                                /**
+                                 * @description Name of that status, as the Kanban column shows it
+                                 * @example À valider
+                                 */
+                                statusName?: string;
+                                permissions: {
+                                    canView: boolean;
+                                    canEdit: boolean;
+                                    canDelete: boolean;
+                                    canUpdateStatus: boolean;
+                                    canComment: boolean;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete an existing project */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Project deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Partially update a project
+         * @description Only the sent fields change. Members are rewritten only when `assigneeIds` is sent (the current responsible is kept unless `responsibleId` is sent); a `responsibleId` alone adds that member. `status` and `priority` are stored (MAIR-558); `budgetVoted` / `budgetCommitted` (cents of euro, MAIR-1085) are kept when absent, cleared by `null`, and a negative amount is a `400`; `groupId` changes the group of the project (`404` for a group the caller may not link, `400` for `null`: a project always keeps a group); `dueDate` replaces the deadline Project API records (an empty one keeps it); `labels` and `taskItems` are accepted but not persisted by Project API: the response is the re-read state. A closed project (`done`) is read-only: the only body accepted reopens it, a `status` other than `done` and no other field (`permissions.canReopen`); any other body answers `409`. When the update is saved but the re-read no longer finds the project (a caller who saw it only through the group they replaced), the answer is `204` without a body; a caller who still sees it, through another group or as a member, gets `200`.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan project */
+                        title?: string;
+                        /** @example Project created by the ZAP scan */
+                        description?: string;
+                        /**
+                         * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                         * @example todo
+                         * @enum {string}
+                         */
+                        status?: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                        /**
+                         * @description Priority of the project
+                         * @example high
+                         * @enum {string}
+                         */
+                        priority?: "high" | "medium" | "low";
+                        /** @example user-1 */
+                        responsibleId?: string;
+                        assigneeIds?: string[];
+                        labels?: string[];
+                        /**
+                         * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                         * @example 2030-12-31
+                         */
+                        dueDate?: string;
+                        taskItems?: {
+                            /** @example Scan task */
+                            title: string;
+                            /**
+                             * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                             * @example todo
+                             * @enum {string}
+                             */
+                            status: "todo" | "in-progress" | "done";
+                            /**
+                             * @description Priority of the project
+                             * @example high
+                             * @enum {string}
+                             */
+                            priority: "high" | "medium" | "low";
+                            assigneeIds: string[];
+                            labels: string[];
+                            /**
+                             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                             * @example 2030-12-31
+                             */
+                            dueDate: string;
+                        }[];
+                        /**
+                         * @description Budget voted by the council, in cents of euro: absent keeps it, `null` clears it, an integer from 0 replaces it (a negative amount is a 400)
+                         * @example 1250000
+                         */
+                        budgetVoted?: number | null;
+                        /**
+                         * @description Budget already committed, in cents of euro: absent keeps it, `null` clears it, an integer from 0 replaces it (a negative amount is a 400)
+                         * @example 430000
+                         */
+                        budgetCommitted?: number | null;
+                        /**
+                         * @description New group of the project (`GET /project-groups`). Omitted, the group is not changed (a project created before groups were required may still have none); `null` is invalid
+                         * @example group-3
+                         */
+                        groupId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Project updated, as re-read from Project API */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A project for the card, table or kanban views */
+                            project: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                                members: components["schemas"]["ProjectMember"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                                /** @description Group linked to the project, `null` without one */
+                                group: {
+                                    /**
+                                     * @description Id of the group, to send as `groupId`
+                                     * @example group-3
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the group
+                                     * @example Roads
+                                     */
+                                    name: string;
+                                } | null;
+                                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                                milestones: components["schemas"]["Milestone"][];
+                                /**
+                                 * @description Number of milestones of the project
+                                 * @example 3
+                                 */
+                                milestonesTotal: number;
+                            };
+                            taskItems: {
+                                /**
+                                 * @description Unique id of the task
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the task
+                                 * @example New task
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the task, line breaks kept; an empty string when it has none
+                                 * @example Ask three roofers for a quote
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the task status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description People assigned to the task */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the task priority
+                                 * @example Moyenne
+                                 */
+                                priorityLabel: string;
+                                /**
+                                 * @description Labels of the task
+                                 * @example [
+                                 *       "backend",
+                                 *       "important"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Due date of the task, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                                 * @example 2024-12-01T00:00:00Z
+                                 */
+                                startDate: string | null;
+                                /**
+                                 * @description Whether the task is completed
+                                 * @example false
+                                 */
+                                completed: boolean;
+                                /**
+                                 * @description Creation date of the task, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description Date of the last update of the task, ISO 8601
+                                 * @example 2024-01-15T15:30:00Z
+                                 */
+                                updatedAt?: string;
+                                /**
+                                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                                 * @example status-1
+                                 */
+                                statusId?: string;
+                                /**
+                                 * @description Name of that status, as the Kanban column shows it
+                                 * @example À valider
+                                 */
+                                statusName?: string;
+                                permissions: {
+                                    canView: boolean;
+                                    canEdit: boolean;
+                                    canDelete: boolean;
+                                    canUpdateStatus: boolean;
+                                    canComment: boolean;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Project updated, but the caller removed the group through which they saw it: they no longer see the project */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project not found, or a group the caller may not link */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an existing task of a project */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the task */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Task deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update an existing task of a project */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the task */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan task */
+                        title?: string;
+                        /** @example Task created by the ZAP scan */
+                        description?: string;
+                        /**
+                         * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                         * @example todo
+                         * @enum {string}
+                         */
+                        status?: "todo" | "in-progress" | "done";
+                        /**
+                         * @description Priority of the project
+                         * @example high
+                         * @enum {string}
+                         */
+                        priority?: "high" | "medium" | "low";
+                        /** @example user-1 */
+                        responsibleId?: string;
+                        assigneeIds?: string[];
+                        labels?: string[];
+                        /**
+                         * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                         * @example 2030-12-31
+                         */
+                        dueDate?: string;
+                        /**
+                         * @description Start date (MAIR-1087): a date (`YYYY-MM-DD`, read as midnight UTC) or an ISO 8601 date-time, at or before the due date (400 otherwise). On creation, absent, empty or `null` means none; on update, absent keeps it, `null` or an empty string clears it
+                         * @example 2030-11-02
+                         */
+                        startDate?: string | null;
+                        /**
+                         * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+                         * @example status-1
+                         */
+                        statusId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Task updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Unique id of the task
+                             * @example 123e4567-e89b-12d3-a456-426614174000
+                             */
+                            id: string;
+                            /**
+                             * @description Title of the task
+                             * @example New task
+                             */
+                            title: string;
+                            /**
+                             * @description Description of the task, line breaks kept; an empty string when it has none
+                             * @example Ask three roofers for a quote
+                             */
+                            description: string;
+                            /**
+                             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                             * @example todo
+                             * @enum {string}
+                             */
+                            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                            /**
+                             * @description Label of the task status
+                             * @example À faire
+                             */
+                            statusLabel: string;
+                            /** @description A person who can be assigned to a project */
+                            responsible: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            };
+                            /** @description People assigned to the task */
+                            assignees: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            }[];
+                            /**
+                             * @description Priority of the project
+                             * @example high
+                             * @enum {string}
+                             */
+                            priority: "high" | "medium" | "low";
+                            /**
+                             * @description Label of the task priority
+                             * @example Moyenne
+                             */
+                            priorityLabel: string;
+                            /**
+                             * @description Labels of the task
+                             * @example [
+                             *       "backend",
+                             *       "important"
+                             *     ]
+                             */
+                            labels: string[];
+                            /**
+                             * @description Due date of the task, ISO 8601
+                             * @example 2024-12-31T23:59:59Z
+                             */
+                            dueDate: string;
+                            /**
+                             * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                             * @example 2024-12-01T00:00:00Z
+                             */
+                            startDate: string | null;
+                            /**
+                             * @description Whether the task is completed
+                             * @example false
+                             */
+                            completed: boolean;
+                            /**
+                             * @description Creation date of the task, ISO 8601
+                             * @example 2024-01-01T12:00:00Z
+                             */
+                            createdAt: string;
+                            /**
+                             * @description Date of the last update of the task, ISO 8601
+                             * @example 2024-01-15T15:30:00Z
+                             */
+                            updatedAt?: string;
+                            /**
+                             * @description The status of the project the task is in (MAIR-566); `status` is its category
+                             * @example status-1
+                             */
+                            statusId?: string;
+                            /**
+                             * @description Name of that status, as the Kanban column shows it
+                             * @example À valider
+                             */
+                            statusName?: string;
+                            permissions: {
+                                canView: boolean;
+                                canEdit: boolean;
+                                canDelete: boolean;
+                                canUpdateStatus: boolean;
+                                canComment: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects/{projectId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a project
+         * @description Recreates the project with its group, its members and its tasks; if a step fails, the partial duplicate is deleted again. A source without a group answers `400`: pick a group for it first. A caller who may not link the source group (not one of their groups, unless Admin or Maire) gets `403` and nothing is created.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Project duplicated, as re-read from Project API */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A project for the card, table or kanban views */
+                            project: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                                members: components["schemas"]["ProjectMember"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                                /** @description Group linked to the project, `null` without one */
+                                group: {
+                                    /**
+                                     * @description Id of the group, to send as `groupId`
+                                     * @example group-3
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the group
+                                     * @example Roads
+                                     */
+                                    name: string;
+                                } | null;
+                                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                                milestones: components["schemas"]["Milestone"][];
+                                /**
+                                 * @description Number of milestones of the project
+                                 * @example 3
+                                 */
+                                milestonesTotal: number;
+                            };
+                            taskItems: {
+                                /**
+                                 * @description Unique id of the task
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the task
+                                 * @example New task
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the task, line breaks kept; an empty string when it has none
+                                 * @example Ask three roofers for a quote
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the task status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description People assigned to the task */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the task priority
+                                 * @example Moyenne
+                                 */
+                                priorityLabel: string;
+                                /**
+                                 * @description Labels of the task
+                                 * @example [
+                                 *       "backend",
+                                 *       "important"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Due date of the task, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                                 * @example 2024-12-01T00:00:00Z
+                                 */
+                                startDate: string | null;
+                                /**
+                                 * @description Whether the task is completed
+                                 * @example false
+                                 */
+                                completed: boolean;
+                                /**
+                                 * @description Creation date of the task, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /**
+                                 * @description Date of the last update of the task, ISO 8601
+                                 * @example 2024-01-15T15:30:00Z
+                                 */
+                                updatedAt?: string;
+                                /**
+                                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                                 * @example status-1
+                                 */
+                                statusId?: string;
+                                /**
+                                 * @description Name of that status, as the Kanban column shows it
+                                 * @example À valider
+                                 */
+                                statusName?: string;
+                                permissions: {
+                                    canView: boolean;
+                                    canEdit: boolean;
+                                    canDelete: boolean;
+                                    canUpdateStatus: boolean;
+                                    canComment: boolean;
+                                };
+                            }[];
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks/{taskId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the status of an existing task of a project */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the task */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                         * @example todo
+                         * @enum {string}
+                         */
+                        status?: "todo" | "in-progress" | "done";
+                        /**
+                         * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+                         * @example status-1
+                         */
+                        statusId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Task status updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Unique id of the task
+                             * @example 123e4567-e89b-12d3-a456-426614174000
+                             */
+                            id: string;
+                            /**
+                             * @description Title of the task
+                             * @example New task
+                             */
+                            title: string;
+                            /**
+                             * @description Description of the task, line breaks kept; an empty string when it has none
+                             * @example Ask three roofers for a quote
+                             */
+                            description: string;
+                            /**
+                             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                             * @example todo
+                             * @enum {string}
+                             */
+                            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                            /**
+                             * @description Label of the task status
+                             * @example À faire
+                             */
+                            statusLabel: string;
+                            /** @description A person who can be assigned to a project */
+                            responsible: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            };
+                            /** @description People assigned to the task */
+                            assignees: {
+                                /**
+                                 * @description Unique id of the person
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the person
+                                 * @example John Doe
+                                 */
+                                name: string;
+                                /**
+                                 * Format: uri
+                                 * @description URL of the person's avatar
+                                 * @example https://example.com/avatar.jpg
+                                 */
+                                avatarUrl: string | null;
+                            }[];
+                            /**
+                             * @description Priority of the project
+                             * @example high
+                             * @enum {string}
+                             */
+                            priority: "high" | "medium" | "low";
+                            /**
+                             * @description Label of the task priority
+                             * @example Moyenne
+                             */
+                            priorityLabel: string;
+                            /**
+                             * @description Labels of the task
+                             * @example [
+                             *       "backend",
+                             *       "important"
+                             *     ]
+                             */
+                            labels: string[];
+                            /**
+                             * @description Due date of the task, ISO 8601
+                             * @example 2024-12-31T23:59:59Z
+                             */
+                            dueDate: string;
+                            /**
+                             * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                             * @example 2024-12-01T00:00:00Z
+                             */
+                            startDate: string | null;
+                            /**
+                             * @description Whether the task is completed
+                             * @example false
+                             */
+                            completed: boolean;
+                            /**
+                             * @description Creation date of the task, ISO 8601
+                             * @example 2024-01-01T12:00:00Z
+                             */
+                            createdAt: string;
+                            /**
+                             * @description Date of the last update of the task, ISO 8601
+                             * @example 2024-01-15T15:30:00Z
+                             */
+                            updatedAt?: string;
+                            /**
+                             * @description The status of the project the task is in (MAIR-566); `status` is its category
+                             * @example status-1
+                             */
+                            statusId?: string;
+                            /**
+                             * @description Name of that status, as the Kanban column shows it
+                             * @example À valider
+                             */
+                            statusName?: string;
+                            permissions: {
+                                canView: boolean;
+                                canEdit: boolean;
+                                canDelete: boolean;
+                                canUpdateStatus: boolean;
+                                canComment: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load the projects page
+         * @description Returns the projects, the filters, the options and the Kanban data the page needs.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Case-insensitive text searched in the name and the description */
+                    q?: string;
+                    /** @description Status filter; `on-hold` keeps the projects put on hold (MAIR-1084) */
+                    status?: "all" | "todo" | "in-progress" | "review" | "on-hold" | "done";
+                    priority?: "all" | "high" | "medium" | "low";
+                    dueBefore?: string;
+                    dueAfter?: string;
+                    /** @description View mode of the projects */
+                    view?: "kanban" | "grid" | "table";
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Projects page loaded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            access: {
+                                /** @enum {string} */
+                                role: "Admin" | "Maire" | "Responsable" | "User" | "Guest";
+                                /** @enum {string} */
+                                scope: "all" | "team" | "assigned";
+                                canCreateProject: boolean;
+                                canManageProjects: boolean;
+                                canManageTasks: boolean;
+                                canUpdateAssignedTaskStatus: boolean;
+                                canCommentTasks: boolean;
+                                /** @description The caller, for the shell header. Absent when Core cannot give their profile. */
+                                user?: {
+                                    /** @example user-1 */
+                                    id: string;
+                                    /**
+                                     * @description First and last name of the caller, from their Core profile.
+                                     * @example Admin User
+                                     */
+                                    name: string;
+                                };
+                            };
+                            page: {
+                                title: string;
+                                subtitle: string;
+                                /**
+                                 * @description View mode of the projects
+                                 * @example kanban
+                                 * @enum {string}
+                                 */
+                                defaultView: "kanban" | "grid" | "table";
+                                views: {
+                                    /**
+                                     * @description View mode of the projects
+                                     * @example kanban
+                                     * @enum {string}
+                                     */
+                                    value: "kanban" | "grid" | "table";
+                                    label: string;
+                                }[];
+                            };
+                            filters: {
+                                search: string | null;
+                                status: string;
+                                priority: string;
+                                statuses: {
+                                    label: string;
+                                    value: string;
+                                }[];
+                                priorities: {
+                                    label: string;
+                                    value: string;
+                                }[];
+                            };
+                            options: {
+                                members: {
+                                    label: string;
+                                    value: string;
+                                    name: string;
+                                    avatarUrl: string | null;
+                                }[];
+                                labels: {
+                                    label: string;
+                                    value: string;
+                                }[];
+                            };
+                            summary: {
+                                totalProjects: number;
+                                projectsByStatus: {
+                                    [key: string]: number;
+                                };
+                                projectsByPriority: {
+                                    [key: string]: number;
+                                };
+                            };
+                            kanban: {
+                                columns: {
+                                    /**
+                                     * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                     * @example todo
+                                     * @enum {string}
+                                     */
+                                    status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                    label: string;
+                                    /** @description Ids of the projects of the current page in this column (the only ones the response holds) */
+                                    projectIds: string[];
+                                    /** @description Number of matching projects in this column, every page included */
+                                    count: number;
+                                }[];
+                            };
+                            projects: {
+                                /**
+                                 * @description Unique id of the project
+                                 * @example 123e4567-e89b-12d3-a456-426614174000
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example New project
+                                 */
+                                title: string;
+                                /**
+                                 * @description Description of the project
+                                 * @example Detailed description of the project
+                                 */
+                                description: string;
+                                /**
+                                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                                 * @example todo
+                                 * @enum {string}
+                                 */
+                                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                                /**
+                                 * @description Label of the project status
+                                 * @example À faire
+                                 */
+                                statusLabel: string;
+                                /**
+                                 * @description Priority of the project
+                                 * @example high
+                                 * @enum {string}
+                                 */
+                                priority: "high" | "medium" | "low";
+                                /**
+                                 * @description Label of the project priority
+                                 * @example Haute
+                                 */
+                                priorityLabel: string;
+                                /** @description A person who can be assigned to a project */
+                                responsible: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                };
+                                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                                assignees: {
+                                    /**
+                                     * @description Unique id of the person
+                                     * @example 123e4567-e89b-12d3-a456-426614174000
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Name of the person
+                                     * @example John Doe
+                                     */
+                                    name: string;
+                                    /**
+                                     * Format: uri
+                                     * @description URL of the person's avatar
+                                     * @example https://example.com/avatar.jpg
+                                     */
+                                    avatarUrl: string | null;
+                                }[];
+                                /**
+                                 * @description Labels of the project
+                                 * @example [
+                                 *       "frontend",
+                                 *       "urgent"
+                                 *     ]
+                                 */
+                                labels: string[];
+                                /**
+                                 * @description Progress of the project, in percent
+                                 * @example 75
+                                 */
+                                progress: number;
+                                /**
+                                 * @description Due date of the project, ISO 8601
+                                 * @example 2024-12-31T23:59:59Z
+                                 */
+                                dueDate: string;
+                                /**
+                                 * @description Creation date of the project, ISO 8601
+                                 * @example 2024-01-01T12:00:00Z
+                                 */
+                                createdAt: string;
+                                /** @description Members of the project and their role (MAIR-1088); in the projects page, its first 5 members only */
+                                members: components["schemas"]["ProjectMemberSummary"][];
+                                /**
+                                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                                 * @enum {string|null}
+                                 */
+                                myRole: "manager" | "contributor" | "reader" | null;
+                                /**
+                                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                                 * @example 1250000
+                                 */
+                                budgetVoted: number | null;
+                                /**
+                                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                                 * @example 430000
+                                 */
+                                budgetCommitted: number | null;
+                                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                                tasks: {
+                                    /**
+                                     * @description Number of tasks of the project, the archived (done) ones included
+                                     * @example 10
+                                     */
+                                    total: number;
+                                    /**
+                                     * @description Number of done tasks of the project, the archived ones included
+                                     * @example 7
+                                     */
+                                    completed: number;
+                                    /**
+                                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                                     * @example 3
+                                     */
+                                    active: number;
+                                    /**
+                                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                                     * @example 7
+                                     */
+                                    archived: number;
+                                };
+                                /** @description Permissions of the user on the project */
+                                permissions: {
+                                    /**
+                                     * @description Whether the user can see the project
+                                     * @example true
+                                     */
+                                    canView: boolean;
+                                    /**
+                                     * @description Whether the user can edit the project
+                                     * @example true
+                                     */
+                                    canEdit: boolean;
+                                    /**
+                                     * @description Whether the user can duplicate the project
+                                     * @example false
+                                     */
+                                    canDuplicate: boolean;
+                                    /**
+                                     * @description Whether the user can delete the project
+                                     * @example false
+                                     */
+                                    canDelete: boolean;
+                                    /**
+                                     * @description Whether the user can create tasks in the project
+                                     * @example true
+                                     */
+                                    canCreateTask: boolean;
+                                    canAssignMembers: boolean;
+                                    canClose: boolean;
+                                    /**
+                                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                                     * @example false
+                                     */
+                                    canReopen: boolean;
+                                };
+                            }[];
+                            pagination: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                                hasNextPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks/{taskId}/collaboration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the comments and the history of a task
+         * @description Paged (MAIR-502): the `limit` (50 by default) most recent comments and history entries of the task, with their totals; `page` goes back in time.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the task */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Collaboration of the task: comments and history */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The most recent comments of the page, in reading order (oldest first) */
+                            comments: {
+                                id: string;
+                                message: string;
+                                author: {
+                                    id: string;
+                                    name: string;
+                                };
+                                createdAt: string;
+                            }[];
+                            /** @description The most recent history entries of the page, newest first */
+                            history: {
+                                id: string;
+                                action: string;
+                                label: string;
+                                author: {
+                                    id: string;
+                                    name: string;
+                                };
+                                createdAt: string;
+                                changes?: {
+                                    [key: string]: unknown;
+                                };
+                            }[];
+                            pagination: {
+                                page: number;
+                                limit: number;
+                                /** @description Number of comments of the task */
+                                commentsTotal: number;
+                                /** @description Number of history entries of the task */
+                                historyTotal: number;
+                                /** @description Older comments or history entries remain */
+                                hasNextPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks/{taskId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a comment to a task */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the task */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Comment posted by the ZAP scan */
+                        message: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Comment added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            message: string;
+                            author: {
+                                id: string;
+                                name: string;
+                            };
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/archived-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the archived tasks of a project
+         * @description A task is archived as soon as it is done (MAIR-502): `GET /projects/{projectId}` only returns the active tasks and counts the archived ones in its progress; this route pages the archived ones, the most recently archived first. Like the project detail, a member without manager role only sees the tasks assigned to them.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of the archived tasks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArchivedTasksResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the task statuses of a project
+         * @description The Kanban columns of the project, by position (MAIR-566). They were copied from its template at its creation and are then the project's own. Each belongs to a category (`todo`, `in-progress`, `done`) that drives the archiving, the progress and the pending tasks.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Statuses of the project, by position, as re-read from Project API */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTaskStatuses"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Adds a task status to a project
+         * @description Reserved to the project managers. Without `position` the status goes last; with it, the statuses from that position move one place down. `409` when another status of the project has the name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan status */
+                        name: string;
+                        /** @example #D97706 */
+                        color?: string;
+                        /**
+                         * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                         * @example in-progress
+                         * @enum {string}
+                         */
+                        category: "todo" | "in-progress" | "done";
+                        /**
+                         * @description Position among the statuses, from 0
+                         * @example 2
+                         */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Statuses of the project, by position, as re-read from Project API */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTaskStatuses"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/statuses/{statusId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a task status
+         * @description Reserved to the project managers. The tasks of the status (archived ones included) move to `moveTo`, another status of the project, which is required as soon as the status holds tasks (`409` otherwise). The last status of a category cannot be deleted (`409`).
+         */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Status to move the tasks of the deleted one to; required when it holds tasks (409 otherwise) */
+                    moveTo?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the status */
+                    statusId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Statuses of the project, by position, as re-read from Project API */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTaskStatuses"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Renames, recolours, moves or recategorizes a task status
+         * @description Reserved to the project managers; an absent field is left unchanged. A new `category` moves the tasks of the status to it (a `done` status archives them), and is refused (`409`) when it would leave the former category without any status.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the status */
+                    statusId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan status renamed */
+                        name?: string;
+                        /** @example #D97706 */
+                        color?: string;
+                        /**
+                         * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                         * @example in-progress
+                         * @enum {string}
+                         */
+                        category?: "todo" | "in-progress" | "done";
+                        /**
+                         * @description Position among the statuses, from 0
+                         * @example 2
+                         */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Statuses of the project, by position, as re-read from Project API */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTaskStatuses"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects/{projectId}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the milestones of a project
+         * @description One page of the milestones of the project (MAIR-1086), by due date then id; deleted ones are left out. Open to whoever sees the project (`404` otherwise).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Milestones of the page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectMilestones"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Adds a milestone to a project
+         * @description Reserved to the project managers. `reached` defaults to `false`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan milestone */
+                        title: string;
+                        /**
+                         * Format: date
+                         * @description Day the milestone is due, `YYYY-MM-DD`: a valid calendar day (`2027-02-30` is a 400)
+                         * @example 2027-03-15
+                         */
+                        dueDate: string;
+                        /**
+                         * @description Already reached; absent: `false`
+                         * @example false
+                         */
+                        reached?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The created milestone */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Milestone"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/milestones/{milestoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a milestone
+         * @description Reserved to the project managers. `404` for an unknown or already deleted milestone.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the milestone */
+                    milestoneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Milestone deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Updates a milestone
+         * @description Reserved to the project managers; an absent field is left unchanged (`reached: false` reopens it). `404` for a milestone of another project or a deleted one.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the milestone */
+                    milestoneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan milestone */
+                        title?: string;
+                        /**
+                         * Format: date
+                         * @description Day the milestone is due, `YYYY-MM-DD`: a valid calendar day (`2027-02-30` is a 400)
+                         * @example 2027-03-15
+                         */
+                        dueDate?: string;
+                        /**
+                         * @description `true` marks the milestone reached, `false` reopens it; absent, the current value is kept
+                         * @example true
+                         */
+                        reached?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated milestone */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Milestone"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adds a member to a project
+         * @description Reserved to the project managers (a `manager` member included). The agent must be one the caller may assign (403 otherwise). `role` defaults to `contributor`; `409` when Project API refuses the member (already one).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Agent to add (`user-<id>`, one the caller may assign)
+                         * @example user-3
+                         */
+                        userId: string;
+                        role?: components["schemas"]["ProjectMemberRole"] & unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Members of the project, the new one included */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectMembers"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Removes a member from a project
+         * @description Reserved to the project managers. Their tasks of the project are unassigned by Project API. `409` for the owner of the project.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the member */
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Member removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Changes the role of a member
+         * @description Reserved to the project managers. `404` for a user who is not a member, `409` for the owner of the project (always `manager`).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                    /** @description Id of the member */
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        role: components["schemas"]["ProjectMemberRole"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Members of the project, as re-read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectMembers"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/projects/{projectId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the activity of a project
+         * @description One page of the comments of the project and of the history of all its tasks (archived ones included), newest first (MAIR-1089). Open to whoever sees the project (`404` otherwise).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Entries of the page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectActivity"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comments a project
+         * @description Open to whoever sees the project (`404` otherwise), signed by the caller (MAIR-1089). Answers the new activity entry. A closed project is read-only: `409`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the project */
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Text of the comment. Leading and trailing whitespace is removed first; what remains must hold 1 to 2000 characters (a blank message is a 400) and no `<` or `>`
+                         * @example Comment posted by the ZAP scan
+                         */
+                        message: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The comment, as an activity entry */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityItem"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deletes several projects
+         * @description Deletes each project the caller may delete, one by one (MAIR-1089), and answers one result per project: `deleted`, `not_found` (unknown or not visible) or `forbidden` (visible but not managed by the caller).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Projects to delete, 1 to 100 (`project-<id>`); a repeated id is handled once
+                         * @example [
+                         *       "project-999999"
+                         *     ]
+                         */
+                        projectIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description One result per project */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BulkDeleteProjectsResult"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the project templates
+         * @description Templates a project can be created from (`templateId` of `POST /projects`), the default one included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The templates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTemplates"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Creates a project template
+         * @description Reserved to the Responsable and Admin roles. `statuses` are in order and hold at least one status per category (`todo`, `in-progress`, `done`). `409` when another template has the name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan template */
+                        name: string;
+                        /** @example Template created by the ZAP scan */
+                        description?: string;
+                        /** @description Statuses in order; at least one per category (todo, in-progress, done) */
+                        statuses: {
+                            /** @example Scan status */
+                            name: string;
+                            /** @example #D97706 */
+                            color?: string;
+                            /**
+                             * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                             * @example in-progress
+                             * @enum {string}
+                             */
+                            category: "todo" | "in-progress" | "done";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Template created, as re-read from Project API */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTemplate"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a project template
+         * @description Reserved to the Responsable and Admin roles. The projects created from it keep their statuses; the default template cannot be deleted (`409`).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the template */
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Template deleted. Empty body. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Updates a project template
+         * @description Reserved to the Responsable and Admin roles; an absent field is left unchanged and `statuses` replaces the whole list. The projects already created from the template keep their statuses.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the template */
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example Scan template */
+                        name?: string;
+                        /** @example Template created by the ZAP scan */
+                        description?: string;
+                        /** @description Statuses in order; at least one per category (todo, in-progress, done) */
+                        statuses?: {
+                            /** @example Scan status */
+                            name: string;
+                            /** @example #D97706 */
+                            color?: string;
+                            /**
+                             * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                             * @example in-progress
+                             * @enum {string}
+                             */
+                            category: "todo" | "in-progress" | "done";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Template updated, as re-read from Project API */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectTemplate"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project or task not found or not visible */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Conflicts with the current state (a name already taken, a status still holding tasks, the last status of its category, or a write on a closed project: `Project is closed.`) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/project-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the groups a project can be linked to
+         * @description The caller's groups, or every group for the Admin and Maire roles, by name. Empty for a caller without group.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The groups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Groups the caller may link to a project, by name: the caller's groups, every group for the Admin and Maire roles */
+                            groups: {
+                                /**
+                                 * @description Id of the group, to send as `groupId`
+                                 * @example group-3
+                                 */
+                                id: string;
+                                /**
+                                 * @description Name of the group
+                                 * @example Roads
+                                 */
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project-groups/projects-without-group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the projects linked to no group
+         * @description Every project must have a group, but a project created before groups were required, or whose group was deleted in Core API, has none until a manager picks one. Restricted to the Admin and Maire roles (`403` otherwise), for the administration page.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The projects without a group */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Projects without a group, newest first; empty when every project has one */
+                            projects: {
+                                /**
+                                 * @description Id of the project
+                                 * @example project-9
+                                 */
+                                id: string;
+                                /**
+                                 * @description Title of the project
+                                 * @example LED street lighting
+                                 */
+                                title: string;
+                                /**
+                                 * @description Creation date (ISO 8601), `null` when unknown
+                                 * @example 2026-03-03T09:12:00+00:00
+                                 */
+                                createdAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient rights */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5990,6 +12483,8 @@ export interface components {
             status: "OK" | "Error";
             /** @enum {string} */
             core_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            project_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -6181,7 +12676,7 @@ export interface components {
         };
         AdministrationProjectWithoutGroup: {
             /**
-             * @description Id of the project in BFF_Project
+             * @description Id of the project, as the project routes answer it
              * @example project-9
              */
             id: string;
@@ -6478,6 +12973,1854 @@ export interface components {
             }[];
             unavailable: ("agents" | "projects" | "calendar" | "messages" | "elearning")[];
         };
+        /**
+         * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+         * @example todo
+         * @enum {string}
+         */
+        ProjectStatus: "todo" | "in-progress" | "review" | "on-hold" | "done";
+        /**
+         * @description Priority of the project
+         * @example high
+         * @enum {string}
+         */
+        ProjectPriority: "high" | "medium" | "low";
+        /**
+         * @description View mode of the projects
+         * @example kanban
+         * @enum {string}
+         */
+        ViewMode: "kanban" | "grid" | "table";
+        /** @description A person who can be assigned to a project */
+        Person: {
+            /**
+             * @description Unique id of the person
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description Name of the person
+             * @example John Doe
+             */
+            name: string;
+            /**
+             * Format: uri
+             * @description URL of the person's avatar
+             * @example https://example.com/avatar.jpg
+             */
+            avatarUrl: string | null;
+        };
+        /** @description A group of agents linked to a project */
+        ProjectGroup: {
+            /**
+             * @description Id of the group, to send as `groupId`
+             * @example group-3
+             */
+            id: string;
+            /**
+             * @description Name of the group
+             * @example Roads
+             */
+            name: string;
+        };
+        ProjectGroups: {
+            /** @description Groups the caller may link to a project, by name: the caller's groups, every group for the Admin and Maire roles */
+            groups: {
+                /**
+                 * @description Id of the group, to send as `groupId`
+                 * @example group-3
+                 */
+                id: string;
+                /**
+                 * @description Name of the group
+                 * @example Roads
+                 */
+                name: string;
+            }[];
+        };
+        ProjectsWithoutGroup: {
+            /** @description Projects without a group, newest first; empty when every project has one */
+            projects: {
+                /**
+                 * @description Id of the project
+                 * @example project-9
+                 */
+                id: string;
+                /**
+                 * @description Title of the project
+                 * @example LED street lighting
+                 */
+                title: string;
+                /**
+                 * @description Creation date (ISO 8601), `null` when unknown
+                 * @example 2026-03-03T09:12:00+00:00
+                 */
+                createdAt: string | null;
+            }[];
+        };
+        /** @description A project for the card, table or kanban views */
+        ProjectListItem: {
+            /**
+             * @description Unique id of the project
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description Title of the project
+             * @example New project
+             */
+            title: string;
+            /**
+             * @description Description of the project
+             * @example Detailed description of the project
+             */
+            description: string;
+            /**
+             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+             * @example todo
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Label of the project status
+             * @example À faire
+             */
+            statusLabel: string;
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * @description Label of the project priority
+             * @example Haute
+             */
+            priorityLabel: string;
+            /** @description A person who can be assigned to a project */
+            responsible: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            };
+            /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+            assignees: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            }[];
+            /**
+             * @description Labels of the project
+             * @example [
+             *       "frontend",
+             *       "urgent"
+             *     ]
+             */
+            labels: string[];
+            /**
+             * @description Progress of the project, in percent
+             * @example 75
+             */
+            progress: number;
+            /**
+             * @description Due date of the project, ISO 8601
+             * @example 2024-12-31T23:59:59Z
+             */
+            dueDate: string;
+            /**
+             * @description Creation date of the project, ISO 8601
+             * @example 2024-01-01T12:00:00Z
+             */
+            createdAt: string;
+            /** @description Members of the project and their role (MAIR-1088); in the projects page, its first 5 members only */
+            members: components["schemas"]["ProjectMemberSummary"][];
+            /**
+             * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+             * @enum {string|null}
+             */
+            myRole: "manager" | "contributor" | "reader" | null;
+            /**
+             * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+             * @example 1250000
+             */
+            budgetVoted: number | null;
+            /**
+             * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+             * @example 430000
+             */
+            budgetCommitted: number | null;
+            /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+            tasks: {
+                /**
+                 * @description Number of tasks of the project, the archived (done) ones included
+                 * @example 10
+                 */
+                total: number;
+                /**
+                 * @description Number of done tasks of the project, the archived ones included
+                 * @example 7
+                 */
+                completed: number;
+                /**
+                 * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                 * @example 3
+                 */
+                active: number;
+                /**
+                 * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                 * @example 7
+                 */
+                archived: number;
+            };
+            /** @description Permissions of the user on the project */
+            permissions: {
+                /**
+                 * @description Whether the user can see the project
+                 * @example true
+                 */
+                canView: boolean;
+                /**
+                 * @description Whether the user can edit the project
+                 * @example true
+                 */
+                canEdit: boolean;
+                /**
+                 * @description Whether the user can duplicate the project
+                 * @example false
+                 */
+                canDuplicate: boolean;
+                /**
+                 * @description Whether the user can delete the project
+                 * @example false
+                 */
+                canDelete: boolean;
+                /**
+                 * @description Whether the user can create tasks in the project
+                 * @example true
+                 */
+                canCreateTask: boolean;
+                canAssignMembers: boolean;
+                canClose: boolean;
+                /**
+                 * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                 * @example false
+                 */
+                canReopen: boolean;
+            };
+        };
+        /** @description A member of a project and their role in it (MAIR-1088) */
+        ProjectMemberSummary: {
+            /**
+             * @description Unique id of the person
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description Name of the person
+             * @example John Doe
+             */
+            name: string;
+            /**
+             * Format: uri
+             * @description URL of the person's avatar
+             * @example https://example.com/avatar.jpg
+             */
+            avatarUrl: string | null;
+            role: components["schemas"]["ProjectMemberRole"];
+        };
+        /**
+         * @description Role of a member in the project: `manager` manages it (like the Responsable, Maire and Admin roles), `contributor` and `reader` have the rights of a member. The owner of the project is always `manager`
+         * @example contributor
+         * @enum {string}
+         */
+        ProjectMemberRole: "manager" | "contributor" | "reader";
+        /** @description A project for the card, table or kanban views */
+        ProjectDetail: {
+            /**
+             * @description Unique id of the project
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description Title of the project
+             * @example New project
+             */
+            title: string;
+            /**
+             * @description Description of the project
+             * @example Detailed description of the project
+             */
+            description: string;
+            /**
+             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+             * @example todo
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Label of the project status
+             * @example À faire
+             */
+            statusLabel: string;
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * @description Label of the project priority
+             * @example Haute
+             */
+            priorityLabel: string;
+            /** @description A person who can be assigned to a project */
+            responsible: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            };
+            /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+            assignees: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            }[];
+            /**
+             * @description Labels of the project
+             * @example [
+             *       "frontend",
+             *       "urgent"
+             *     ]
+             */
+            labels: string[];
+            /**
+             * @description Progress of the project, in percent
+             * @example 75
+             */
+            progress: number;
+            /**
+             * @description Due date of the project, ISO 8601
+             * @example 2024-12-31T23:59:59Z
+             */
+            dueDate: string;
+            /**
+             * @description Creation date of the project, ISO 8601
+             * @example 2024-01-01T12:00:00Z
+             */
+            createdAt: string;
+            /** @description Every member of the project, their role and their load (MAIR-1088) */
+            members: components["schemas"]["ProjectMember"][];
+            /**
+             * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+             * @enum {string|null}
+             */
+            myRole: "manager" | "contributor" | "reader" | null;
+            /**
+             * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+             * @example 1250000
+             */
+            budgetVoted: number | null;
+            /**
+             * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+             * @example 430000
+             */
+            budgetCommitted: number | null;
+            /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+            tasks: {
+                /**
+                 * @description Number of tasks of the project, the archived (done) ones included
+                 * @example 10
+                 */
+                total: number;
+                /**
+                 * @description Number of done tasks of the project, the archived ones included
+                 * @example 7
+                 */
+                completed: number;
+                /**
+                 * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                 * @example 3
+                 */
+                active: number;
+                /**
+                 * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                 * @example 7
+                 */
+                archived: number;
+            };
+            /** @description Permissions of the user on the project */
+            permissions: {
+                /**
+                 * @description Whether the user can see the project
+                 * @example true
+                 */
+                canView: boolean;
+                /**
+                 * @description Whether the user can edit the project
+                 * @example true
+                 */
+                canEdit: boolean;
+                /**
+                 * @description Whether the user can duplicate the project
+                 * @example false
+                 */
+                canDuplicate: boolean;
+                /**
+                 * @description Whether the user can delete the project
+                 * @example false
+                 */
+                canDelete: boolean;
+                /**
+                 * @description Whether the user can create tasks in the project
+                 * @example true
+                 */
+                canCreateTask: boolean;
+                canAssignMembers: boolean;
+                canClose: boolean;
+                /**
+                 * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                 * @example false
+                 */
+                canReopen: boolean;
+            };
+            /** @description Group linked to the project, `null` without one */
+            group: {
+                /**
+                 * @description Id of the group, to send as `groupId`
+                 * @example group-3
+                 */
+                id: string;
+                /**
+                 * @description Name of the group
+                 * @example Roads
+                 */
+                name: string;
+            } | null;
+            /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+            milestones: components["schemas"]["Milestone"][];
+            /**
+             * @description Number of milestones of the project
+             * @example 3
+             */
+            milestonesTotal: number;
+        };
+        /** @description A member of a project, their role and their load in it (MAIR-1088) */
+        ProjectMember: components["schemas"]["ProjectMemberSummary"] & {
+            /** @description Load of the member in the project, counted on its active tasks */
+            load: {
+                /**
+                 * @description Active tasks of the project assigned to the member that are not done
+                 * @example 3
+                 */
+                tasksOpen: number;
+                /**
+                 * @description Active tasks of the project assigned to the member. Archived (done) tasks are not counted: the detail only holds their total
+                 * @example 3
+                 */
+                tasksTotal: number;
+            };
+        };
+        /** @description A milestone of a project (MAIR-1086) */
+        Milestone: {
+            /**
+             * @description Id of the milestone
+             * @example milestone-1
+             */
+            id: string;
+            /**
+             * @description Title of the milestone
+             * @example Vote du conseil municipal
+             */
+            title: string;
+            /**
+             * @description Day the milestone is due, `YYYY-MM-DD`
+             * @example 2027-03-15
+             */
+            dueDate: string;
+            /**
+             * @description Whether the milestone is reached
+             * @example false
+             */
+            reached: boolean;
+        };
+        /** @description A task of a project */
+        ProjectTask: {
+            /**
+             * @description Unique id of the task
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description Title of the task
+             * @example New task
+             */
+            title: string;
+            /**
+             * @description Description of the task, line breaks kept; an empty string when it has none
+             * @example Ask three roofers for a quote
+             */
+            description: string;
+            /**
+             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+             * @example todo
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Label of the task status
+             * @example À faire
+             */
+            statusLabel: string;
+            /** @description A person who can be assigned to a project */
+            responsible: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            };
+            /** @description People assigned to the task */
+            assignees: {
+                /**
+                 * @description Unique id of the person
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Name of the person
+                 * @example John Doe
+                 */
+                name: string;
+                /**
+                 * Format: uri
+                 * @description URL of the person's avatar
+                 * @example https://example.com/avatar.jpg
+                 */
+                avatarUrl: string | null;
+            }[];
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * @description Label of the task priority
+             * @example Moyenne
+             */
+            priorityLabel: string;
+            /**
+             * @description Labels of the task
+             * @example [
+             *       "backend",
+             *       "important"
+             *     ]
+             */
+            labels: string[];
+            /**
+             * @description Due date of the task, ISO 8601
+             * @example 2024-12-31T23:59:59Z
+             */
+            dueDate: string;
+            /**
+             * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+             * @example 2024-12-01T00:00:00Z
+             */
+            startDate: string | null;
+            /**
+             * @description Whether the task is completed
+             * @example false
+             */
+            completed: boolean;
+            /**
+             * @description Creation date of the task, ISO 8601
+             * @example 2024-01-01T12:00:00Z
+             */
+            createdAt: string;
+            /**
+             * @description Date of the last update of the task, ISO 8601
+             * @example 2024-01-15T15:30:00Z
+             */
+            updatedAt?: string;
+            /**
+             * @description The status of the project the task is in (MAIR-566); `status` is its category
+             * @example status-1
+             */
+            statusId?: string;
+            /**
+             * @description Name of that status, as the Kanban column shows it
+             * @example À valider
+             */
+            statusName?: string;
+            permissions: {
+                canView: boolean;
+                canEdit: boolean;
+                canDelete: boolean;
+                canUpdateStatus: boolean;
+                canComment: boolean;
+            };
+        };
+        ProjectIdParams: {
+            /**
+             * @description Id of the project
+             * @example project-1
+             */
+            projectId: string;
+        };
+        ProjectTaskParams: {
+            /**
+             * @description Id of the project
+             * @example project-1
+             */
+            projectId: string;
+            /**
+             * @description Id of the task
+             * @example task-1
+             */
+            taskId: string;
+        };
+        ProjectsPageQuery: {
+            /**
+             * @description Case-insensitive text searched in the name and the description
+             * @example scan
+             */
+            q?: string;
+            /**
+             * @description Status filter; `on-hold` keeps the projects put on hold (MAIR-1084)
+             * @enum {string}
+             */
+            status?: "all" | "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /** @enum {string} */
+            priority?: "all" | "high" | "medium" | "low";
+            /** @example 2030-12-31 */
+            dueBefore?: string;
+            /** @example 2020-01-01 */
+            dueAfter?: string;
+            /**
+             * @description View mode of the projects
+             * @example kanban
+             * @enum {string}
+             */
+            view?: "kanban" | "grid" | "table";
+            /** @example 1 */
+            page?: number;
+            /** @example 20 */
+            limit?: number;
+        };
+        CreateProjectBody: {
+            /** @example Scan project */
+            title: string;
+            /** @example Project created by the ZAP scan */
+            description: string;
+            /**
+             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+             * @example todo
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /** @example user-1 */
+            responsibleId: string;
+            assigneeIds: string[];
+            labels: string[];
+            /**
+             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+             * @example 2030-12-31
+             */
+            dueDate: string;
+            taskItems?: {
+                /** @example Scan task */
+                title: string;
+                /**
+                 * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "done";
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                assigneeIds: string[];
+                labels: string[];
+                /**
+                 * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                 * @example 2030-12-31
+                 */
+                dueDate: string;
+            }[];
+            /**
+             * @description Template the project is created from (`GET /project-templates`): its statuses are copied into the project. Absent: the default template
+             * @example template-1
+             */
+            templateId?: string;
+            /**
+             * @description Group whose current and future members all see the project (`GET /project-groups`); the id has 1 to 15 digits
+             * @example group-3
+             */
+            groupId: string;
+        };
+        UpdateProjectBody: {
+            /** @example Scan project */
+            title?: string;
+            /** @example Project created by the ZAP scan */
+            description?: string;
+            /**
+             * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+             * @example todo
+             * @enum {string}
+             */
+            status?: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority?: "high" | "medium" | "low";
+            /** @example user-1 */
+            responsibleId?: string;
+            assigneeIds?: string[];
+            labels?: string[];
+            /**
+             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+             * @example 2030-12-31
+             */
+            dueDate?: string;
+            taskItems?: {
+                /** @example Scan task */
+                title: string;
+                /**
+                 * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "done";
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                assigneeIds: string[];
+                labels: string[];
+                /**
+                 * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+                 * @example 2030-12-31
+                 */
+                dueDate: string;
+            }[];
+            /**
+             * @description Budget voted by the council, in cents of euro: absent keeps it, `null` clears it, an integer from 0 replaces it (a negative amount is a 400)
+             * @example 1250000
+             */
+            budgetVoted?: number | null;
+            /**
+             * @description Budget already committed, in cents of euro: absent keeps it, `null` clears it, an integer from 0 replaces it (a negative amount is a 400)
+             * @example 430000
+             */
+            budgetCommitted?: number | null;
+            /**
+             * @description New group of the project (`GET /project-groups`). Omitted, the group is not changed (a project created before groups were required may still have none); `null` is invalid
+             * @example group-3
+             */
+            groupId?: string;
+        };
+        CreateTaskBody: {
+            /** @example Scan task */
+            title: string;
+            /** @example Task created by the ZAP scan */
+            description?: string;
+            /**
+             * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+             * @example todo
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "done";
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /** @example user-1 */
+            responsibleId: string;
+            assigneeIds: string[];
+            labels: string[];
+            /**
+             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+             * @example 2030-12-31
+             */
+            dueDate: string;
+            /**
+             * @description Start date (MAIR-1087): a date (`YYYY-MM-DD`, read as midnight UTC) or an ISO 8601 date-time, at or before the due date (400 otherwise). On creation, absent, empty or `null` means none; on update, absent keeps it, `null` or an empty string clears it
+             * @example 2030-11-02
+             */
+            startDate?: string | null;
+            /**
+             * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+             * @example status-1
+             */
+            statusId?: string;
+        };
+        UpdateTaskBody: {
+            /** @example Scan task */
+            title?: string;
+            /** @example Task created by the ZAP scan */
+            description?: string;
+            /**
+             * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+             * @example todo
+             * @enum {string}
+             */
+            status?: "todo" | "in-progress" | "done";
+            /**
+             * @description Priority of the project
+             * @example high
+             * @enum {string}
+             */
+            priority?: "high" | "medium" | "low";
+            /** @example user-1 */
+            responsibleId?: string;
+            assigneeIds?: string[];
+            labels?: string[];
+            /**
+             * @description Due date: a date (`YYYY-MM-DD`, read as midnight UTC), an ISO 8601 date-time, or an empty string for none
+             * @example 2030-12-31
+             */
+            dueDate?: string;
+            /**
+             * @description Start date (MAIR-1087): a date (`YYYY-MM-DD`, read as midnight UTC) or an ISO 8601 date-time, at or before the due date (400 otherwise). On creation, absent, empty or `null` means none; on update, absent keeps it, `null` or an empty string clears it
+             * @example 2030-11-02
+             */
+            startDate?: string | null;
+            /**
+             * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+             * @example status-1
+             */
+            statusId?: string;
+        };
+        UpdateTaskStatusBody: {
+            /**
+             * @description Category of the task status: `todo`, `in-progress` or `done` (`review` and `on-hold` are project statuses, refused with a 400)
+             * @example todo
+             * @enum {string}
+             */
+            status?: "todo" | "in-progress" | "done";
+            /**
+             * @description A status of the project (`GET /projects/{projectId}/statuses`): the task takes its category
+             * @example status-1
+             */
+            statusId?: string;
+        };
+        CloseProjectBody: {
+            /**
+             * @description `done` closes the project, `on-hold` puts it on hold, `review` puts it in review
+             * @default done
+             * @enum {string}
+             */
+            status: "done" | "review" | "on-hold";
+        };
+        TaskCommentBody: {
+            /** @example Comment posted by the ZAP scan */
+            message: string;
+        };
+        TaskComment: {
+            id: string;
+            message: string;
+            author: {
+                id: string;
+                name: string;
+            };
+            createdAt: string;
+        };
+        TaskHistoryEntry: {
+            id: string;
+            action: string;
+            label: string;
+            author: {
+                id: string;
+                name: string;
+            };
+            createdAt: string;
+            changes?: {
+                [key: string]: unknown;
+            };
+        };
+        TaskCollaborationResponse: {
+            /** @description The most recent comments of the page, in reading order (oldest first) */
+            comments: {
+                id: string;
+                message: string;
+                author: {
+                    id: string;
+                    name: string;
+                };
+                createdAt: string;
+            }[];
+            /** @description The most recent history entries of the page, newest first */
+            history: {
+                id: string;
+                action: string;
+                label: string;
+                author: {
+                    id: string;
+                    name: string;
+                };
+                createdAt: string;
+                changes?: {
+                    [key: string]: unknown;
+                };
+            }[];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of comments of the task */
+                commentsTotal: number;
+                /** @description Number of history entries of the task */
+                historyTotal: number;
+                /** @description Older comments or history entries remain */
+                hasNextPage: boolean;
+            };
+        };
+        ProjectDetailsResponse: {
+            /** @description A project for the card, table or kanban views */
+            project: {
+                /**
+                 * @description Unique id of the project
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Title of the project
+                 * @example New project
+                 */
+                title: string;
+                /**
+                 * @description Description of the project
+                 * @example Detailed description of the project
+                 */
+                description: string;
+                /**
+                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                /**
+                 * @description Label of the project status
+                 * @example À faire
+                 */
+                statusLabel: string;
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                /**
+                 * @description Label of the project priority
+                 * @example Haute
+                 */
+                priorityLabel: string;
+                /** @description A person who can be assigned to a project */
+                responsible: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                };
+                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                assignees: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                }[];
+                /**
+                 * @description Labels of the project
+                 * @example [
+                 *       "frontend",
+                 *       "urgent"
+                 *     ]
+                 */
+                labels: string[];
+                /**
+                 * @description Progress of the project, in percent
+                 * @example 75
+                 */
+                progress: number;
+                /**
+                 * @description Due date of the project, ISO 8601
+                 * @example 2024-12-31T23:59:59Z
+                 */
+                dueDate: string;
+                /**
+                 * @description Creation date of the project, ISO 8601
+                 * @example 2024-01-01T12:00:00Z
+                 */
+                createdAt: string;
+                /** @description Every member of the project, their role and their load (MAIR-1088) */
+                members: components["schemas"]["ProjectMember"][];
+                /**
+                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                 * @enum {string|null}
+                 */
+                myRole: "manager" | "contributor" | "reader" | null;
+                /**
+                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                 * @example 1250000
+                 */
+                budgetVoted: number | null;
+                /**
+                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                 * @example 430000
+                 */
+                budgetCommitted: number | null;
+                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                tasks: {
+                    /**
+                     * @description Number of tasks of the project, the archived (done) ones included
+                     * @example 10
+                     */
+                    total: number;
+                    /**
+                     * @description Number of done tasks of the project, the archived ones included
+                     * @example 7
+                     */
+                    completed: number;
+                    /**
+                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                     * @example 3
+                     */
+                    active: number;
+                    /**
+                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                     * @example 7
+                     */
+                    archived: number;
+                };
+                /** @description Permissions of the user on the project */
+                permissions: {
+                    /**
+                     * @description Whether the user can see the project
+                     * @example true
+                     */
+                    canView: boolean;
+                    /**
+                     * @description Whether the user can edit the project
+                     * @example true
+                     */
+                    canEdit: boolean;
+                    /**
+                     * @description Whether the user can duplicate the project
+                     * @example false
+                     */
+                    canDuplicate: boolean;
+                    /**
+                     * @description Whether the user can delete the project
+                     * @example false
+                     */
+                    canDelete: boolean;
+                    /**
+                     * @description Whether the user can create tasks in the project
+                     * @example true
+                     */
+                    canCreateTask: boolean;
+                    canAssignMembers: boolean;
+                    canClose: boolean;
+                    /**
+                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                     * @example false
+                     */
+                    canReopen: boolean;
+                };
+                /** @description Group linked to the project, `null` without one */
+                group: {
+                    /**
+                     * @description Id of the group, to send as `groupId`
+                     * @example group-3
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the group
+                     * @example Roads
+                     */
+                    name: string;
+                } | null;
+                /** @description Its first 100 milestones, by due date then id (`GET /projects/{projectId}/milestones` pages them all) */
+                milestones: components["schemas"]["Milestone"][];
+                /**
+                 * @description Number of milestones of the project
+                 * @example 3
+                 */
+                milestonesTotal: number;
+            };
+            taskItems: {
+                /**
+                 * @description Unique id of the task
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Title of the task
+                 * @example New task
+                 */
+                title: string;
+                /**
+                 * @description Description of the task, line breaks kept; an empty string when it has none
+                 * @example Ask three roofers for a quote
+                 */
+                description: string;
+                /**
+                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                /**
+                 * @description Label of the task status
+                 * @example À faire
+                 */
+                statusLabel: string;
+                /** @description A person who can be assigned to a project */
+                responsible: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                };
+                /** @description People assigned to the task */
+                assignees: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                }[];
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                /**
+                 * @description Label of the task priority
+                 * @example Moyenne
+                 */
+                priorityLabel: string;
+                /**
+                 * @description Labels of the task
+                 * @example [
+                 *       "backend",
+                 *       "important"
+                 *     ]
+                 */
+                labels: string[];
+                /**
+                 * @description Due date of the task, ISO 8601
+                 * @example 2024-12-31T23:59:59Z
+                 */
+                dueDate: string;
+                /**
+                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                 * @example 2024-12-01T00:00:00Z
+                 */
+                startDate: string | null;
+                /**
+                 * @description Whether the task is completed
+                 * @example false
+                 */
+                completed: boolean;
+                /**
+                 * @description Creation date of the task, ISO 8601
+                 * @example 2024-01-01T12:00:00Z
+                 */
+                createdAt: string;
+                /**
+                 * @description Date of the last update of the task, ISO 8601
+                 * @example 2024-01-15T15:30:00Z
+                 */
+                updatedAt?: string;
+                /**
+                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                 * @example status-1
+                 */
+                statusId?: string;
+                /**
+                 * @description Name of that status, as the Kanban column shows it
+                 * @example À valider
+                 */
+                statusName?: string;
+                permissions: {
+                    canView: boolean;
+                    canEdit: boolean;
+                    canDelete: boolean;
+                    canUpdateStatus: boolean;
+                    canComment: boolean;
+                };
+            }[];
+        };
+        ProjectsPageResponse: {
+            access: {
+                /** @enum {string} */
+                role: "Admin" | "Maire" | "Responsable" | "User" | "Guest";
+                /** @enum {string} */
+                scope: "all" | "team" | "assigned";
+                canCreateProject: boolean;
+                canManageProjects: boolean;
+                canManageTasks: boolean;
+                canUpdateAssignedTaskStatus: boolean;
+                canCommentTasks: boolean;
+                /** @description The caller, for the shell header. Absent when Core cannot give their profile. */
+                user?: {
+                    /** @example user-1 */
+                    id: string;
+                    /**
+                     * @description First and last name of the caller, from their Core profile.
+                     * @example Admin User
+                     */
+                    name: string;
+                };
+            };
+            page: {
+                title: string;
+                subtitle: string;
+                /**
+                 * @description View mode of the projects
+                 * @example kanban
+                 * @enum {string}
+                 */
+                defaultView: "kanban" | "grid" | "table";
+                views: {
+                    /**
+                     * @description View mode of the projects
+                     * @example kanban
+                     * @enum {string}
+                     */
+                    value: "kanban" | "grid" | "table";
+                    label: string;
+                }[];
+            };
+            filters: {
+                search: string | null;
+                status: string;
+                priority: string;
+                statuses: {
+                    label: string;
+                    value: string;
+                }[];
+                priorities: {
+                    label: string;
+                    value: string;
+                }[];
+            };
+            options: {
+                members: {
+                    label: string;
+                    value: string;
+                    name: string;
+                    avatarUrl: string | null;
+                }[];
+                labels: {
+                    label: string;
+                    value: string;
+                }[];
+            };
+            summary: {
+                totalProjects: number;
+                projectsByStatus: {
+                    [key: string]: number;
+                };
+                projectsByPriority: {
+                    [key: string]: number;
+                };
+            };
+            kanban: {
+                columns: {
+                    /**
+                     * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                     * @example todo
+                     * @enum {string}
+                     */
+                    status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                    label: string;
+                    /** @description Ids of the projects of the current page in this column (the only ones the response holds) */
+                    projectIds: string[];
+                    /** @description Number of matching projects in this column, every page included */
+                    count: number;
+                }[];
+            };
+            projects: {
+                /**
+                 * @description Unique id of the project
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Title of the project
+                 * @example New project
+                 */
+                title: string;
+                /**
+                 * @description Description of the project
+                 * @example Detailed description of the project
+                 */
+                description: string;
+                /**
+                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                /**
+                 * @description Label of the project status
+                 * @example À faire
+                 */
+                statusLabel: string;
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                /**
+                 * @description Label of the project priority
+                 * @example Haute
+                 */
+                priorityLabel: string;
+                /** @description A person who can be assigned to a project */
+                responsible: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                };
+                /** @description Members of the project; in the projects page, its first 5 members only (the project detail lists them all) */
+                assignees: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                }[];
+                /**
+                 * @description Labels of the project
+                 * @example [
+                 *       "frontend",
+                 *       "urgent"
+                 *     ]
+                 */
+                labels: string[];
+                /**
+                 * @description Progress of the project, in percent
+                 * @example 75
+                 */
+                progress: number;
+                /**
+                 * @description Due date of the project, ISO 8601
+                 * @example 2024-12-31T23:59:59Z
+                 */
+                dueDate: string;
+                /**
+                 * @description Creation date of the project, ISO 8601
+                 * @example 2024-01-01T12:00:00Z
+                 */
+                createdAt: string;
+                /** @description Members of the project and their role (MAIR-1088); in the projects page, its first 5 members only */
+                members: components["schemas"]["ProjectMemberSummary"][];
+                /**
+                 * @description Role of the caller in the project (MAIR-1088), `null` when they are not a member. `permissions` already counts it: a `manager` member manages the project
+                 * @enum {string|null}
+                 */
+                myRole: "manager" | "contributor" | "reader" | null;
+                /**
+                 * @description Budget voted by the council, in cents of euro (MAIR-1085: `1250000` is 12 500,00 €), `null` when not filled in
+                 * @example 1250000
+                 */
+                budgetVoted: number | null;
+                /**
+                 * @description Budget already committed (orders placed), in cents of euro, `null` when not filled in; it may exceed `budgetVoted`
+                 * @example 430000
+                 */
+                budgetCommitted: number | null;
+                /** @description Task counts of the project: `progress` is `completed / total`; `active + archived = total` */
+                tasks: {
+                    /**
+                     * @description Number of tasks of the project, the archived (done) ones included
+                     * @example 10
+                     */
+                    total: number;
+                    /**
+                     * @description Number of done tasks of the project, the archived ones included
+                     * @example 7
+                     */
+                    completed: number;
+                    /**
+                     * @description Number of active tasks, the ones the project detail lists (MAIR-559)
+                     * @example 3
+                     */
+                    active: number;
+                    /**
+                     * @description Number of archived (done) tasks, listed apart by `GET /projects/{projectId}/archived-tasks` (MAIR-559)
+                     * @example 7
+                     */
+                    archived: number;
+                };
+                /** @description Permissions of the user on the project */
+                permissions: {
+                    /**
+                     * @description Whether the user can see the project
+                     * @example true
+                     */
+                    canView: boolean;
+                    /**
+                     * @description Whether the user can edit the project
+                     * @example true
+                     */
+                    canEdit: boolean;
+                    /**
+                     * @description Whether the user can duplicate the project
+                     * @example false
+                     */
+                    canDuplicate: boolean;
+                    /**
+                     * @description Whether the user can delete the project
+                     * @example false
+                     */
+                    canDelete: boolean;
+                    /**
+                     * @description Whether the user can create tasks in the project
+                     * @example true
+                     */
+                    canCreateTask: boolean;
+                    canAssignMembers: boolean;
+                    canClose: boolean;
+                    /**
+                     * @description Whether the user can reopen the project: `true` only for the managers of a closed (`done`) project, which is read-only (`canEdit`, `canCreateTask`, `canAssignMembers` and `canClose` are then `false`). Reopening is a `PATCH /projects/{projectId}` holding only a `status` other than `done`.
+                     * @example false
+                     */
+                    canReopen: boolean;
+                };
+            }[];
+            pagination: {
+                page: number;
+                limit: number;
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
+        CreateProjectTaskStatusBody: {
+            /** @example Scan status */
+            name: string;
+            /** @example #D97706 */
+            color?: string;
+            /**
+             * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+             * @example in-progress
+             * @enum {string}
+             */
+            category: "todo" | "in-progress" | "done";
+            /**
+             * @description Position among the statuses, from 0
+             * @example 2
+             */
+            position?: number;
+        };
+        UpdateProjectTaskStatusBody: {
+            /** @example Scan status renamed */
+            name?: string;
+            /** @example #D97706 */
+            color?: string;
+            /**
+             * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+             * @example in-progress
+             * @enum {string}
+             */
+            category?: "todo" | "in-progress" | "done";
+            /**
+             * @description Position among the statuses, from 0
+             * @example 2
+             */
+            position?: number;
+        };
+        CreateProjectTemplateBody: {
+            /** @example Scan template */
+            name: string;
+            /** @example Template created by the ZAP scan */
+            description?: string;
+            /** @description Statuses in order; at least one per category (todo, in-progress, done) */
+            statuses: {
+                /** @example Scan status */
+                name: string;
+                /** @example #D97706 */
+                color?: string;
+                /**
+                 * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                category: "todo" | "in-progress" | "done";
+            }[];
+        };
+        UpdateProjectTemplateBody: {
+            /** @example Scan template */
+            name?: string;
+            /** @example Template created by the ZAP scan */
+            description?: string;
+            /** @description Statuses in order; at least one per category (todo, in-progress, done) */
+            statuses?: {
+                /** @example Scan status */
+                name: string;
+                /** @example #D97706 */
+                color?: string;
+                /**
+                 * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                category: "todo" | "in-progress" | "done";
+            }[];
+        };
+        AddProjectMemberBody: {
+            /**
+             * @description Agent to add (`user-<id>`, one the caller may assign)
+             * @example user-3
+             */
+            userId: string;
+            role?: components["schemas"]["ProjectMemberRole"] & unknown;
+        };
+        UpdateProjectMemberBody: {
+            role: components["schemas"]["ProjectMemberRole"];
+        };
+        ProjectCommentBody: {
+            /**
+             * @description Text of the comment. Leading and trailing whitespace is removed first; what remains must hold 1 to 2000 characters (a blank message is a 400) and no `<` or `>`
+             * @example Comment posted by the ZAP scan
+             */
+            message: string;
+        };
+        BulkDeleteProjectsBody: {
+            /**
+             * @description Projects to delete, 1 to 100 (`project-<id>`); a repeated id is handled once
+             * @example [
+             *       "project-999999"
+             *     ]
+             */
+            projectIds: string[];
+        };
+        CreateMilestoneBody: {
+            /** @example Scan milestone */
+            title: string;
+            /**
+             * Format: date
+             * @description Day the milestone is due, `YYYY-MM-DD`: a valid calendar day (`2027-02-30` is a 400)
+             * @example 2027-03-15
+             */
+            dueDate: string;
+            /**
+             * @description Already reached; absent: `false`
+             * @example false
+             */
+            reached?: boolean;
+        };
+        UpdateMilestoneBody: {
+            /** @example Scan milestone */
+            title?: string;
+            /**
+             * Format: date
+             * @description Day the milestone is due, `YYYY-MM-DD`: a valid calendar day (`2027-02-30` is a 400)
+             * @example 2027-03-15
+             */
+            dueDate?: string;
+            /**
+             * @description `true` marks the milestone reached, `false` reopens it; absent, the current value is kept
+             * @example true
+             */
+            reached?: boolean;
+        };
+        ArchivedTasksQuery: {
+            /** @example 1 */
+            page?: number;
+            /** @example 20 */
+            limit?: number;
+        };
+        ArchivedTasksResponse: {
+            /** @description Archived tasks of the page the caller may see, the most recently archived first */
+            tasks: {
+                /**
+                 * @description Unique id of the task
+                 * @example 123e4567-e89b-12d3-a456-426614174000
+                 */
+                id: string;
+                /**
+                 * @description Title of the task
+                 * @example New task
+                 */
+                title: string;
+                /**
+                 * @description Description of the task, line breaks kept; an empty string when it has none
+                 * @example Ask three roofers for a quote
+                 */
+                description: string;
+                /**
+                 * @description Status of the project: `on-hold` is a project put on hold (Project API `Suspended`, MAIR-1084). A task is never `review` nor `on-hold`
+                 * @example todo
+                 * @enum {string}
+                 */
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+                /**
+                 * @description Label of the task status
+                 * @example À faire
+                 */
+                statusLabel: string;
+                /** @description A person who can be assigned to a project */
+                responsible: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                };
+                /** @description People assigned to the task */
+                assignees: {
+                    /**
+                     * @description Unique id of the person
+                     * @example 123e4567-e89b-12d3-a456-426614174000
+                     */
+                    id: string;
+                    /**
+                     * @description Name of the person
+                     * @example John Doe
+                     */
+                    name: string;
+                    /**
+                     * Format: uri
+                     * @description URL of the person's avatar
+                     * @example https://example.com/avatar.jpg
+                     */
+                    avatarUrl: string | null;
+                }[];
+                /**
+                 * @description Priority of the project
+                 * @example high
+                 * @enum {string}
+                 */
+                priority: "high" | "medium" | "low";
+                /**
+                 * @description Label of the task priority
+                 * @example Moyenne
+                 */
+                priorityLabel: string;
+                /**
+                 * @description Labels of the task
+                 * @example [
+                 *       "backend",
+                 *       "important"
+                 *     ]
+                 */
+                labels: string[];
+                /**
+                 * @description Due date of the task, ISO 8601
+                 * @example 2024-12-31T23:59:59Z
+                 */
+                dueDate: string;
+                /**
+                 * @description Start date of the task, ISO 8601, `null` when it has none (MAIR-1087)
+                 * @example 2024-12-01T00:00:00Z
+                 */
+                startDate: string | null;
+                /**
+                 * @description Whether the task is completed
+                 * @example false
+                 */
+                completed: boolean;
+                /**
+                 * @description Creation date of the task, ISO 8601
+                 * @example 2024-01-01T12:00:00Z
+                 */
+                createdAt: string;
+                /**
+                 * @description Date of the last update of the task, ISO 8601
+                 * @example 2024-01-15T15:30:00Z
+                 */
+                updatedAt?: string;
+                /**
+                 * @description The status of the project the task is in (MAIR-566); `status` is its category
+                 * @example status-1
+                 */
+                statusId?: string;
+                /**
+                 * @description Name of that status, as the Kanban column shows it
+                 * @example À valider
+                 */
+                statusName?: string;
+                permissions: {
+                    canView: boolean;
+                    canEdit: boolean;
+                    canDelete: boolean;
+                    canUpdateStatus: boolean;
+                    canComment: boolean;
+                };
+            }[];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of archived tasks of the project */
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
         PasskeyRegisterOptionsResponse: {
             /**
              * @description WebAuthn `PublicKeyCredentialCreationOptions` for `navigator.credentials.create` (discoverable credential and user verification required, no `authenticatorAttachment`: every password manager is accepted).
@@ -6531,6 +14874,168 @@ export interface components {
              * @example null
              */
             last_used_at: string | null;
+        };
+        ProjectTaskStatuses: {
+            /** @description Statuses of the project, by position */
+            statuses: components["schemas"]["ProjectTaskStatus"][];
+        };
+        /** @description A task status of a project: a Kanban column */
+        ProjectTaskStatus: {
+            /** @example status-1 */
+            id: string;
+            /** @example À valider */
+            name: string;
+            /** @example #D97706 */
+            color: string;
+            /**
+             * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+             * @example in-progress
+             * @enum {string}
+             */
+            category: "todo" | "in-progress" | "done";
+            /** @example 2 */
+            position: number;
+            /**
+             * @description Tasks in this status, archived ones included
+             * @example 3
+             */
+            taskCount: number;
+        };
+        ProjectMilestones: {
+            /** @description Milestones of the page, by due date then id */
+            milestones: components["schemas"]["Milestone"][];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of milestones of the project */
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
+        ProjectMembers: {
+            /** @description Every member of the project, as re-read from Project API */
+            members: components["schemas"]["ProjectMember"][];
+        };
+        ProjectActivity: {
+            /** @description Entries of the page, newest first */
+            items: components["schemas"]["ActivityItem"][];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of entries of the project (its comments and the history of all its tasks) */
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
+        /** @description An entry of the activity of a project (MAIR-1089) */
+        ActivityItem: {
+            kind: components["schemas"]["ActivityKind"];
+            /**
+             * @description `comment-<n>` for a comment, `history-<n>` for a history entry (two id spaces)
+             * @example comment-12
+             */
+            id: string;
+            /**
+             * @description Task the history entry is about, `null` for a comment
+             * @example task-4
+             */
+            taskId: string | null;
+            /**
+             * @description Current title of that task, `null` for a comment
+             * @example Commander le mobilier
+             */
+            taskTitle: string | null;
+            /** @description Author of the entry, `null` for a write of the platform itself or an author who no longer exists */
+            author: {
+                /** @example user-2 */
+                id: string;
+                /** @example Alice Martin */
+                name: string;
+            } | null;
+            /**
+             * @description Text of a comment, `null` for a history entry
+             * @example Devis reçu.
+             */
+            message: string | null;
+            /** @description Changed fields of a history entry, `{ "<field>": { "from", "to" } }`; `null` for a comment and a task creation */
+            changes: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Human-readable label (`Comment` for a comment)
+             * @example Status changed: À faire → En cours
+             */
+            label: string;
+            /**
+             * @description Date of the entry, ISO 8601
+             * @example 2026-11-20T08:00:00.000Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @description A comment on the project, or an entry of the history of one of its tasks
+         * @example comment
+         * @enum {string}
+         */
+        ActivityKind: "comment" | "task_created" | "task_updated" | "status_changed";
+        BulkDeleteProjectsResult: {
+            /** @description One result per project, in the order Project API handled them */
+            results: {
+                /** @example project-9 */
+                projectId: string;
+                /**
+                 * @description `deleted`; `not_found` for a project unknown or not visible to the caller; `forbidden` for one they see but may not delete
+                 * @enum {string}
+                 */
+                status: "deleted" | "not_found" | "forbidden";
+            }[];
+        };
+        ProjectTemplates: {
+            templates: components["schemas"]["ProjectTemplate"][];
+        };
+        /** @description A project template (MAIR-566) */
+        ProjectTemplate: {
+            /** @example template-1 */
+            id: string;
+            /** @example Avec validation */
+            name: string;
+            /** @example Tâches relues avant validation */
+            description: string | null;
+            /**
+             * @description Template of a project created without templateId; cannot be deleted
+             * @example false
+             */
+            isDefault: boolean;
+            /**
+             * @description Whether the caller may modify this template: an Admin any template (the default one included), a Responsable only the ones they created, never the default one. Deleting it also needs isDefault to be false: the default template cannot be deleted by anyone
+             * @example true
+             */
+            canManage: boolean;
+            /** @description Statuses copied into a project created from it, by position */
+            statuses: {
+                /** @example À valider */
+                name: string;
+                /** @example #D97706 */
+                color: string;
+                /**
+                 * @description Category of a status: `todo`, `in-progress` or `done` (a `done` task is archived)
+                 * @example in-progress
+                 * @enum {string}
+                 */
+                category: "todo" | "in-progress" | "done";
+                /** @example 2 */
+                position: number;
+            }[];
+            /** @description Custom task fields copied into the project */
+            customFields: {
+                /** @example Budget */
+                label: string;
+                /**
+                 * @description Field type, as Project API names it
+                 * @example Number
+                 */
+                type: string;
+            }[];
         };
     };
     responses: never;

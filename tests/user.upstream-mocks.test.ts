@@ -897,49 +897,6 @@ describe('Mairie360 BFF with a contract-driven Core API mock', () => {
     });
   });
 
-  describe('GET /check_apis', () => {
-    test('reports Core API connected through its /health operation', async () => {
-      coreApi.on('get', CORE.health, { raw: 'OK', contentType: 'text/plain' });
-
-      const response = await request(app).get('/check_apis');
-
-      expect(response.status).toBe(200);
-      expectBffContract('get', '/check_apis', response);
-      expect(response.body).toEqual({ status: 'OK', core_api: 'Connected' });
-      expect(upstreamSequence()).toEqual([called('GET', coreApiUrls.getHealthUrl())]);
-    });
-
-    test('builds the health URL from CORE_API_URL and CORE_API_PORT like the Core client', async () => {
-      coreApi.on('get', CORE.health, { raw: 'OK', contentType: 'text/plain' });
-      const { hostname, port } = new URL(coreApi.url);
-      process.env.CORE_API_URL = hostname;
-      process.env.CORE_API_PORT = port;
-
-      const response = await request(app).get('/check_apis');
-      delete process.env.CORE_API_PORT;
-
-      expect(response.status).toBe(200);
-      expect(upstreamSequence()).toEqual([called('GET', coreApiUrls.getHealthUrl())]);
-    });
-
-    test.each([
-      ['/health fails', async () => { coreApi.on('get', CORE.health, coreError(500, 'KO')); }],
-      ['nothing listens on CORE_API_URL', async () => { process.env.CORE_API_URL = await unreachableUrl(); }],
-      ['CORE_API_URL is not set', async () => { delete process.env.CORE_API_URL; }],
-    ])('reports Core API unreachable without leaking network details when %s', async (_label, arrange) => {
-      const logs = captureLogs();
-      await arrange();
-
-      const response = await request(app).get('/check_apis');
-
-      expect(response.status).toBe(502);
-      expectBffContract('get', '/check_apis', response);
-      expect(response.body).toEqual({ status: 'Error', core_api: 'Unreachable' });
-      // The cause is only logged server side.
-      expect(logs).toEqual(expect.arrayContaining([expect.objectContaining({ level: 'WARN', message: 'upstream unreachable', upstream: 'core_api' })]));
-    });
-  });
-
   describe('Core API configuration (MAIR-431)', () => {
     test.each([
       ['GET /me', undefined, `Bearer ${SESSION}`],

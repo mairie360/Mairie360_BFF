@@ -1,6 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { createCoverage } from '/coverage.js';
+import * as project from '/perf/project.js';
 
 // ---------------------------------------------------------------------------
 // k6 load test of the Mairie360 BFF.
@@ -11,7 +12,10 @@ import { createCoverage } from '/coverage.js';
 // `operations_uncovered` threshold when a handler ends without sending its request. Adding a route
 // to the BFF therefore means adding its handler here.
 //
-// Two scenarios share the handlers:
+// The handlers of the user module (session, administration, search, probes) are below; each other module brings its
+// own from /perf/<module>.js (project: /perf/project.js), with the fixtures of its `crud` iteration.
+//
+// The scenarios share the handlers:
 // - `crud` (2 VUs): `coverage.run()` calls every handler once per iteration, reads and writes, so
 //   it carries the coverage gate. Handlers run path by path in contract order and, for one path,
 //   in the order get, put, post, delete, options, head, patch, trace (so DELETE runs before PATCH).
@@ -23,6 +27,7 @@ import { createCoverage } from '/coverage.js';
 //   depend on `state`.
 // - `policy` (1 iteration, alone, after everything else): the operations that change the two-factor policy or need
 //   passkeys to be allowed, and that restore the optional policy. Run by `policyCoverage`, so they stay out of `crud`.
+// - `page_rush`: `GET /projects-page` as seeded agents at the same fixed rate (project module).
 // - `me_rush`: `GET /me` as seeded agents at a fixed arrival rate (MAIR-474), failing if k6 has to
 //   drop iterations because the BFF (and Core behind it) no longer keeps up.
 // Every operation gets a p(95) threshold, whose budget depends on its family (`budgetOf`).
@@ -212,6 +217,8 @@ const policyHandlers = {
 };
 
 const handlers = {
+  ...project.handlers,
+
   // --- Connectivity (public) ---
   'GET /health': ({ request }) =>
     check(request(), { 'health 200': (r) => r.status === 200 }),
@@ -533,6 +540,7 @@ const handlers = {
 
 const spec = JSON.parse(open(__ENV.OPENAPI_SPEC || '/openapi.json'));
 const coverage = createCoverage(handlers, { spec: specSubset(spec, (path) => !isPolicy(path)) });
+project.bind(coverage);
 const policyCoverage = createCoverage(policyHandlers, { spec: specSubset(spec, (path) => isPolicy(path)) });
 const readOperations = coverage.operations.filter((o) => o.method === 'GET');
 
@@ -561,9 +569,9 @@ function findUserId(email, data) {
 // p(95) budget of an operation, per family.
 function budgetOf({ op, method }) {
   if (op === 'GET /health') return 50; // process probe
-  if (op === 'GET /check_apis') return 150; // -> Core /health
+  if (op === 'GET /check_apis') return 300; // -> Core + Project /health
   if (method === 'GET') return 500; // BFF aggregation + Core reads
-  return 800; // admin writes
+  return 800; // writes
 }
 
 const perOperationThresholds = {};
@@ -598,6 +606,16 @@ export const options = {
       startTime: '3m30s',
       maxDuration: '1m',
     },
+    page_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'pageRush',
+      startTime: '2m10s', // once the /me rush is over
+      rate: PROFILE.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
     me_rush: {
       executor: 'constant-arrival-rate',
       exec: 'meRush',
@@ -613,6 +631,7 @@ export const options = {
     ...coverage.thresholds,
     ...perOperationThresholds,
     'http_req_duration{op:me_rush}': ['p(95)<500'],
+    'http_req_duration{op:page_rush}': ['p(95)<500'],
     dropped_iterations: ['count==0'], // the rush kept its rate
     // Strict (MAIR-474): one wrong status, one missing seeded row or one failed request fails the run.
     http_req_failed: ['rate==0'],
@@ -640,10 +659,10 @@ export function setup() {
 export function reads(data) {
   for (const operation of readOperations) {
     const request = (call = {}) =>
-      http.get(coverage.url(operation.op, call.path, call.query), {
+      http.get(coverage.url(operation.op, call.path, call.query), Object.assign({}, call.params, {
         headers: Object.assign({}, data.user, call.headers),
         tags: { op: operation.op },
-      });
+      }));
     handlers[operation.op]({ request, data, op: operation.op, method: operation.method, path: operation.path });
   }
   sleep(1);
@@ -665,8 +684,13 @@ export function policyScenario(data) {
 
 export function crud(data) {
   state = {};
-  // User token by default; the /admin/* handlers pass the admin one.
+  project.reset();
+  project.prepare(data);
+  // User token by default; the write handlers pass the admin one.
   coverage.run({ headers: data.user, data });
   cleanup(data);
+  project.cleanup(data);
   sleep(1);
 }
+
+export const pageRush = project.pageRush;
