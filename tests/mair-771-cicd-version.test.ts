@@ -1,16 +1,16 @@
-// MAIR-771: every workflow of this repo calls the same mairie360/CICD release, v4.12.0 or later (the
-// first one with the GDPR controls). This guard fails when a workflow falls behind that release, or
-// when the workflows disagree on the version they call (the `uses:` ref and `cicd_version` must stay
-// equal, since the actions are checked out at `cicd_version`).
-import { readdirSync, readFileSync } from 'node:fs';
+// MAIR-771: the GDPR controls of mairie360/CICD (`gdpr_contract` on CI, `gdpr_marker` and
+// `gdpr_simulation` on promote-prod) only exist from CICD v4.12.0. This guard fails when a workflow
+// of this repo falls behind that release, or when the workflows disagree on the version they call
+// (the `uses:` ref and `cicd_version` must stay equal, since the actions are checked out at
+// `cicd_version`).
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MIN_CICD = [4, 12, 0];
-const WORKFLOW_DIR = join(__dirname, '..', '.github', 'workflows');
-const WORKFLOWS = readdirSync(WORKFLOW_DIR).filter((name) => /\.ya?ml$/.test(name)).sort();
+const WORKFLOWS = ['cicd.yml', 'gdpr-pr.yml', 'promote-staging.yml', 'promote-prod.yml'];
 
 const readWorkflow = (name: string): string =>
-  readFileSync(join(WORKFLOW_DIR, name), 'utf8');
+  readFileSync(join(__dirname, '..', '.github', 'workflows', name), 'utf8');
 
 const parseVersion = (raw: string): number[] | null => {
   const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(raw);
@@ -37,15 +37,26 @@ const cicdVersions = (workflow: string): string[] =>
 
 describe('MAIR-771 CICD release carrying the GDPR controls', () => {
   it('every workflow calls the same CICD release, v4.12.0 or later', () => {
-    const seen = WORKFLOWS.flatMap((name) =>
-      cicdVersions(readWorkflow(name)).map((version) => ({ name, version })),
-    );
-    expect(seen.length).toBeGreaterThan(0);
+    const seen = WORKFLOWS.flatMap((name) => {
+      const versions = cicdVersions(readWorkflow(name));
+      expect({ name, calls: versions.length > 0 }).toEqual({ name, calls: true });
+      return versions.map((version) => ({ name, version }));
+    });
     const expected = seen[0].version;
     expect(seen.filter(({ version }) => version !== expected)).toEqual([]);
     const parsed = parseVersion(expected);
     expect(parsed).not.toBeNull();
     expect(atLeast(parsed as number[], MIN_CICD)).toBe(true);
+  });
+
+  it('CI and the prod promotion hand the AI review its key', () => {
+    for (const name of ['cicd.yml', 'promote-prod.yml']) {
+      const workflow = readWorkflow(name);
+      expect({ name, passesKey: /ANTHROPIC_REVIEW_API_KEY:/.test(workflow) }).toEqual({
+        name,
+        passesKey: true,
+      });
+    }
   });
 
   it('the parser rejects what is not a release and reads SHA pins from their comment', () => {

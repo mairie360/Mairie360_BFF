@@ -1,5 +1,5 @@
 import request from 'supertest';
-import app from '../src/app';
+import { app } from '../src/app';
 import { eddsaToken, useSessionPublicKey } from './support/session-keys';
 
 // MAIR-538: `express.json()` keeps its default 100 kb limit. A larger body must end in the shared envelope with
@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe('MAIR-538 body above the JSON limit', () => {
   it('answers 413 PAYLOAD_TOO_LARGE in the error envelope', async () => {
-    const response = await request(app).post('/example/profile').set('Content-Type', 'application/json').send(tooLarge());
+    const response = await request(app).post('/user/2/about').set('Content-Type', 'application/json').send(tooLarge());
 
     expect(response.status).toBe(413);
     expect(response.headers['content-type']).toMatch(/application\/json/);
@@ -28,7 +28,7 @@ describe('MAIR-538 body above the JSON limit', () => {
   it('answers 413 for a signed-in caller too, and reports nothing as a server error', async () => {
     const stdout = jest.spyOn(process.stdout, 'write');
     const response = await request(app)
-      .post('/example/profile')
+      .post('/user/2/about')
       .set('Authorization', `Bearer ${eddsaToken(1)}`)
       .set('Content-Type', 'application/json')
       .send(tooLarge());
@@ -39,7 +39,7 @@ describe('MAIR-538 body above the JSON limit', () => {
 
   it('keeps accepting a body under the limit (parsed, then answered by the route as usual)', async () => {
     const response = await request(app)
-      .post('/example/profile')
+      .post('/user/2/about')
       .set('Authorization', `Bearer ${eddsaToken(1)}`)
       .send({ blob: 'x'.repeat(1024) });
 

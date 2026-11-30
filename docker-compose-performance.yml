@@ -1,19 +1,19 @@
-# Isolated performance test stack of the BFF.
+# Isolated performance test stack for the Mairie360 BFF.
 #
-#   ./performance_test.sh                     (local)
+#   ./performance_test.sh                 (local)
 #   IMAGE_REF=<image> ./performance_test.sh   (CI: the image published by release-dev)
 #
 # The BFF under test is never built by this file: it runs the image named by
 # IMAGE_REF, which the CI sets to the dev image built once by release-dev and
 # then promoted to staging and prod. When IMAGE_REF is empty, the script builds
-# bff-template:local from development.Dockerfile first (NODE_AUTH_TOKEN and ./.npmrc
+# bff-mairie360:local from development.Dockerfile first (NODE_AUTH_TOKEN and ./.npmrc
 # are needed to read the @mairie360/* packages).
 #
-# k6-perf-test fails when a threshold of load-test.js is exceeded.
-#
-# Template values: on the lines marked #change ..., replace `template` with the BFF name and
-# 4000 with its port, and add the upstream APIs the BFF calls (with their *-ready probe) next to core-api,
-# as in docker-compose-security.yml. Seed in init-test.sql the rows load-test.js reads.
+# k6-perf-test fails when a threshold of load-test.js is exceeded. load-test.js declares one
+# handler per operation of contracts/openapi.json through the shared OpenAPI coverage module
+# (mairie360/CICD tests/k6/coverage.js, cloned into cicd-repo/ by performance_test.sh or checked
+# out by the CI job): k6 aborts at init when an operation has no handler, and fails its
+# `operations_uncovered` threshold when a handler does not send its request.
 
 volumes:
   postgres-data:
@@ -34,7 +34,7 @@ services:
   postgres:
     image: ${DB_IMAGE:-ghcr.io/mairie360/database:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-perf-db #change bff name
+    container_name: bff-mairie360-perf-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -55,7 +55,7 @@ services:
     # Database >= MAIR-413 only seeds the template admin (users.id = 1) with -Dallow_template_admin=true.
     image: ${LIQUIBASE_IMAGE:-ghcr.io/mairie360/liquibase-migrations:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-perf-liquibase #change bff name
+    container_name: bff-mairie360-perf-liquibase
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,22 +73,24 @@ services:
 
   seeder:
     image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
-    container_name: bff-template-perf-seeder #change bff name
+    container_name: bff-mairie360-perf-seeder
     depends_on:
       liquibase:
         condition: service_completed_successfully
     volumes:
       - ./init-test.sql:/init-test.sql:ro
+      # Volume seed of the load test (MAIR-474): 10 000 agents, 2 000 groups, their sessions.
+      - ./init-perf.sql:/init-perf.sql:ro
     environment:
       PGPASSWORD: password
     command: >
-      sh -c "psql -v ON_ERROR_STOP=1 -h postgres -U postgres -d mairie_360_database -f /init-test.sql"
+      sh -c "psql -v ON_ERROR_STOP=1 -h postgres -U postgres -d mairie_360_database -f /init-test.sql -f /init-perf.sql"
     networks:
       - backend
 
   redis:
     image: redis:8.4.0-bookworm@sha256:c22af04bb576503bf16b3e34a1fd2fd82de0f765afd866d2e380145e0af30d78
-    container_name: bff-template-perf-redis #change bff name
+    container_name: bff-mairie360-perf-redis
     expose:
       - "6379"
     volumes:
@@ -101,22 +103,39 @@ services:
       timeout: 5s
       retries: 5
 
+  # Fake Resend API (MAIR-552): answers the e-mails Core sends for POST /auth/forgot_password
+  # (tests/fake-resend/README.md).
+  fake-resend:
+    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    container_name: bff-mairie360-perf-fake-resend
+    command: ["--port", "8080", "--global-response-templating"]
+    volumes:
+      - ./tests/fake-resend/mappings:/home/wiremock/mappings:ro
+    expose:
+      - "8080"
+    networks:
+      - backend
+
   core-api:
     image: ${CORE_API_IMAGE:-ghcr.io/mairie360/core-api:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-perf-core-api #change bff name
+    container_name: bff-mairie360-perf-core-api
     depends_on:
+      fake-resend:
+        condition: service_started
       liquibase:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     environment:
       # Lift the API rate limit (MAIR-425): the scan and the load test hammer it as one user.
       RATE_LIMIT_ENABLED: "false"
-      # Core refuses to start without its Resend configuration (MAIR-522). No route of this BFF sends an
-      # e-mail, so the key is fake and the URL never called.
+      # Core sends the password e-mails through Resend (MAIR-522): here the fake one.
       RESEND_API_KEY: "re_fake_local"
-      RESEND_BASE_URL: "http://fake-resend.invalid"
+      RESEND_BASE_URL: "http://fake-resend:8080"
       EMAIL_DOMAIN: "mairie360.local"
       <<: *db-env
       HOST: "0.0.0.0"
@@ -128,16 +147,21 @@ services:
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
       JWT_TIMEOUT: 3600
+      # MAIR-805: seals the TOTP secrets (stack_secrets.sh), the second factor answers 503 without it.
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?TOTP_ENCRYPTION_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
+      # MAIR-810: the WebAuthn relying party, so the administrator can allow passkeys and the sign-in answers its refusals.
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_ORIGIN: http://localhost
     expose:
       - "3000"
     networks:
       - backend
-    # The published image is distroless (no shell, no curl): its readiness is probed
-    # from the core-api-ready container below.
+    # L'image publiée est "distroless" (ni shell ni curl) : la disponibilité est
+    # sondée depuis le conteneur core-api-ready ci-dessous.
 
   core-api-ready:
     image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
-    container_name: bff-template-perf-core-api-ready #change bff name
+    container_name: bff-mairie360-perf-core-api-ready
     depends_on:
       core-api:
         condition: service_started
@@ -147,24 +171,94 @@ services:
     networks:
       - backend
 
-  # Sessions are resolved by BFF User (GET /me): remove this service if the BFF does not call it.
-  bff-user:
-    image: ${BFF_USER_IMAGE:-ghcr.io/mairie360/bff-user:${UPSTREAM_TAG:-dev}}
+  # BFF_Project and its Project API serve the projects without a group of GET /admin/projects-without-group.
+  project-api:
+    image: ${PROJECT_API_IMAGE:-ghcr.io/mairie360/project-api:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-perf-bff-user #change bff name
+    container_name: bff-mairie360-perf-project-api
+    depends_on:
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      # mairie360_api_lib >= 6 only lifts its rate limit with a rate of 0 (RATE_LIMIT_ENABLED is ignored).
+      RATE_LIMIT_PER_SECOND: "0"
+      # Lift the API rate limit (MAIR-425): the scan and the load test hammer it as one user.
+      RATE_LIMIT_ENABLED: "false"
+      <<: *db-env
+      HOST: "0.0.0.0"
+      PORT: 3001
+      REDIS_URL: redis://redis:6379
+      PUBLIC_URL: http://project-api:3001
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
+      JWT_TIMEOUT: 3600
+    expose:
+      - "3001"
+    networks:
+      - backend
+
+  project-api-ready:
+    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    container_name: bff-mairie360-perf-project-api-ready
+    depends_on:
+      project-api:
+        condition: service_started
+    # /ready answers 503 until Postgres and Redis are reachable; each try is bounded (26 x 7 s, about 3 min).
+    command: >
+      sh -c 'i=0; until curl -fsS --max-time 5 http://project-api:3001/ready >/dev/null; do
+      i=$$((i+1)); if [ $$i -ge 26 ]; then echo "project-api not ready after 3 min"; exit 1; fi;
+      echo "waiting for project-api..."; sleep 2; done; echo "project-api ready"'
+    networks:
+      - backend
+
+  bff-project:
+    image: ${BFF_PROJECT_IMAGE:-ghcr.io/mairie360/bff-project:${UPSTREAM_TAG:-dev}}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    container_name: bff-mairie360-perf-bff-project
+    depends_on:
+      project-api-ready:
+        condition: service_completed_successfully
+      core-api-ready:
+        condition: service_completed_successfully
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 4001
+      CORE_API_URL: core-api
+      CORE_API_PORT: 3000
+      PROJECT_API_URL: project-api
+      PROJECT_API_PORT: 3001
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
+    expose:
+      - "4001"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  bff-mairie360:
+    image: ${IMAGE_REF:-bff-mairie360:local}
+    container_name: bff-mairie360-perf-bff
     depends_on:
       seeder:
         condition: service_completed_successfully
       core-api-ready:
         condition: service_completed_successfully
+      bff-project:
+        condition: service_healthy
     environment:
-      <<: *db-env
       HOST: "0.0.0.0"
       PORT: 4000
-      REDIS_URL: redis://redis:6379
       # MAIR-680: Core's public key only, no JWT_SECRET: every HS256 token is refused.
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
       CORE_API_URL: http://core-api:3000
+      PROJECT_BFF_URL: http://bff-project:4001
+      # The scanners replay the auth routes from a single IP with invalid credentials and tokens on
+      # purpose: the auth rate limits would answer 429 and hide the real responses of the routes.
     expose:
       - "4000"
     networks:
@@ -176,55 +270,27 @@ services:
       retries: 10
       start_period: 40s
 
-  bff-template: #change bff name
-    image: ${IMAGE_REF:-bff-template:local} #change bff name
-    container_name: bff-template-perf-bff #change bff name
-    depends_on:
-      seeder:
-        condition: service_completed_successfully
-      core-api-ready:
-        condition: service_completed_successfully
-      bff-user:
-        condition: service_healthy
-    environment:
-      HOST: "0.0.0.0"
-      PORT: 4000 #change port
-      # MAIR-680: Core's public key only, no JWT_SECRET: every HS256 token is refused.
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
-      CORE_API_URL: http://core-api:3000
-      USER_BFF_URL: http://bff-user:4000
-    expose:
-      - "4000" #change port
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4000/health"] #change port
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 40s
-
   k6-perf-test:
     image: grafana/k6:latest@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
-    container_name: bff-template-perf-k6 #change bff name
+    container_name: bff-mairie360-perf-k6
     depends_on:
-      bff-template: #change bff name
+      bff-mairie360:
         condition: service_healthy
-    # load-test.js declares one handler per operation of the contract through the shared OpenAPI
-    # coverage module (mairie360/CICD tests/k6/coverage.js, cloned into cicd-repo/ by
-    # performance_test.sh or checked out by the CI job): k6 aborts at init when an operation has no
-    # handler, and fails its `operations_uncovered` threshold when a handler does not send its request.
     volumes:
       - ./load-test.js:/load-test.js:ro
-      # The committed contract is the coverage reference (scripts/export-swagger.ts writes it from
-      # the document the BFF serves).
+      # The committed contract is the coverage reference (contracts:check keeps it equal to the
+      # document served by the BFF).
       - ./contracts/openapi.json:/openapi.json:ro
       - ./cicd-repo/tests/k6/coverage.js:/coverage.js:ro
+      - ${JWT_TOKENS_FILE:?JWT_TOKENS_FILE must be set, run ./performance_test.sh}:/tokens.json:ro
     environment:
-      BASE_URL: http://bff-template:4000 #change bff name #change port
-      # k6 cannot sign Ed25519: the token of the seeded user (sub=2) is signed by performance_test.sh
-      # like Core signs it (MAIR-680).
-      USER_JWT: ${USER_JWT:?USER_JWT is signed by performance_test.sh}
+      BASE_URL: http://bff-mairie360:4000
+      # EdDSA tokens of the callers, signed by performance_test.sh with the run's key (MAIR-680).
+      JWT_TOKENS_FILE: /tokens.json
+      ADMIN_JWT: ${ADMIN_JWT:?ADMIN_JWT is signed by stack_secrets.sh, run ./performance_test.sh}
+      PERF_USER_ID: "2"
+      # Load profile of load-test.js: `ci` (default, sized for the 4 vCPU CI runner) or `stress` (MAIR-474).
+      K6_PROFILE: ${K6_PROFILE:-ci}
     command: ["run", "/load-test.js"]
     networks:
       - backend

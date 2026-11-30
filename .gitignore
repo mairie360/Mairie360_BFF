@@ -5,18 +5,20 @@ dist/
 .idea/
 .vscode/
 coverage/
+src/services/generated/
 
-# Written by scripts/export-swagger.ts for the OpenAPI publishing workflow; contracts/ is committed.
 openapi.json
 openapi.yaml
-!contracts/openapi.json
+.npmrc
 
-# Reports written by the security / performance tests
+# Rapports générés par les tests de sécurité / performance
 .zap/*.html
 .zap/*.json
 .zap/*.md
 zap.yaml
 summary.json
+
+!contracts/openapi.json
 
 # mairie360/CICD checkout (shared ZAP / k6 test files), cloned by security_test.sh and
 # performance_test.sh, and by the CI jobs.
@@ -27,5 +29,9 @@ newman-reports/
 
 # GDPR log marker report (gdpr_marker_test.sh, MAIR-290): raw container logs, never committed.
 /gdpr-report/
-# GDPR usage simulation run (gdpr_simulation_test.sh, MAIR-497): raw logs, never committed.
+
+# GDPR usage simulation run (gdpr_simulation_test.sh, MAIR-497): personas, raw logs, never committed.
 /gdpr-simulation/
+
+# Agent dev loop state (watcher pid and log), see agent_dev.sh
+.agent/

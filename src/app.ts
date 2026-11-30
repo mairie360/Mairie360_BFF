@@ -1,22 +1,26 @@
 import 'dotenv/config';
-import {
-  apiOnlyHeaders, errorHandler, noStore, notFoundHandler, parseTrustProxy, requireSession, securityHeaders,
-} from '@mairie360/bffs-lib';
+import { apiOnlyHeaders, errorHandler, notFoundHandler, parseTrustProxy, requestLogger, securityHeaders } from '@mairie360/bffs-lib';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './openapi';
-import healthRouter from './routes/health';
+import { logger } from './logger';
+import adminRouter from './routes/admin';
 import checkApis from './routes/check_apis';
-import exampleRouter from './routes/example';
+import healthRouter from './routes/health';
+import searchRouter from './routes/search';
+import sessionRouter from './routes/session';
+import userRouter from './routes/user';
 
 export const app = express();
 app.disable('x-powered-by');
-// Client IP (req.ip), the key of the lib's createRateLimiter: TRUST_PROXY behind the ingress.
+// Client IP (req.ip) of the request logs: behind the ingress/fronts, set TRUST_PROXY (hop count or
+// trusted subnets) so that req.ip comes from X-Forwarded-For; unset = the TCP peer is the client.
 app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
-// Security headers on every response (helmet, shared by every BFF), /docs included.
+// First: every request gets an id and one JSON log line when it ends (method, route, status, duration; MAIR-531).
+app.use(requestLogger({ logger }));
+// Security headers shared by every BFF, then the stricter API-only ones (default-src 'none') everywhere but
+// /docs. Both run before body parsing, so they also cover body-parse error responses.
 app.use(securityHeaders);
-// API-only surface: stricter headers (`default-src 'none'`...) everywhere but /docs. Mounted before body
-// parsing so they also cover body-parse error responses.
 app.use(apiOnlyHeaders());
 
 app.use(express.json());
@@ -26,18 +30,21 @@ app.use(express.json());
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.get(['/openapi.json', '/swagger.json'], (_req, res) => res.json(openApiDocument));
 
+// Session-bound routers set Cache-Control: no-store and require the Bearer header themselves (MAIR-429).
 app.use('/health', healthRouter);
 app.use('/check_apis', checkApis);
-// Session-bound routers: never cached by a proxy or the browser (noStore), and a 401 before any
-// upstream call unless `Authorization: Bearer <token>` carries a session Core signed (requireSession):
-// verified with Core's public key JWT_PUBLIC_KEY (EdDSA, expiry, positive `sub`; MAIR-474, MAIR-680),
-// HS256 tokens are refused (bffs-lib >= 3, JWT_SECRET is ignored). The verified token is forwarded upstream.
-app.use('/example', noStore, requireSession, exampleRouter);
+app.use('/user', userRouter);
+app.use('/session', sessionRouter);
+// Alias kept for the fronts and the BFFs that call GET /me.
+app.use('/', sessionRouter);
+app.use('/admin', adminRouter);
+// The header's global search, over every business API (noStore + requireSession in the router).
+app.use('/search', searchRouter);
 
 // Unknown routes and every error end in the shared envelope `{ error: { code, message, details } }`:
-// the status of the error is kept (400 for an unparsable body, 401, 404, 502, 503...) and anything
+// the status of the error is kept (400 for an unparsable body, 401, 404, 409, 502, 503...) and anything
 // unexpected becomes a 500 without leaking its message.
 app.use(notFoundHandler);
-app.use(errorHandler());
+app.use(errorHandler({ logger }));
 
 export default app;

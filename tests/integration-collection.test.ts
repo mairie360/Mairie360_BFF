@@ -18,8 +18,9 @@ const contract = JSON.parse(readFileSync(join(__dirname, '..', 'contracts', 'ope
   paths: Record<string, Record<string, unknown>>;
 };
 
-// Routes the collection calls on the BFF that are not operations of the contract (served by the app anyway).
-const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route'];
+// Routes the collection calls on the BFF that are not operations of the contract (served by the app anyway,
+// or removed on purpose: an administrator never changes the password of an account, the route answers 404).
+const OUTSIDE_CONTRACT = ['GET /openapi.json', 'GET /newman/unknown-route', 'PATCH /admin/users/{}/password'];
 
 type Flat = { name: string; folder: string; request: Request; tests: string[] };
 
@@ -69,15 +70,15 @@ describe('newman integration collection (MAIR-262)', () => {
     expect(names).toEqual(expect.arrayContaining([
       'MAIR-680 HS256 JWT of the administrator is rejected',
       "MAIR-680 EdDSA JWT signed with another key under Core's kid is rejected",
-      "MAIR-680 The administrator's HS256 JWT cannot read the profile",
+      "MAIR-680 The administrator's HS256 JWT cannot create accounts",
     ]));
   });
 
-  it('commits no secret: the JWT secret and the tokens of the environment are empty', () => {
+  it('commits no secret: the tokens of the environment are empty', () => {
     const byKey = Object.fromEntries(environment.values.map(({ key, value }) => [key, value]));
     expect(byKey.baseUrl).toMatch(/^http:\/\/localhost:\d+$/);
     expect(byKey).not.toHaveProperty('jwt_secret');
-    for (const key of ['jwt_admin', 'jwt_agent']) {
+    for (const key of ['jwt', 'jwt_admin', 'jwt_agent', 'jwt_forged', 'jwt_hs256', 'refresh_token', 'test_user_email']) {
       expect(byKey[key]).toBe('');
     }
   });

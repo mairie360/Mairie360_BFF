@@ -13,19 +13,19 @@ REPORT_DIR="gdpr-report"
 # The CI exports IMAGE_REF (the image promoted to staging). Locally, build the BFF under test from
 # development.Dockerfile (NODE_AUTH_TOKEN and ./.npmrc are needed to read the @mairie360/* packages).
 if [ -z "${IMAGE_REF:-}" ]; then
-  LOCAL_IMAGE="bff-template:local" #change bff name
-  echo "==> [0/4] Building $LOCAL_IMAGE from development.Dockerfile..."
-  docker build -f development.Dockerfile -t "$LOCAL_IMAGE" \
+  echo "==> [0/4] Building bff-mairie360:local from development.Dockerfile..."
+  docker build -f development.Dockerfile -t bff-mairie360:local \
     --secret id=npmrc,src=.npmrc \
     --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
     . || exit 1
-  export IMAGE_REF="$LOCAL_IMAGE"
+  export IMAGE_REF="bff-mairie360:local"
 fi
 export IMAGE_REF
 echo "==> BFF under test: $IMAGE_REF"
 
-# Fresh Ed25519 session key pair for this run and the JWTs signed with it like Core signs them
-# (MAIR-474, MAIR-680): nothing is signed with a committed key.
+# Fresh Ed25519 key pair for this run (MAIR-428, MAIR-680): Core signs the session JWTs with it, the
+# BFF only gets the public key; ADMIN_JWT (sub=1, 4 hours) is signed like Core signs it. Nothing is
+# committed.
 # shellcheck source=stack_secrets.sh
 source ./stack_secrets.sh || exit 1
 
@@ -79,6 +79,15 @@ echo "==> [4/4] Searching the logs for the marker..."
 docker run --rm -v "$PWD/$REPORT_DIR:/report" -v "$PWD/$CICD_DIR/tests/gdpr:/engine:ro" \
   node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 node /engine/marker/scan.mjs /report
 EXIT_CODE=$?
+
+# The scanner searches the marker's values and the captures marked sensitive, not the env values the
+# journey sends: the admin JWT of the run is searched here, whole and by its signature (what survives a
+# truncated line), and never printed.
+if grep -qF -e "$ADMIN_JWT" -e "${ADMIN_JWT##*.}" "$REPORT_DIR/containers.log"; then
+  echo "The admin JWT of the run appears in the container logs."
+  printf '\n**❌ The admin JWT of the run appears in the container logs.**\n' >> "$REPORT_DIR/summary.md"
+  EXIT_CODE=1
+fi
 
 echo "----------------------------------------"
 echo "Final exit code: $EXIT_CODE"

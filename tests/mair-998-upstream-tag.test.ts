@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const OWN_IMAGE = 'bff-template';
+const OWN_IMAGE = 'bff-mairie360';
 const STAGE_TAG = '${UPSTREAM_TAG:-dev}';
 const ROOT = join(__dirname, '..');
 

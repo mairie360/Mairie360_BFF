@@ -1,30 +1,228 @@
-# Runs the BFF alone against a Core API reachable from the host (CORE_API_URL, default: the host's
-# port 3000). Build with the GitHub Packages secrets:
-#   NODE_AUTH_TOKEN=... docker compose up --build
-# The full isolated stacks (database, Core API, BFF User...) are docker-compose-security.yml and
-# docker-compose-performance.yml.
-services:
-  bff-template: #change bff name
-    build:
-      context: .
-      secrets:
-        - npmrc
-        - node_auth_token
-    ports:
-      - "4000:4000" #change port
-    environment:
-      PORT: 4000 #change port
-      CORE_API_URL: ${CORE_API_URL:-http://host.docker.internal:3000}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4000/health"] #change port
-      interval: 30s
-      timeout: 5s
-      retries: 3
+volumes:
+  postgres-data:
+  redis-data:
+  bff-mairie360-target:
 
 secrets:
   npmrc:
     file: ./.npmrc
   node_auth_token:
     environment: NODE_AUTH_TOKEN
+
+networks:
+  backend:
+    name: ${USER_BACKEND_NETWORK:-bff_mairie360_backend}
+
+x-common-env: &common-env
+  HOST: "0.0.0.0"
+  PORT: 4000
+  REDIS_URL: redis://redis:6379
+  DB_TYPE: postgres
+  DB_NAME: mairie_360_database
+  DB_USER: postgres
+  DB_HOST: postgres
+  DB_PASSWORD: password
+  DB_PORT: 5432
+
+x-depends-on: &depends-on
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+# x-healthcheck: &healthcheck
+#   test: ["CMD", "curl", "-f", "http://localhost:4000"]
+#   interval: 10s
+#   timeout: 5s
+#   retries: 5
+
+x-service: &service-template
+  image: ghcr.io/mairie360/service_name:1.0.0
+  pull_policy: always
+  restart: always
+  expose:
+    - "4000"
+  networks:
+    - backend
+  # healthcheck:
+  #   <<: *healthcheck
+
+services:
+  postgres:
+    image: ghcr.io/mairie360/database:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    restart: always
+    container_name: mairie360-db-bff-mairie360
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: mairie_360_database
+    expose:
+      - "5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  liquibase:
+    image: ghcr.io/mairie360/liquibase-migrations:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    container_name: mairie360-liquibase-bff-mairie360
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/mairie_360_database
+      LIQUIBASE_COMMAND_USERNAME: ${DB_USER:-postgres}
+      LIQUIBASE_COMMAND_PASSWORD: ${DB_PASSWORD:-password}
+      LIQUIBASE_SEARCH_PATH: /migrations
+    # Database >= MAIR-413 only seeds the template admin (users.id = 1) with -Dallow_template_admin=true.
+    command: >
+      --changelog-file=changelog.xml
+      update
+      -Dallow_template_admin=true
+    networks:
+      - backend
+
+  redis:
+    image: redis:8.4.0-bookworm@sha256:c22af04bb576503bf16b3e34a1fd2fd82de0f765afd866d2e380145e0af30d78
+    container_name: mairie360-redis-bff-mairie360 #change api name
+    restart: always
+    expose:
+      - "6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Fake Resend API (MAIR-552): records the e-mails Core sends (tests/fake-resend/README.md).
+  fake-resend:
+    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    container_name: fake-resend-bff-mairie360-developpement
+    command: ["--port", "8080", "--global-response-templating"]
+    volumes:
+      - ./tests/fake-resend/mappings:/home/wiremock/mappings:ro
+    ports:
+      - "8025:8080"
+    networks:
+      - backend
+
+  core:
+    container_name: core-bff-mairie360-developpement
+    image: ghcr.io/mairie360/core-api:${UPSTREAM_TAG:-dev}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 3000
+      REDIS_URL: redis://redis:6379
+      DB_TYPE: postgres
+      DB_NAME: mairie_360_database
+      DB_USER: postgres
+      DB_HOST: postgres
+      DB_PASSWORD: password
+      DB_PORT: 5432
+      PUBLIC_URL: http://core.development.mairie360.fr
+      JWT_SECRET: b"secret"
+      # MAIR-680: Ed25519 session keys, taken from the shell and never committed. Unset, Core signs
+      # HS256 tokens with JWT_SECRET, which the BFF refuses (bffs-lib >= 3): `source ./stack_secrets.sh`
+      # before `docker compose up` so Core signs EdDSA tokens.
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      # mairie360_api_lib >= 2.0 refuses the well-known b"secret" without this flag. Local stack only:
+      # a deployment uses no JWT_SECRET at all (MAIR-680).
+      JWT_ALLOW_WEAK_SECRET: "true"
+      JWT_TIMEOUT: 3600
+      # Core sends the password e-mails through Resend (MAIR-522): the fake one by default, which records them.
+      # Real e-mails: RESEND_API_KEY=re_… RESEND_BASE_URL=https://api.resend.com EMAIL_DOMAIN=mairie360-eip.fr
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_fake_local}
+      RESEND_BASE_URL: ${RESEND_BASE_URL:-http://fake-resend:8080}
+      EMAIL_DOMAIN: ${EMAIL_DOMAIN:-mairie360.local}
+    depends_on:
+      fake-resend:
+        condition: service_started
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:3000/health"] # <--- Doit être 3000
+    #   interval: 5s
+    #   timeout: 2s
+    #   retries: 3
+    #   start_period: 10s
+  
+  #add other apis if needed
+
+  bff-mairie360:
+    container_name: bff-mairie360-developpement
+    build:
+      context: .
+      dockerfile: development.Dockerfile
+      secrets:
+        - npmrc
+        - node_auth_token
+    # Mode synchronisation en temps réel (Docker Compose V2)
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package.json
+    ports:
+      - "4000:4000"
+    networks:
+      - backend
+    environment:
+      # Le BFF n'accède ni à PostgreSQL ni à Redis : tout passe par Core API.
+      HOST: "0.0.0.0"
+      PORT: 4000
+      # MAIR-680: the public key of the Core that signs this stack's sessions (local or remote), from the
+      # shell (`source ./stack_secrets.sh` gives a pair only for a Core started here with it). Required:
+      # bffs-lib >= 3 refuses HS256 tokens and ignores JWT_SECRET, so the BFF does not start without it.
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      # IMPORTANT : On utilise le nom du service Docker pour communiquer
+      CORE_API_URL: "http://core:3000"
+    volumes:
+      - /app/node_modules # Isolation des modules pour éviter les conflits OS (Mac/Windows vs Linux)
+    # depends_on:
+    #   core:
+    #     condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  nginx:
+    image: nginx:1.29.1-bookworm@sha256:8adbdcb969e2676478ee2c7ad333956f0c8e0e4c5a7463f4611d7a2e7a7ff5dc
+    restart: always
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    ports:
+      - "80:80"
+    networks:
+      - backend
+    depends_on:
+      bff-mairie360: #change bff name
+        condition: service_healthy
+    extra_hosts:
+          - "bff-mairie360.development.mairie360.fr:127.0.0.1" #change bff name

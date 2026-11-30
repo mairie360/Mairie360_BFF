@@ -1,14 +1,15 @@
-# GDPR usage simulation stack (MAIR-497): the marker stack of MAIR-290 with the
-# `gdpr-simulation` runner of mairie360/CICD (tests/gdpr/simulation), which plays
-# gdpr-simulation.yaml with fictitious personas. gdpr_simulation_test.sh then runs the purge and the
-# database checks, and saves the logs of every container and the Redis keys. Test stack only: the
-# runner refuses to start without GDPR_SIMULATION=test-stack. No published port.
+# GDPR usage simulation stack (MAIR-497) for the Mairie360 BFF, test stack only: the services of
+# docker-compose-gdpr-marker.yml (docker-compose-integration.yml's published Core API image, seeded
+# database, Redis, fake Resend, on Database main's dev images with the GDPR schema) plus the
+# `gdpr-simulation` runner of mairie360/CICD (tests/gdpr/simulation), which plays gdpr-simulation.yaml
+# with fictitious personas through the BFF. gdpr_simulation_test.sh then back-dates and purges the
+# rows of the run, checks the database and saves the logs of every container.
 #
-#   GDPR_SIMULATION=test-stack ./gdpr_simulation_test.sh                    (local: builds bff-template:local)
-#   GDPR_SIMULATION=test-stack IMAGE_REF=<image> ./gdpr_simulation_test.sh  (CI: the image promoted to staging)
+#   GDPR_SIMULATION=test-stack ./gdpr_simulation_test.sh                    (local)
+#   GDPR_SIMULATION=test-stack IMAGE_REF=<image> ./gdpr_simulation_test.sh  (CI: the staging image)
 #
-# Template values: like docker-compose-gdpr-marker.yml, replace `template` with the BFF name on the
-# lines marked #change ..., and add the upstream APIs the BFF calls next to core-api.
+# The session key pair and ADMIN_JWT come from stack_secrets.sh (fresh Ed25519 key pair per run,
+# MAIR-428, MAIR-680).
 
 volumes:
   postgres-data:
@@ -25,14 +26,11 @@ x-db-env: &db-env
   DB_HOST: postgres
   DB_PORT: 5432
 
-# Own project name: the default one (the folder) is shared with the repo's other compose files,
-# whose postgres-data / redis-data volumes `down -v` would otherwise delete.
-name: bff-template-gdpr-sim
 services:
   postgres:
     image: ${DB_IMAGE:-ghcr.io/mairie360/database:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-sim-db #change bff name
+    container_name: bff-mairie360-sim-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -53,7 +51,7 @@ services:
     # Database >= MAIR-413 only seeds the template admin (users.id = 1) with -Dallow_template_admin=true.
     image: ${LIQUIBASE_IMAGE:-ghcr.io/mairie360/liquibase-migrations:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-sim-liquibase #change bff name
+    container_name: bff-mairie360-sim-liquibase
     depends_on:
       postgres:
         condition: service_healthy
@@ -71,7 +69,7 @@ services:
 
   seeder:
     image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
-    container_name: bff-template-sim-seeder #change bff name
+    container_name: bff-mairie360-sim-seeder
     depends_on:
       liquibase:
         condition: service_completed_successfully
@@ -86,7 +84,7 @@ services:
 
   redis:
     image: redis:8.4.0-bookworm@sha256:c22af04bb576503bf16b3e34a1fd2fd82de0f765afd866d2e380145e0af30d78
-    container_name: bff-template-sim-redis #change bff name
+    container_name: bff-mairie360-sim-redis
     expose:
       - "6379"
     volumes:
@@ -99,11 +97,26 @@ services:
       timeout: 5s
       retries: 5
 
+  # Fake Resend API (MAIR-552): answers the e-mails Core sends for POST /auth/forgot_password
+  # (tests/fake-resend/README.md).
+  fake-resend:
+    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    container_name: bff-mairie360-sim-fake-resend
+    command: ["--port", "8080", "--global-response-templating"]
+    volumes:
+      - ./tests/fake-resend/mappings:/home/wiremock/mappings:ro
+    expose:
+      - "8080"
+    networks:
+      - backend
+
   core-api:
     image: ${CORE_API_IMAGE:-ghcr.io/mairie360/core-api:${UPSTREAM_TAG:-dev}}
     pull_policy: ${UPSTREAM_PULL_POLICY:-always}
-    container_name: bff-template-sim-core-api #change bff name
+    container_name: bff-mairie360-sim-core-api
     depends_on:
+      fake-resend:
+        condition: service_started
       liquibase:
         condition: service_completed_successfully
       redis:
@@ -112,13 +125,11 @@ services:
       - 8.8.8.8
       - 1.1.1.1
     environment:
-      # Lift the API rate limit (MAIR-425): the journey hammers it as one user.
+      # Lift the API rate limit (MAIR-425): the scan and the load test hammer it as one user.
       RATE_LIMIT_ENABLED: "false"
-      # Core refuses to start without its Resend configuration (MAIR-522). No route of this BFF sends an
-      # e-mail, so the key is fake and the URL never called (a BFF whose journeys read the e-mails Core
-      # sends runs a WireMock fake Resend here instead, see BFF_user).
+      # Core sends the password e-mails through Resend (MAIR-522): here the fake one.
       RESEND_API_KEY: "re_fake_local"
-      RESEND_BASE_URL: "http://fake-resend.invalid"
+      RESEND_BASE_URL: "http://fake-resend:8080"
       EMAIL_DOMAIN: "mairie360.local"
       <<: *db-env
       HOST: "0.0.0.0"
@@ -134,26 +145,27 @@ services:
       - "3000"
     networks:
       - backend
-    # The published image is distroless (no shell, no curl): its readiness is probed
-    # from the core-api-ready container below.
+    # L'image publiée est "distroless" (ni shell ni curl) : la disponibilité est
+    # sondée depuis le conteneur core-api-ready ci-dessous.
 
   core-api-ready:
     image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
-    container_name: bff-template-sim-core-api-ready #change bff name
+    container_name: bff-mairie360-sim-core-api-ready
     depends_on:
       core-api:
         condition: service_started
-    # Bounded (3 minutes): an API that never answers fails the stack instead of hanging the run.
+    # Bounded wait (90 tries, 3 min): an upstream that never answers fails `docker compose up` instead of
+    # blocking the gate until the job timeout.
     command: >
-      sh -c 'for i in $$(seq 90); do
-      if curl -fsS http://core-api:3000/health >/dev/null; then echo "core-api ready"; exit 0; fi;
-      echo "waiting for core-api..."; sleep 2; done; echo "core-api not ready after 3 minutes"; exit 1'
+      sh -c 'i=0; until curl -fsS http://core-api:3000/health >/dev/null; do
+      i=$$((i+1)); if [ $$i -ge 90 ]; then echo "core-api not ready after 3 min"; exit 1; fi;
+      echo "waiting for core-api..."; sleep 2; done; echo "core-api ready"'
     networks:
       - backend
 
-  bff-template: #change bff name
-    image: ${IMAGE_REF:-bff-template:local} #change bff name
-    container_name: bff-template-sim-bff #change bff name
+  bff-mairie360:
+    image: ${IMAGE_REF:-bff-mairie360:local}
+    container_name: bff-mairie360-sim-bff
     depends_on:
       seeder:
         condition: service_completed_successfully
@@ -161,17 +173,18 @@ services:
         condition: service_completed_successfully
     environment:
       HOST: "0.0.0.0"
-      PORT: 4000 #change port
+      PORT: 4000
       # MAIR-680: Core's public key only, no JWT_SECRET: every HS256 token is refused.
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is generated by stack_secrets.sh, run the matching *_test.sh script}
       CORE_API_URL: http://core-api:3000
-      # Add the other upstream URLs of the BFF here (PROJECT_API_URL: http://project-api:3001...).
+      # The scanners replay the auth routes from a single IP with invalid credentials and tokens on
+      # purpose: the auth rate limits would answer 429 and hide the real responses of the routes.
     expose:
-      - "4000" #change port
+      - "4000"
     networks:
       - backend
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4000/health"] #change port
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -179,21 +192,21 @@ services:
 
   gdpr-simulation:
     image: node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
-    container_name: bff-template-sim-marker #change bff name
+    container_name: bff-mairie360-sim-runner
     user: "${GDPR_UID:-0}:${GDPR_GID:-0}"
     depends_on:
-      bff-template: #change bff name
+      bff-mairie360:
         condition: service_healthy
     environment:
-      # Admin JWT of the run (sub=1, the seeded Admin), EdDSA, signed by stack_secrets.sh like Core.
-      ADMIN_JWT: ${ADMIN_JWT:?ADMIN_JWT is generated by stack_secrets.sh, run gdpr_simulation_test.sh}
       # The engine refuses to run without it (test stacks only).
       GDPR_SIMULATION: ${GDPR_SIMULATION:?GDPR_SIMULATION=test-stack must be set, run gdpr_simulation_test.sh}
       HOME: /tmp
+      # Admin JWT of the run (sub=1, the seeded Admin), EdDSA, signed by stack_secrets.sh like Core.
+      ADMIN_JWT: ${ADMIN_JWT:?ADMIN_JWT is generated by stack_secrets.sh, run gdpr_simulation_test.sh}
     volumes:
       - ./cicd-repo/tests/gdpr:/engine:ro
-      - ./gdpr-marker.yaml:/journey/gdpr-marker.yaml:ro
       - ./gdpr-simulation.yaml:/journey/gdpr-simulation.yaml:ro
+      - ./gdpr-marker.yaml:/journey/gdpr-marker.yaml:ro
       - ./gdpr-simulation:/run
     # The engine is copied out of the read-only mount before `npm ci` (no root-owned node_modules
     # in the host's cicd-repo/), like the marker runner (tests/gdpr/marker/run.sh).

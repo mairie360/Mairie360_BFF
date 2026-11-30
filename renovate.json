@@ -5,8 +5,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Keeps cicd_version aligned with the mairie360/CICD tag of the reusable workflow",
-      "fileMatch": ["^\\.github/workflows/(cicd|gdpr-pr)\\.yml$"],
+      "description": "Garde cicd_version aligné avec le tag mairie360/CICD utilisé par le workflow réutilisable",
+      "fileMatch": [
+        "^\\.github/workflows/(cicd|promote-staging|promote-prod|gdpr-pr)\\.yml$"
+      ],
       "matchStrings": [
         "cicd_version:\\s*[\"']?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)[\"']?"
       ],
