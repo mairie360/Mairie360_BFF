@@ -22928,6 +22928,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load the dashboard of the signed-in user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Data read from Core API, Project API, Calendar API, ELearning API and Message API in one parallel wave, within the session scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardBootstrap"];
+                    };
+                };
+                /** @description Missing or invalid session, or session refused by an upstream API */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description User profile unavailable: Core API unreachable, failed or answered an invalid body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark the welcome tour as done
+         * @description Records in Core API that the signed-in user finished or skipped the welcome tour, so `/dashboard/bootstrap` answers `onboardingCompleted: true` from then on. No body; idempotent.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Recorded (also when it already was) */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing or invalid session, or session refused by Core API */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API unreachable, failed or answered an invalid body: nothing is recorded, the tour shows again next time */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Core API is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -32133,6 +32278,79 @@ export interface components {
             };
             nextContentId?: string;
             redirectUrl?: string;
+        };
+        DashboardBootstrap: {
+            userFirstName: string;
+            projects: {
+                id: string;
+                title: string;
+                progress: number;
+                /** @enum {string} */
+                status: "todo" | "in-progress" | "review" | "done";
+                dueDate: string;
+            }[];
+            tasks: {
+                id: string;
+                title: string;
+                dueDate: string;
+                /** @enum {string} */
+                priority: "high" | "medium" | "low";
+                completed: boolean;
+                projectId: string;
+            }[];
+            events: {
+                id: string | number;
+                title: string;
+                date: string;
+                startTime?: string;
+                location?: string;
+            }[];
+            metrics: {
+                totalProjects: number | null;
+                /** @description Occurrences of the user's events starting during `eventsPeriod` (recurring events expanded), like the month view of the calendar; null when Calendar API is unavailable */
+                eventsThisMonth: number | null;
+                /** @description Period counted by `eventsThisMonth` */
+                eventsPeriod: {
+                    /** @description First day of the current Europe/Paris calendar month (YYYY-MM-DD) */
+                    from: string;
+                    /** @description Last day of the current Europe/Paris calendar month (YYYY-MM-DD) */
+                    to: string;
+                };
+            };
+            sources: {
+                /** @enum {string} */
+                projects: "available" | "unavailable";
+                /** @enum {string} */
+                tasks: "available" | "unavailable";
+                /** @enum {string} */
+                calendar: "available" | "unavailable";
+                /** @enum {string} */
+                trainings: "available" | "unavailable";
+                /** @enum {string} */
+                messages: "available" | "unavailable";
+            };
+            /** @description Last name from Core API (empty string when it has none) */
+            userLastName: string;
+            /** @description Role of the user: Core's profile, else the `role` claim of the token; null when neither has one */
+            userRole: string | null;
+            /** @description Name of the municipality of the instance (`MAIRIE_NAME`), null when not configured */
+            communeName: string | null;
+            /** @description The first 3 trainings of the user from ELearning API: unfinished first (in progress, then to do), then done; soonest due date first inside each group, none last */
+            trainings: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                status: "todo" | "in-progress" | "done";
+                completedModules: number;
+                totalModules: number;
+                progress: number;
+                /** @description Date the training should be completed by (YYYY-MM-DD), null when it has none */
+                dueDate: string | null;
+            }[];
+            /** @description Unread messages of the user over their chats (Message API), for the Messagerie badge; null when Message API is unavailable (`sources.messages`) */
+            unreadMessages: number | null;
+            /** @description Whether the user finished or skipped the welcome tour (Core API preferences): false shows the tour, true never again; null when Core API could not tell (show nothing) */
+            onboardingCompleted: boolean | null;
         };
         PasskeyRegisterOptionsResponse: {
             /**

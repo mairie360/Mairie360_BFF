@@ -47,6 +47,7 @@ import certificateRouter from './routes/Elearning/certificate';
 import certificatesRouter from './routes/Elearning/certificates';
 import contentFileRouter from './routes/Elearning/content_file';
 import trainingTimeRouter from './routes/Elearning/training_time';
+import dashboardRouter from './routes/dashboard';
 import messagesRouter from './routes/Messages';
 
 export const app = express();
@@ -118,6 +119,9 @@ app.use('/elearning/certificates', elearningSession, certificatesRouter);
 app.use('/elearning/admin/courses', elearningSession, adminCoursesRouter, adminLearnersRouter);
 app.use('/elearning/admin/agents', elearningSession, adminAgentsRouter);
 app.use('/elearning/admin/stats', elearningSession, adminStatsRouter);
+
+// Dashboard module: read-only aggregation over the business APIs, session-bound.
+app.use('/dashboard', noStore, requireSession, dashboardRouter);
 
 // Messaging module: its routes sit at the root (/conversations, /direct-messages, /messaging...), behind noStore and
 // requireSession in the router. Mounted last: the routers above keep their own paths.

@@ -401,6 +401,7 @@ services:
       --working-dir /etc/newman
       --env-var baseUrl=http://bff-mairie360:4000
       --env-var coreUrl=http://core-api:3000
+      --env-var calendarApiUrl=http://calendar-api:3002
       --env-var jwt_admin=${JWT_ADMIN:?JWT_ADMIN must be set, run ./integration_test.sh}
       --env-var jwt_agent=${JWT_AGENT:?JWT_AGENT must be set, run ./integration_test.sh}
       --env-var jwt_maire=${JWT_MAIRE:?JWT_MAIRE must be set, run ./integration_test.sh}

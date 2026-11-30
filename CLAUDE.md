@@ -10,7 +10,8 @@ module at a time. Merged so far: the user module (session context, account / rol
 search, upstream **Core API**) the project module (`/projects`, `/projects-page`, `/project-templates`,
 `/project-groups`, upstream **Project API**), the calendar module (`/calendar`, upstream **Calendar API**) ,
 the messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
-upstream **Message API**) and the e-learning module (`/elearning`, upstream **E-learning API**). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+upstream **Message API**) , the e-learning module (`/elearning`, upstream **E-learning API**) and the dashboard module (`/dashboard`, a read-only
+aggregation over the business APIs). It is an Express 5 + TypeScript HTTP service with no UI of its own.
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -139,6 +140,15 @@ read-only: `PATCH /elearning/profile` answers 404 (checked by newman, outside th
 `tests/elearning*.test.ts`, `tests/mair-1150-elearning-v2-helpers.test.ts`, `tests/app-settings.test.ts`,
 `tests/support/user-fixtures.ts`. k6: `perf/elearning.js` (learners `200001`-`202000`, `catalogRush`). The stacks give
 E-learning API placeholder S3 settings: presigning the course files is a local computation.
+
+### Dashboard module
+
+`src/routes/dashboard.ts` (mounted at `/dashboard` behind `noStore` + `requireSession`), `src/occurrences.ts` (events
+of the month) and `src/clients/dashboardUpstreams.ts` (the five generated API clients on one axios instance). Schemas in
+`src/dashboard-registry.ts`. It adds no upstream; `MAIRIE_NAME` (optional) is the `communeName` of the bootstrap. Its
+tests no longer compare the answer with a published `@mairie360/bff-dashboard-openapi`: no BFF contract is installed.
+Tests: `tests/dashboard*.test.ts`, `tests/occurrences.test.ts`, `tests/support/dashboard-fixtures.ts`. k6:
+`perf/dashboard.js` (`bootstrapRush`, as the agents of the project volume).
 
 ### Adding a module
 

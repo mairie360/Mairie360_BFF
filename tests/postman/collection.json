@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Mairie360 BFF integration tests",
-    "description": "MAIR-262: working checks (the BFF starts, resolves sessions against Core API, main routes) the account lifecycle , the project, the calendar, the messaging and the e-learning journeys the fronts rely on, replayed by newman on docker-compose-integration.yml (./integration_test.sh). The seeded Admin (user 1) and agent (user 2) are impersonated with EdDSA JWTs signed by integration_test.sh with the run's key, like Core signs them (MAIR-680); the test account is created through POST /admin/users (MAIR-225) and deleted at the end.",
+    "description": "MAIR-262: working checks (the BFF starts, resolves sessions against Core API, main routes) the account lifecycle , the project, the calendar, the messaging, the e-learning and the dashboard journeys the fronts rely on, replayed by newman on docker-compose-integration.yml (./integration_test.sh). The seeded Admin (user 1) and agent (user 2) are impersonated with EdDSA JWTs signed by integration_test.sh with the run's key, like Core signs them (MAIR-680); the test account is created through POST /admin/users (MAIR-225) and deleted at the end.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -33332,6 +33332,1176 @@
             }
           ],
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard: Session resolution",
+      "item": [
+        {
+          "name": "Bootstrap without a session is rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Bootstrap with a token signed with another secret is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            },
+            "description": "Well-formed token of the seeded agent signed with another secret: the BFF verifies the signature with Core's public key of this run (JWT_PUBLIC_KEY, MAIR-680) before any upstream call."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// An HS256 token { sub, role, exp } signed with a secret of no service (MAIR-680: Core signs EdDSA only).",
+                  "const cryptoJs = require('crypto-js');",
+                  "const b64url = (words) => cryptoJs.enc.Base64.stringify(words).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "const forge = (sub, secret) => {",
+                  "    const header = b64url(cryptoJs.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "    const payload = b64url(cryptoJs.enc.Utf8.parse(JSON.stringify({ sub, role: 'user', exp: Math.floor(Date.now() / 1000) + 3600 })));",
+                  "    return `${header}.${payload}.${b64url(cryptoJs.HmacSHA256(`${header}.${payload}`, secret))}`;",
+                  "};",
+                  "pm.environment.set('jwt_wrong_secret', forge(pm.environment.get('agent_user_id'), 'not-the-secret-of-this-stack'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 Bootstrap of the seeded administrator (EdDSA, Core's key)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Bootstrap is the dashboard of the Admin, every source available\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.userFirstName).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.projects).to.be.an('array').with.lengthOf.at.most(6);",
+                  "    pm.expect(body.tasks).to.be.an('array').with.lengthOf.at.most(8);",
+                  "    pm.expect(body.events).to.be.an('array').with.lengthOf.at.most(6);",
+                  "    // MAIR-825: ELearning API is not part of this stack, so only the three APIs it runs must be available.",
+                  "    pm.expect({ projects: body.sources.projects, tasks: body.sources.tasks, calendar: body.sources.calendar }).to.eql({ projects: 'available', tasks: 'available', calendar: 'available' });",
+                  "    pm.expect(body.sources.trainings).to.be.oneOf(['available', 'unavailable']);",
+                  "    pm.expect(body.trainings).to.be.an('array').with.lengthOf.at.most(3);",
+                  "    if (body.sources.trainings === 'unavailable') pm.expect(body.trainings).to.eql([]);",
+                  "    // MAIR-1106: Message API is not part of this stack either: the badge is a count when it answers, null otherwise.",
+                  "    pm.expect(body.sources.messages).to.be.oneOf(['available', 'unavailable']);",
+                  "    if (body.sources.messages === 'unavailable') pm.expect(body.unreadMessages).to.eql(null);",
+                  "    else pm.expect(body.unreadMessages).to.be.a('number').and.to.be.at.least(0);",
+                  "    pm.expect(body.userLastName).to.be.a('string');",
+                  "    pm.expect(body.userRole === null || typeof body.userRole === 'string', 'userRole is a string or null').to.eql(true);",
+                  "    pm.expect(body.communeName === null || typeof body.communeName === 'string', 'communeName is a string or null').to.eql(true);",
+                  "    pm.expect(body.metrics.totalProjects).to.be.a('number');",
+                  "    pm.expect(body.metrics.totalProjects).to.be.at.least(body.projects.length);",
+                  "    // The events indicator covers the current Europe/Paris calendar month.",
+                  "    pm.expect(body.metrics.eventsThisMonth).to.be.a('number').and.to.be.at.least(0);",
+                  "    pm.expect(body.metrics.eventsPeriod.from).to.match(/^\\d{4}-\\d{2}-01$/);",
+                  "    pm.expect(body.metrics.eventsPeriod.to).to.match(/^\\d{4}-\\d{2}-(28|29|30|31)$/);",
+                  "    pm.expect(body.metrics.eventsPeriod.to.slice(0, 7)).to.eql(body.metrics.eventsPeriod.from.slice(0, 7));",
+                  "    body.projects.forEach((project) => {",
+                  "        pm.expect(project.id).to.match(/^project-\\d+$/);",
+                  "        pm.expect(project.status).to.be.oneOf(['todo', 'in-progress', 'review', 'done']);",
+                  "        pm.expect(project.progress).to.be.within(0, 100);",
+                  "    });",
+                  "    body.tasks.forEach((task) => {",
+                  "        pm.expect(task.id).to.match(/^task-\\d+$/);",
+                  "        pm.expect(task.projectId).to.match(/^project-\\d+$/);",
+                  "        pm.expect(task.priority).to.be.oneOf(['high', 'medium', 'low']);",
+                  "        pm.expect(task.completed).to.eql(false);",
+                  "    });",
+                  "    body.events.forEach((event) => pm.expect(event.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));",
+                  "    pm.expect(body.userFirstName, 'first name of the seeded Admin (liquibase keeps its own)').to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"The token is an EdDSA token under Core's kid (MAIR-680)\", function () {",
+                  "    const header = JSON.parse(atob(pm.environment.get('jwt_admin').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "    pm.expect(header.alg).to.eql('EdDSA');",
+                  "    pm.expect(header.kid).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 EdDSA JWT signed with another key under Core's kid is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_forged}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_forged'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 HS256 JWT of the administrator is rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_hs256'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Bootstrap of the seeded agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"Bootstrap is the dashboard of the agent, every source available\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.userFirstName).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.projects).to.be.an('array').with.lengthOf.at.most(6);",
+                  "    pm.expect(body.tasks).to.be.an('array').with.lengthOf.at.most(8);",
+                  "    pm.expect(body.events).to.be.an('array').with.lengthOf.at.most(6);",
+                  "    // MAIR-825: ELearning API is not part of this stack, so only the three APIs it runs must be available.",
+                  "    pm.expect({ projects: body.sources.projects, tasks: body.sources.tasks, calendar: body.sources.calendar }).to.eql({ projects: 'available', tasks: 'available', calendar: 'available' });",
+                  "    pm.expect(body.sources.trainings).to.be.oneOf(['available', 'unavailable']);",
+                  "    pm.expect(body.trainings).to.be.an('array').with.lengthOf.at.most(3);",
+                  "    if (body.sources.trainings === 'unavailable') pm.expect(body.trainings).to.eql([]);",
+                  "    // MAIR-1106: Message API is not part of this stack either: the badge is a count when it answers, null otherwise.",
+                  "    pm.expect(body.sources.messages).to.be.oneOf(['available', 'unavailable']);",
+                  "    if (body.sources.messages === 'unavailable') pm.expect(body.unreadMessages).to.eql(null);",
+                  "    else pm.expect(body.unreadMessages).to.be.a('number').and.to.be.at.least(0);",
+                  "    pm.expect(body.userLastName).to.be.a('string');",
+                  "    pm.expect(body.userRole === null || typeof body.userRole === 'string', 'userRole is a string or null').to.eql(true);",
+                  "    pm.expect(body.communeName === null || typeof body.communeName === 'string', 'communeName is a string or null').to.eql(true);",
+                  "    pm.expect(body.metrics.totalProjects).to.be.a('number');",
+                  "    pm.expect(body.metrics.totalProjects).to.be.at.least(body.projects.length);",
+                  "    // The events indicator covers the current Europe/Paris calendar month.",
+                  "    pm.expect(body.metrics.eventsThisMonth).to.be.a('number').and.to.be.at.least(0);",
+                  "    pm.expect(body.metrics.eventsPeriod.from).to.match(/^\\d{4}-\\d{2}-01$/);",
+                  "    pm.expect(body.metrics.eventsPeriod.to).to.match(/^\\d{4}-\\d{2}-(28|29|30|31)$/);",
+                  "    pm.expect(body.metrics.eventsPeriod.to.slice(0, 7)).to.eql(body.metrics.eventsPeriod.from.slice(0, 7));",
+                  "    body.projects.forEach((project) => {",
+                  "        pm.expect(project.id).to.match(/^project-\\d+$/);",
+                  "        pm.expect(project.status).to.be.oneOf(['todo', 'in-progress', 'review', 'done']);",
+                  "        pm.expect(project.progress).to.be.within(0, 100);",
+                  "    });",
+                  "    body.tasks.forEach((task) => {",
+                  "        pm.expect(task.id).to.match(/^task-\\d+$/);",
+                  "        pm.expect(task.projectId).to.match(/^project-\\d+$/);",
+                  "        pm.expect(task.priority).to.be.oneOf(['high', 'medium', 'low']);",
+                  "        pm.expect(task.completed).to.eql(false);",
+                  "    });",
+                  "    body.events.forEach((event) => pm.expect(event.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));",
+                  "    pm.expect(body.userFirstName).to.eql('Perf');",
+                  "});",
+                  "pm.test(\"MAIR-1177 the metrics of the bootstrap have their contract shape\", function () {",
+                  "    const metrics = pm.response.json().metrics;",
+                  "    pm.expect(Object.keys(metrics).sort()).to.eql(['eventsPeriod', 'eventsThisMonth', 'totalProjects']);",
+                  "    pm.expect(Object.keys(metrics.eventsPeriod).sort()).to.eql(['from', 'to']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-680 The administrator's HS256 JWT cannot read the dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// MAIR-680 business journey: what the administrator does next with Core's EdDSA token is refused to",
+                  "// an HS256 token for the same administrator, whatever secret signed it.",
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Error envelope, the token is not echoed\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('jwt_hs256'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "The session is the Bearer JWT, verified by the BFF and resolved against Core API; the bootstrap is aggregated from the three APIs within the session scope."
+    },
+    {
+      "name": "MAIR-1177 Events of the month",
+      "item": [
+        {
+          "name": "MAIR-1177 Bootstrap of the agent before the new event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 with the count of the month\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const metrics = pm.response.json().metrics;",
+                  "    pm.expect(metrics.eventsThisMonth).to.be.a('number');",
+                  "    pm.environment.set('events_month_before', metrics.eventsThisMonth);",
+                  "    pm.environment.set('events_month_from', metrics.eventsPeriod.from);",
+                  "    pm.environment.set('events_month_to', metrics.eventsPeriod.to);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1177 The agent creates an event in the current month (Calendar API)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Noon UTC on the first day of the month is in that month in Paris, whatever the season.",
+                  "const day = pm.environment.get('events_month_from');",
+                  "pm.environment.set('month_event_start', `${day}T12:00:00Z`);",
+                  "pm.environment.set('month_event_end', `${day}T13:00:00Z`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201 with the id of the event\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const id = pm.response.json().event_id;",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.environment.set('month_event_id', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Newman month event {{run_id}}\",\n  \"events_start_time\": \"{{month_event_start}}\",\n  \"events_end_time\": \"{{month_event_end}}\"\n}"
+            },
+            "url": {
+              "raw": "{{calendarApiUrl}}/api/v1/events/",
+              "host": [
+                "{{calendarApiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "MAIR-1177 The dashboard counts the new event of the month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The count of the month went up by one, over the same period\", function () {",
+                  "    const metrics = pm.response.json().metrics;",
+                  "    pm.expect(metrics.eventsThisMonth).to.eql(Number(pm.environment.get('events_month_before')) + 1);",
+                  "    pm.expect(metrics.eventsPeriod).to.eql({ from: pm.environment.get('events_month_from'), to: pm.environment.get('events_month_to') });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1177 The agent deletes the event (Calendar API)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{calendarApiUrl}}/api/v1/events/{{month_event_id}}/",
+              "host": [
+                "{{calendarApiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "events",
+                "{{month_event_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "MAIR-1177 The dashboard no longer counts the deleted event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The count of the month is back to its value before the event\", function () {",
+                  "    pm.expect(pm.response.json().metrics.eventsThisMonth).to.eql(Number(pm.environment.get('events_month_before')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Welcome tour (MAIR-1176)",
+      "item": [
+        {
+          "name": "MAIR-1176 A new agent has not done the welcome tour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The tour state is a boolean read from Core: false for the fresh seeded agent\", function () {",
+                  "    pm.expect(pm.response.json().onboardingCompleted).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 Marking the tour done without a session is rejected",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/onboarding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "onboarding"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "    pm.expect(body.error.details).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 Marking the tour done with a forged token is rejected",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_forged}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/onboarding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "onboarding"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "    pm.expect(body.error.details).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 The agent finishes the welcome tour",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/onboarding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "onboarding"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204 without body\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 Marking the tour done again is idempotent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/onboarding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "onboarding"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 The dashboard remembers the tour is done",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The tour is done, the rest of the dashboard is unchanged\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.onboardingCompleted).to.eql(true);",
+                  "    pm.expect(body.userFirstName).to.eql('Perf');",
+                  "    pm.expect({ projects: body.sources.projects, tasks: body.sources.tasks, calendar: body.sources.calendar }).to.eql({ projects: 'available', tasks: 'available', calendar: 'available' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1176 Another account keeps its own tour state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The administrator has not done the tour\", function () {",
+                  "    pm.expect(pm.response.json().onboardingCompleted).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard: MAIR-1229 Global search",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A term made of letters only, unique to this run: the search matches it as a substring.",
+              "if (!pm.environment.get('search_term')) {",
+              "    const letters = Date.now().toString(36).replace(/[0-9]/g, (digit) => 'abcdefghij'[digit]);",
+              "    pm.environment.set('search_term', `Recherche${letters}`);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Read the name of the administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const name = pm.response.json().userFirstName;",
+                  "pm.test('The name is known', function () { pm.expect(name).to.be.a('string').and.not.empty; });",
+                  "pm.environment.set('search_term', name.trim().split(/\\s+/)[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The global search finds the administrator among the agents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-store\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The administrator is found by its id, with the contract shape\", function () {",
+                  "    const group = body.groups.find((entry) => entry.module === 'agents');",
+                  "    pm.expect(group, 'agents group').to.be.an('object');",
+                  "    const adminId = Number(pm.environment.get('admin_user_id'));",
+                  "    const item = group.items.find((entry) => entry.kind === 'agent' && entry.id === adminId);",
+                  "    pm.expect(item, 'the administrator').to.be.an('object');",
+                  "    pm.expect(item.title.toLowerCase()).to.include(pm.environment.get('search_term').toLowerCase());",
+                  "    pm.expect(item).to.have.property('excerpt');",
+                  "});",
+                  "pm.test(\"The modules whose API this stack does not run are unavailable, not an error\", function () {",
+                  "    pm.expect(body.unavailable).to.eql([]);",
+                  "    pm.expect(body.unavailable).to.not.include('agents');",
+                  "    pm.expect(body.unavailable).to.not.include('projects');",
+                  "    pm.expect(body.unavailable).to.not.include('calendar');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A one-character term is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"The error names the field\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((detail) => detail.path)).to.include('query.q');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A limit over 20 is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"The error names the field\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((detail) => detail.path)).to.include('query.limit');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}&limit=21",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "21"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Without a session the search is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED');",
+                  "});",
+                  "pm.environment.unset('search_term');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?q={{search_term}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{search_term}}"
+                }
+              ]
+            }
+          }
         }
       ]
     }
