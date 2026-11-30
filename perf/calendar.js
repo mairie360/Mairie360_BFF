@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { jwtOf } from '/perf/tokens.js';
 
 // ---------------------------------------------------------------------------
 // Calendar module of the k6 load test: one handler per operation of /calendar, composed by /load-test.js (which owns
@@ -15,11 +16,7 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them (MAIR-474,
-// MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every
-// seeded caller's id to its token, with the role init-test.sql / init-perf.sql gives it.
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
-// Responsable of group 20 (init-test.sql): approves the events user 2 assigns to it.
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
 export const RESPONSABLE_ID = __ENV.PERF_RESPONSABLE_ID || '5';
 // The crud scenario writes in July 2030, away from the seeded events.
 const WRITE_DATE = '2030-07-01';
@@ -33,13 +30,6 @@ const SEED_START = Date.UTC(2026, 0, 1);
 
 // State of the current iteration (module scope is per VU in k6).
 let state = {};
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 function bearer(token) {
   return { Authorization: `Bearer ${token}` };
@@ -200,3 +190,21 @@ export function eventsRush() {
     'rush events lists the agent event': (r) => r.status === 200 && hasEvent(json(r), agent.eventId),
   });
 }
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=calendar). */
+export function scenarios(profile) {
+  return {
+    events_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'eventsRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
+}
+
+export const thresholds = { 'http_req_duration{op:events_rush}': ['p(95)<400'] };

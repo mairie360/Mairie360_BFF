@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { jwtOf } from '/perf/tokens.js';
 
 // ---------------------------------------------------------------------------
 // Dashboard module of the k6 load test: the two operations of /dashboard, composed by /load-test.js (which owns the
@@ -15,22 +16,13 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them: k6 cannot sign Ed25519 and
-// nothing is signed with a committed key. The file maps every seeded agent's id to its token.
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
 
 // Rows of the project volume of init-perf.sql: agents 100001..102000 (`User`, first name `Agent`); project 1000 + p
 // (p = 0..4999) is owned by agent 100001 + p % 2000 and has the next 5 agents as members, so every agent sees at
 // least 2 projects of its own (and up to 6 are read by the dashboard).
 const AGENTS = { first: 100001, count: 2000 };
 const MIN_PROJECTS = 2;
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 const agentHeaders = {};
 /** `Authorization` header of a random seeded agent (one token per VU and agent). */
@@ -79,3 +71,21 @@ export function bootstrapRush() {
     'rush bootstrap is the agent dashboard': isAgentDashboard,
   });
 }
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=dashboard). */
+export function scenarios(profile) {
+  return {
+    bootstrap_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'bootstrapRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
+}
+
+export const thresholds = { 'http_req_duration{op:bootstrap_rush}': ['p(95)<1000'] };

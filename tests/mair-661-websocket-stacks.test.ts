@@ -57,6 +57,8 @@ describe('MAIR-661 WebSocket test stacks', () => {
     for (const expected of [
       "import ws from 'k6/ws'",
       'export function websocket(',
+      "exec: 'websocket'",
+      'vus: WS_VUS',
       'ws_frame_delivery: [`p(95)<${WS_DELIVERY_BUDGET_MS}`]',
       "ws_frames_lost: ['count==0']",
       "'ws_connecting{scenario:websocket}'",
@@ -66,9 +68,8 @@ describe('MAIR-661 WebSocket test stacks', () => {
     expect(module).toMatch(/WS_VUS_BY_PROFILE = \{ ci: \d+/);
     const k6 = read('load-test.js');
     for (const expected of [
-      "exec: 'websocket'",
-      'vus: message.WS_VUS',
-      '...message.thresholds',
+      'active.scenarios(PROFILE)',
+      'active.thresholds',
       'export const websocket = message.websocket;',
       "checks: ['rate==1']",
       "http_req_failed: ['rate==0']",

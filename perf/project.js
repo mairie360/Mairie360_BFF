@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { jwtOf } from '/perf/tokens.js';
 
 // ---------------------------------------------------------------------------
 // Project module of the k6 load test: one handler per operation of /projects, /projects-page, /project-templates and
@@ -15,11 +16,7 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them (MAIR-474,
-// MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every seeded
-// caller's id to its token, with the role init-test.sql / init-perf.sql gives it (the Admin's comes in `data.admin`).
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
-// Admin role, seeded by init-test.sql: every write (only Admin/Maire/Responsable manage projects).
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
 const ADMIN_ID = __ENV.PERF_ADMIN_ID || '1';
 const DUE_DATE = '2030-12-31T00:00:00Z';
 
@@ -39,13 +36,6 @@ const DISPOSABLE_MEMBER_ID = AGENTS.first + 1;
 
 // State of the current `crud` iteration (module scope is per VU in k6).
 let state = {};
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 function bearer(token) {
   return { Authorization: `Bearer ${token}` };
@@ -544,3 +534,21 @@ export function pageRush() {
     'page rush counts agree': (r) => r.status === 200 && consistentPage(r.json()),
   });
 }
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=project). */
+export function scenarios(profile) {
+  return {
+    page_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'pageRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
+}
+
+export const thresholds = { 'http_req_duration{op:page_rush}': ['p(95)<500'] };

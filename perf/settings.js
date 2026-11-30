@@ -2,6 +2,7 @@ import http from 'k6/http';
 import crypto from 'k6/crypto';
 import encoding from 'k6/encoding';
 import { check } from 'k6';
+import { jwtOf } from '/perf/tokens.js';
 
 // The smallest WebP Core accepts: `RIFF`, a size, `WEBP`, then a payload.
 const WEBP_PHOTO = new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 32, 107, 54]);
@@ -21,20 +22,8 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them (MAIR-474,
-// MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every
-// seeded agent's id to its token (role `user`).
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
-// Rows of init-perf.sql: agents 500001..510000 (`perf.agent.<id>@mairie360.fr`). The reads use the first
-// 9 990, the crud VUs write as the last ten.
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
 const AGENTS = { first: 500001, readers: 9990, writers: 10 };
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 const tokens = {};
 function agent(id) {
@@ -262,3 +251,21 @@ export function settingsBootstrapRush() {
     'rush bootstrap',
   );
 }
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=settings). */
+export function scenarios(profile) {
+  return {
+    settings_bootstrap_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'settingsBootstrapRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
+}
+
+export const thresholds = { 'http_req_duration{op:settings_bootstrap_rush}': ['p(95)<400'] };

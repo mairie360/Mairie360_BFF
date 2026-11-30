@@ -6,6 +6,7 @@ import * as dashboard from '/perf/dashboard.js';
 import * as elearning from '/perf/elearning.js';
 import * as message from '/perf/message.js';
 import * as project from '/perf/project.js';
+import { jwtOf } from '/perf/tokens.js';
 import * as settings from '/perf/settings.js';
 
 // ---------------------------------------------------------------------------
@@ -18,29 +19,21 @@ import * as settings from '/perf/settings.js';
 // to the BFF therefore means adding its handler here.
 //
 // The handlers of the user module (session, administration, search, probes) are below; each other module brings its
-// own from /perf/<module>.js (project.js, calendar.js, message.js, elearning.js, dashboard.js, settings.js), with the fixtures of its `crud` iteration.
+// own from /perf/<module>.js, with the fixtures of its `crud` iteration, its rush and its thresholds. One run tests one
+// module (K6_MODULE, against the contract cut to it): performance_test.sh runs them one after the other.
 //
-// The scenarios share the handlers:
+// Every run has:
 // - `crud` (2 VUs): `coverage.run()` calls every handler once per iteration, reads and writes, so
 //   it carries the coverage gate. Handlers run path by path in contract order and, for one path,
 //   in the order get, put, post, delete, options, head, patch, trace (so DELETE runs before PATCH).
-//   Each iteration is one self-contained admin scenario: the resources a handler creates (users,
-//   roles, groups, refresh token) are kept in `state` for the handlers that follow. The DELETE
-//   handlers remove a disposable resource, the kept ones are removed by `cleanup()` at the end of
-//   the iteration.
-// - `reads` (up to 20 VUs): replays only the GET handlers, which read seeded fixtures and never
-//   depend on `state`.
-// - `policy` (1 iteration, alone, after everything else): the operations that change the two-factor policy or need
-//   passkeys to be allowed, and that restore the optional policy. Run by `policyCoverage`, so they stay out of `crud`.
-// - `page_rush`: `GET /projects-page` as seeded agents at the same fixed rate (project module).
-// - `websocket` and `conversations_rush` (messaging module): one socket of GET /ws per VU while the seeded user
-//   posts, and `GET /conversations` as seeded agents at the same fixed rate.
-// - `catalog_rush`: `GET /elearning/catalog` as seeded learners at the same fixed rate (e-learning module).
-// - `bootstrap_rush`: `GET /dashboard/bootstrap` as seeded agents at the same fixed rate (dashboard module).
-// - `settings_bootstrap_rush`: `GET /settings/bootstrap` as seeded agents at the same fixed rate (settings module).
-// - `events_rush`: `GET /calendar/events` over a month, as seeded agents at the same fixed rate (calendar module).
-// - `me_rush`: `GET /me` as seeded agents at a fixed arrival rate (MAIR-474), failing if k6 has to
-//   drop iterations because the BFF (and Core behind it) no longer keeps up.
+//   The resources a handler creates are kept in the module's state for the handlers that follow; the DELETE
+//   handlers remove a disposable resource, the kept ones are removed at the end of the iteration.
+// - `reads` (up to 30 VUs): replays only the GET handlers, which read seeded fixtures and never depend on that state.
+// - the rush of the module, at a fixed arrival rate, failing if k6 has to drop iterations: `me_rush` (user),
+//   `page_rush` (project), `events_rush` (calendar), `conversations_rush` and `websocket` (message),
+//   `catalog_rush` (elearning), `bootstrap_rush` (dashboard), `settings_bootstrap_rush` (settings).
+// - user only, `policy` (1 iteration, alone, after everything else): the operations that change the two-factor policy
+//   or need passkeys to be allowed, and that restore the optional policy.
 // Every operation gets a p(95) threshold, whose budget depends on its family (`budgetOf`).
 //
 // MAIR-474: the stack also runs init-perf.sql (10 000 agents in 2 000 groups, their sessions), the
@@ -55,7 +48,6 @@ import * as settings from '/perf/settings.js';
 // admin) and a { "<user id>": "<jwt>" } file for user 2 and the seeded agents. Nothing is committed.
 const ADMIN_JWT = __ENV.ADMIN_JWT;
 if (!ADMIN_JWT) throw new Error('ADMIN_JWT is not set: run ./performance_test.sh, which signs it');
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
 // User role only, seeded by init-test.sql: session reads.
 const USER_ID = __ENV.PERF_USER_ID || '2';
 // This BFF serves no sign-in route: the fixtures that need a real session sign in on Core API, like the Login front.
@@ -74,6 +66,16 @@ const PROFILES = {
 const PROFILE = PROFILES[__ENV.K6_PROFILE || 'ci'];
 if (!PROFILE) throw new Error(`Unknown K6_PROFILE ${__ENV.K6_PROFILE}: ${Object.keys(PROFILES).join(', ')}`);
 
+// One module per run (performance_test.sh loops over them): `user` is the module of this file, the others come from
+// /perf/<module>.js. The whole BFF in one run held seven sets of scenarios and callers at once and outgrew the runner.
+const OTHER_MODULES = { project, calendar, message, elearning, dashboard, settings };
+const MODULE = __ENV.K6_MODULE;
+if (MODULE !== 'user' && !OTHER_MODULES[MODULE]) {
+  throw new Error(`K6_MODULE must be one of user, ${Object.keys(OTHER_MODULES).join(', ')} (got ${MODULE}): run ./performance_test.sh`);
+}
+const IS_USER = MODULE === 'user';
+const active = OTHER_MODULES[MODULE];
+
 // Role and group seeded by init-test.sql, used by the role and group membership operations.
 const FIXTURE_ROLE_ID = 10;
 const FIXTURE_GROUP_ID = 10;
@@ -86,13 +88,6 @@ const SIGN_IN_PASSWORD = `${USER_PASSWORD}-sign-in`;
 // State of the current iteration (module scope is per VU in k6).
 let state = {};
 
-/** EdDSA JWT of seeded user `id` (role user), signed by performance_test.sh. */
-function userJwt(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`No token for user ${id}: sign it in performance_test.sh`);
-  return token;
-}
-
 function bearer(token) {
   return { Authorization: `Bearer ${token}` };
 }
@@ -103,7 +98,7 @@ const agentTokens = {};
 /** A random seeded agent: its id and `Authorization` header (one token per agent and VU). */
 function randomAgent() {
   const id = AGENTS.first + randomInt(AGENTS.count);
-  if (!agentTokens[id]) agentTokens[id] = bearer(userJwt(id));
+  if (!agentTokens[id]) agentTokens[id] = bearer(jwtOf(id));
   return { id, headers: agentTokens[id] };
 }
 
@@ -227,14 +222,7 @@ const policyHandlers = {
     }),
 };
 
-const handlers = {
-  ...project.handlers,
-  ...calendar.handlers,
-  ...message.handlers,
-  ...elearning.handlers,
-  ...dashboard.handlers,
-  ...settings.handlers,
-
+const userHandlers = {
   // --- Connectivity (public) ---
   'GET /health': ({ request }) =>
     check(request(), { 'health 200': (r) => r.status === 200 }),
@@ -554,15 +542,13 @@ const handlers = {
     }),
 };
 
+// The contract cut to the module under test (performance_test.sh mounts it): every operation of that file needs a
+// handler, k6 aborts at init otherwise. The policy operations of the user module run in their own scenario.
 const spec = JSON.parse(open(__ENV.OPENAPI_SPEC || '/openapi.json'));
-const coverage = createCoverage(handlers, { spec: specSubset(spec, (path) => !isPolicy(path)) });
-project.bind(coverage);
-calendar.bind(coverage);
-message.bind(coverage);
-elearning.bind(coverage);
-dashboard.bind(coverage);
-settings.bind(coverage);
-const policyCoverage = createCoverage(policyHandlers, { spec: specSubset(spec, (path) => isPolicy(path)) });
+const handlers = IS_USER ? userHandlers : active.handlers;
+const coverage = createCoverage(handlers, { spec: IS_USER ? specSubset(spec, (path) => !isPolicy(path)) : spec });
+if (!IS_USER) active.bind(coverage);
+const policyCoverage = IS_USER ? createCoverage(policyHandlers, { spec: specSubset(spec, (path) => isPolicy(path)) }) : undefined;
 const readOperations = coverage.operations.filter((o) => o.method === 'GET');
 
 // Deletes the resources kept by the handlers, so that the listings do not grow during the test.
@@ -598,9 +584,31 @@ function budgetOf({ op, method, path }) {
 }
 
 const perOperationThresholds = {};
-for (const operation of [...coverage.operations, ...policyCoverage.operations]) {
+for (const operation of [...coverage.operations, ...(policyCoverage ? policyCoverage.operations : [])]) {
   perOperationThresholds[`http_req_duration{op:${operation.op}}`] = [`p(95)<${budgetOf(operation)}`];
 }
+
+const userScenarios = {
+  // MAIR-808, MAIR-810: alone, once everything else is over (it changes the policy of the whole instance).
+  policy: {
+    executor: 'shared-iterations',
+    exec: 'policyScenario',
+    vus: 1,
+    iterations: 1,
+    startTime: '3m30s',
+    maxDuration: '1m',
+  },
+  me_rush: {
+    executor: 'constant-arrival-rate',
+    exec: 'meRush',
+    startTime: '1m', // once the reads are at their peak
+    rate: PROFILE.rushRate,
+    timeUnit: '1s',
+    duration: '1m',
+    preAllocatedVUs: 30,
+    maxVUs: 200,
+  },
+};
 
 export const options = {
   scenarios: {
@@ -620,103 +628,12 @@ export const options = {
       vus: PROFILE.crudVus,
       duration: '3m20s',
     },
-    // MAIR-808, MAIR-810: alone, once everything else is over (it changes the policy of the whole instance).
-    policy: {
-      executor: 'shared-iterations',
-      exec: 'policyScenario',
-      vus: 1,
-      iterations: 1,
-      startTime: '8m50s', // after the settings rush
-      maxDuration: '1m',
-    },
-    page_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'pageRush',
-      startTime: '2m10s', // once the /me rush is over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    events_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'eventsRush',
-      startTime: '3m25s', // once `crud`, `reads` and the projects page rush are over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    websocket: {
-      executor: 'constant-vus',
-      exec: 'websocket',
-      startTime: '30s', // under the read load
-      vus: message.WS_VUS,
-      duration: '2m',
-    },
-    conversations_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'conversationsRush',
-      startTime: '4m30s', // once the calendar rush is over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    catalog_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'catalogRush',
-      startTime: '5m35s', // once the conversations rush is over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    bootstrap_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'bootstrapRush',
-      startTime: '6m40s', // once the catalogue rush is over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    settings_bootstrap_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'settingsBootstrapRush',
-      startTime: '7m45s', // once the dashboard rush is over
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
-    me_rush: {
-      executor: 'constant-arrival-rate',
-      exec: 'meRush',
-      startTime: '1m', // once the reads are at their peak
-      rate: PROFILE.rushRate,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 30,
-      maxVUs: 200,
-    },
+    ...(IS_USER ? userScenarios : active.scenarios(PROFILE)),
   },
   thresholds: {
     ...coverage.thresholds,
     ...perOperationThresholds,
-    'http_req_duration{op:me_rush}': ['p(95)<500'],
-    'http_req_duration{op:page_rush}': ['p(95)<500'],
-    'http_req_duration{op:events_rush}': ['p(95)<400'],
-    ...message.thresholds,
-    'http_req_duration{op:catalog_rush}': ['p(95)<600'],
-    'http_req_duration{op:bootstrap_rush}': ['p(95)<1000'],
-    'http_req_duration{op:settings_bootstrap_rush}': ['p(95)<400'],
+    ...(IS_USER ? { 'http_req_duration{op:me_rush}': ['p(95)<500'] } : active.thresholds),
     dropped_iterations: ['count==0'], // the rush kept its rate
     // Strict (MAIR-474): one wrong status, one missing seeded row or one failed request fails the run.
     http_req_failed: ['rate==0'],
@@ -729,6 +646,9 @@ export const options = {
 // an account).
 export function setup() {
   const admin = bearer(ADMIN_JWT);
+  const callers = { admin, user: bearer(jwtOf(USER_ID)) };
+  if (MODULE === 'calendar') callers.responsable = bearer(jwtOf(calendar.RESPONSABLE_ID));
+  if (!IS_USER) return callers;
   const signInEmail = `${unique('perf-sign-in')}@perf.mairie360.fr`;
   fixture('POST', coverage.url('POST /admin/users'), { email: signInEmail, first_name: 'Perf', last_name: 'SignIn', password: USER_PASSWORD }, admin);
   const roles = (json(fixture('GET', coverage.url('GET /admin/roles'), undefined, admin)) || {}).roles || [];
@@ -737,7 +657,7 @@ export function setup() {
   if (!adminRole || signInId === undefined) throw new Error('setup: cannot find the Admin role or the sign-in account');
   fixture('POST', coverage.url('POST /admin/users/{userId}/roles', { userId: signInId }), { role_id: adminRole.id }, admin);
   firstSignIn(signInEmail, SIGN_IN_PASSWORD);
-  return { signInEmail, admin, user: bearer(userJwt(USER_ID)), responsable: bearer(userJwt(calendar.RESPONSABLE_ID)) };
+  return { ...callers, signInEmail };
 }
 
 // Every GET handler, with a plain request() (no coverage accounting: `crud` owns the gate).
@@ -769,19 +689,18 @@ export function policyScenario(data) {
 
 export function crud(data) {
   state = {};
-  project.reset();
-  calendar.reset();
-  message.reset();
-  project.prepare(data);
-  // User token by default; the write handlers pass the admin one.
+  if (!IS_USER) {
+    if (active.reset) active.reset();
+    if (active.prepare) active.prepare(data);
+  }
+  // User token by default; the write handlers pass the caller they need.
   coverage.run({ headers: data.user, data });
-  cleanup(data);
-  project.cleanup(data);
-  calendar.cleanup(data);
-  message.cleanup(data);
+  if (IS_USER) cleanup(data);
+  else if (active.cleanup) active.cleanup(data);
   sleep(1);
 }
 
+// Every scenario function is exported whatever the module: k6 only runs the ones `options.scenarios` names.
 export const pageRush = project.pageRush;
 export const eventsRush = calendar.eventsRush;
 export const catalogRush = elearning.catalogRush;
