@@ -91,7 +91,7 @@ describe('upstream contracts from the installed @mairie360 OpenAPI packages', ()
     expect(messageApi.schema('ChatView')).toMatchObject({ required: ['contact_id', 'id', 'kind', 'last_activity_at', 'member_count', 'name', 'unread_count'] });
     // MAIR-507: the chat page carries the chat itself, the members carry their names.
     expect(messageApi.schema('GetChatResultView')).toMatchObject({ required: expect.arrayContaining(['chat', 'messages']) });
-    expect(messageApi.schema('User')).toMatchObject({ required: ['first_name', 'id', 'is_admin', 'last_name'] });
+    expect(messageApi.schema('MessageUser')).toMatchObject({ required: ['first_name', 'id', 'is_admin', 'last_name'] });
     // MAIR-1155: tags, reactions and system notes of a message, the tags of a post.
     expect(messageApi.schema('MessageView')).toMatchObject({
       required: expect.arrayContaining(['kind', 'system_event', 'mentions', 'mentions_everyone', 'group_mentions', 'links', 'reactions']),
@@ -155,8 +155,8 @@ describe('contract validator', () => {
   });
 
   test('matches trailing-slash templates and validates path, query and body inputs', () => {
-    expect(messageApi.match('GET', messageApiUrls.getGetChatUsersUrl(4))).toMatchObject({ template: '/api/v1/{chatId}/users/', pathParams: { chatId: '4' } });
-    expect(messageApi.validateRequest('GET', new URL('http://api/api/v1/conversation-4/')).errors)
+    expect(messageApi.match('GET', messageApiUrls.getGetChatUsersUrl(4))).toMatchObject({ template: '/api/v1/chats/{chatId}/users/', pathParams: { chatId: '4' } });
+    expect(messageApi.validateRequest('GET', new URL('http://api/api/v1/chats/conversation-4/')).errors)
       .toEqual([expect.stringContaining('path.chatId: type number attendu')]);
     expect(projectApi.validateRequest('GET', new URL('http://api/api/v1/projects/?limit=beaucoup')).errors)
       .toEqual([expect.stringContaining('query.limit')]);

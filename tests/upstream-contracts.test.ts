@@ -63,7 +63,7 @@ function responseSchema(contract: OpenApiContract, method: string, url: string, 
 describe('Core API contract from the installed @mairie360/mairie360-api-openapi package', () => {
   test('is the version pinned in package.json', () => {
     const { dependencies } = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
-    expect(coreApi.title).toMatch(/^Core API/);
+    expect(coreApi.title).toMatch(/^Mairie 360 API/);
     expect(resolveOrvalPackage(PACKAGE).version).toBe(dependencies[PACKAGE]);
   });
 

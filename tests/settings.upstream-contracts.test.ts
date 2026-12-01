@@ -53,7 +53,7 @@ const properties = (name: string) => Object.keys(coreApi.schema(name).properties
 describe('Core API contract from the installed @mairie360/mairie360-api-openapi package', () => {
   test('is Core API at the version pinned in package.json', () => {
     const packageJson = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
-    expect(coreApi.title).toMatch(/^Core API/);
+    expect(coreApi.title).toMatch(/^Mairie 360 API/);
     expect(resolveOrvalPackage(PACKAGE).version).toBe(packageJson.dependencies[PACKAGE] ?? packageJson.devDependencies[PACKAGE]);
   });
 
