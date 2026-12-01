@@ -41,14 +41,14 @@ pub fn sign(key: &SigningKey, header: &Value, claims: &Value) -> String {
     )
 }
 
-/// A session token of user `sub` with `role`, signed like Core, valid for an hour.
+/// Expiry of the test tokens (2100-01-01): a fixed instant, so that two tokens of the same user and role are equal and
+/// a test can compare the token an upstream received with a fresh one.
+const TOKEN_EXPIRY: u64 = 4_102_444_800;
+
+/// A session token of user `sub` with `role`, signed like Core.
 pub fn token(sub: i64, role: &str) -> String {
     let key = signing_key();
-    let exp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs()
-        + 3600;
+    let exp = TOKEN_EXPIRY;
     sign(
         &key,
         &json!({"alg": "EdDSA", "typ": "JWT", "kid": thumbprint(&key.verifying_key())}),
