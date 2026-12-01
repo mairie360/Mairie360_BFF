@@ -2,6 +2,7 @@
 
 pub mod check_apis;
 pub mod health;
+pub mod project;
 pub mod user;
 
 use actix_web::web;
@@ -11,4 +12,5 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     health::configure(cfg);
     check_apis::configure(cfg);
     user::configure(cfg);
+    project::configure(cfg);
 }

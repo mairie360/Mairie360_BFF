@@ -12,10 +12,6 @@ use support::{bearer, json_of, with_env};
 
 /// Path prefixes of the modules not ported yet (a path is `prefix` or below `prefix/`).
 const NOT_PORTED: &[&str] = &[
-    "/projects",
-    "/projects-page",
-    "/project-templates",
-    "/project-groups",
     "/calendar",
     "/attachments",
     "/business-references",
