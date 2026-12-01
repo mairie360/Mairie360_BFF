@@ -23,7 +23,7 @@ chrono-tz = "0.10"
 dotenvy = "0.15"
 futures-util = "0.3"
 # Temporary git dependency until the crate is published on crates.io.
-mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "mair-1236-rust-bffs-lib" }
+mairie360_bffs_lib = "4.0.0"
 # The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
 # case-insensitive matches of the messaging module.
 regex = "1"
