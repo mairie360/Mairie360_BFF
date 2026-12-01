@@ -30,7 +30,7 @@ base64 = "0.22"
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
 regex = "1"
 jsonschema = { version = "0.64", default-features = false }
-serial_test = "3"
+serial_test = "4"
 temp-env = { version = "0.3", features = ["async_closure"] }
 wiremock = "0.6"
 
