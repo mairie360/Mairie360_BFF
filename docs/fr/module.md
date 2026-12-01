@@ -2,41 +2,44 @@
 
 [Documentation technique](technical.md) · [English](../en/module.md) · [README](../../README.md)
 
-BFF unique du front métier Mairie360 : contexte de session et administration des comptes aujourd’hui, les autres modules (projets, calendrier, messagerie, e-learning, tableau de bord, paramètres) au fil de leur fusion. Il ne sert aucune route de connexion : le front Login se connecte auprès du service d’authentification, et ce BFF ne fait que vérifier le jeton de session qu’il reçoit.
+BFF unique du front métier Mairie360 : contexte de session et administration, projets, calendrier, messagerie, e-learning, tableau de bord et paramètres. Il ne sert aucune route de connexion : le front Login se connecte auprès du service d’authentification, et ce BFF ne fait que vérifier le jeton de session qu’il reçoit.
 
 ## Public et utilité
 
-Les équipes qui développent l’administration et les modules consommant une session utilisateur.
-
-Domaine fonctionnel: Identité et administration.
+Les équipes qui développent le front métier, qui n’appelle que ce BFF : il met en forme les données des API amont pour les écrans et applique les règles serveur dont ces écrans ont besoin (contrôle de la session, rôles, validation, agrégation).
 
 ## Fonctions disponibles
 
-- Consultation de la session avec identité, groupes et rôles via `/me` et `/session/me`.
+- Consultation de la session avec identité, groupes, rôles et modules via `/me` et `/session/me`.
 - Recherche globale de l’en-tête partagé (`/search`) : agents, projets et tâches, événements, conversations et messages, et formations, regroupés par module.
-- Gestion des utilisateurs, rôles, groupes, membres et opérations de session sous `/admin`.
-- Liste des projets restés sans groupe (`/admin/projects-without-group`, lue dans Project API) pour l’onglet Groupes.
+- Gestion des utilisateurs, rôles, groupes, services, membres, sessions et alertes de sécurité sous `/admin`, ainsi que la liste des projets restés sans groupe.
+- Projets, modèles, groupes, tâches, membres et jalons (`/projects`, `/projects-page`, `/project-templates`, `/project-groups`).
+- Événements du calendrier, invitations, validation et participation (`/calendar`).
+- Messagerie : conversations, messages directs, groupes, contacts, références métier et WebSocket temps réel (`/ws`).
+- E-learning : catalogue, inscription, progression, notes, attestations et administration des formations (`/elearning`).
+- Tableau de bord de l’agent connecté (`/dashboard`), en lecture seule.
+- Paramètres de l’agent connecté : profil, préférences, second facteur, clés d’accès, sessions et mot de passe (`/settings`).
 
 ## Parcours type
 
 1. Le front Login connecte l’utilisateur auprès du service d’authentification et pose le cookie `accessToken`.
-2. Le BFF échange avec Core ou déclenche le parcours de changement de mot de passe obligatoire.
-3. Les interfaces réutilisent la session pour charger le contexte et effectuer les opérations autorisées.
+2. Le proxy du front métier transforme ce cookie en en-tête `Authorization: Bearer` ; le BFF vérifie le jeton avec la clé publique de signature avant tout appel amont.
+3. Le BFF appelle les API amont avec la session de l’appelant et renvoie la forme attendue par les écrans.
 
 ## Place dans Mairie360
 
-Dépôts associés: [Administrator_Web_Service](https://github.com/mairie360/Administrator_Web_Service), [Login_Web_Service](https://github.com/mairie360/Login_Web_Service).
+Dépôt associé : le front métier, [Mairie360_Web_Service](https://github.com/mairie360/Mairie360_Web_Service), qui consomme le contrat publié `@mairie360/bff-mairie360-openapi`.
 
-Ce dépôt contient le serveur BFF et son contrat. Les web services associés portent les écrans; le BFF adapte les données et les règles serveur nécessaires à ces écrans.
+Ce dépôt contient le serveur BFF et son contrat. Le front porte les écrans ; le BFF adapte les données et les règles serveur nécessaires à ces écrans.
 
 ## Données et état actuel
 
-Core API fournit l’identité, les sessions, les utilisateurs, les rôles et les groupes : le BFF n’accède ni à une base de données ni à Redis, et toute lecture ou écriture passe par Core API. Les routes projets et la liste des projets sans groupe lisent Project API.
+Le BFF n’accède ni à une base de données ni à Redis. L’identité, les sessions, les utilisateurs, les rôles et les groupes viennent de Core API ; chaque module métier lit et écrit via son API (Project, Calendar, Message, E-learning) ; le tableau de bord les agrège en lecture seule.
 
 ## Périmètre et limites
 
-Les fonctions de supervision, sauvegarde, journaux applicatifs et politique système décrites dans les besoins d’administration ne sont pas garanties par ce contrat.
+Les fonctions de supervision, sauvegarde et politique système décrites dans les besoins d’administration ne sont pas garanties par ce contrat. Le BFF écrit des journaux structurés mais n’exporte ni traces ni métriques.
 
 ## Pour développer ou exploiter ce module
 
-Le [guide technique](technical.md) détaille architecture, configuration, routes, session, persistance, tests et CI/CD. Il décrit les sources de vérité et les étapes de synchronisation des contrats avec les dépôts associés.
+Le [guide technique](technical.md) détaille architecture, configuration, routes, session, tests et CI/CD.

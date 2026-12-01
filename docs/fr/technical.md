@@ -4,209 +4,135 @@
 
 ## Architecture et traitement des requêtes
 
-Serveur Express 5.2.1 écrit en TypeScript. Les schémas Zod et leur registre OpenAPI décrivent les objets échangés; les routeurs adaptent les services amont aux besoins des interfaces.
+Service Rust sur actix-web 4, bâti sur la crate partagée `mairie360_bffs_lib` (enveloppe d’erreur, appels amont, contrôle de session, en-têtes de sécurité, journaux, aides de validation, limiteur de débit). Un module par ancien BFF vit dans `src/routes/<module>/` (`user`, `project`, `calendar`, `message`, `elearning`, `dashboard`, `settings`), à côté de `health` et `check_apis`.
 
-Les routeurs `session`, `user`, `admin` et `search` sont montés dans `src/app.ts`, qui exporte l’application Express ; `src/index.ts` est le point d’entrée (`.env`, contrôle au démarrage, `listen`). La validation, le traitement des erreurs amont, `/check_apis`, les en-têtes de sécurité et les limiteurs de débit viennent de `@mairie360/bffs-lib`. `src/clients/coreClient.ts` normalise l’adresse de Core et fournit son client généré. Les adaptateurs conservent les réponses Core; les schémas d’administration fixent notamment les enveloppes de listes et de groupes.
+- `src/main.rs` : charge `.env`, installe le journal, exécute le contrôle de démarrage (`src/startup.rs`), puis écoute sur `0.0.0.0:PORT`.
+- `src/app.rs` : l’application. Middlewares, du plus externe au plus interne : journal des requêtes et `X-Request-Id`, en-têtes de sécurité, enveloppe JSON des erreurs du framework (une mauvaise méthode répond le 404 JSON), barre oblique finale ignorée, lecture du corps JSON (`src/body.rs`, 100 Kio au plus : 413 au-delà, 400 s’il est mal formé). Puis le contrat (`/openapi.json`, `/swagger.json`), Swagger UI (`/docs`), les routes, et le 404 JSON `Route not found` pour tout le reste.
+- `src/openapi.rs` : embarque `contracts/openapi.json` et le sert tel quel.
+- `src/routes/mod.rs` : monte chaque module ; la messagerie vient en dernier car ses chemins sont à la racine.
+
+Toute erreur a la forme `{ "error": { "code", "message", "details" } }`. Un échec amont devient : le 4xx que la route déclare (message générique), un 429 avec `Retry-After`, sinon un 502 ; le corps amont n’est jamais relayé. Un échec de validation est un 400 `Validation failed` avec un détail `{ path, message }` par problème.
 
 ## Données et persistance
 
-Core API fournit l’identité, les sessions, les utilisateurs, les rôles et les groupes : le BFF n’accède ni à une base de données ni à Redis, et toute lecture ou écriture passe par Core API.
-
-Les fonctions de supervision, sauvegarde, journaux applicatifs et politique système décrites dans les besoins d’administration ne sont pas garanties par ce contrat.
+Le BFF n’accède ni à une base de données ni à Redis. Toute lecture et toute écriture passent par une API amont avec la session de l’appelant : Core API (identité, sessions, utilisateurs, rôles, groupes, services, paramètres), Project API, Calendar API, Message API et E-learning API. Le seul état en mémoire est fait de caches de lecture courts (annuaire du calendrier) et du limiteur de débit des références métier.
 
 ## Installation et lancement local
 
-Utiliser Node.js 26.13.1 (comme les jobs CI et les images) pour reproduire le job de contrats et npm avec le fichier de verrouillage versionné. Les versions des autres jobs et de Docker sont précisées plus bas.
-
-Les dépendances privées `@mairie360/*` nécessitent un accès GitHub Packages. Configurer `NODE_AUTH_TOKEN` dans l’environnement avec un jeton autorisé à lire ces packages, conformément à `.npmrc`. Ne pas enregistrer la valeur dans Git.
+Une chaîne Rust stable récente suffit (les images utilisent la version fixée dans `Dockerfile`) ; la crate partagée est une dépendance git publique, aucun jeton n’est nécessaire.
 
 ```bash
-npm ci
+cp .env.example .env   # renseigner JWT_PUBLIC_KEY et les adresses amont
+cargo run
 ```
 
-Créer `.env` à la racine. Exemple de configuration HTTP locale à adapter aux services démarrés:
-
-```dotenv
-PORT=4000
-CORE_API_URL=http://localhost:3000
-JWT_PUBLIC_KEY=<la clé publique du Core API local (PEM)>
-```
-
-`.env` est chargé par la première ligne de `src/index.ts` (`import 'dotenv/config'`), avant tout autre module. Le serveur refuse de démarrer (une erreur nommant chaque variable manquante) si `CORE_API_URL` est absent ou invalide ou si `JWT_PUBLIC_KEY` n’est pas définie (bffs-lib >= 3 ignore `JWT_SECRET`) : il n’y a aucune valeur par défaut `localhost`.
-
-Le BFF n’a besoin ni de base de données ni de Redis : tout passe par Core API. Les variables et les éventuels secrets listés ci-dessous restent à fournir; l’exemple HTTP ne prépare pas de données.
-
-```bash
-npm run start
-```
-
-`PORT` est optionnel; le repli de `src/index.ts` est `4000`.
-
-Vérifier le processus puis consulter la documentation interactive:
+`.env` est chargé au démarrage. Le serveur refuse de démarrer, avec une ligne d’erreur nommant ce qui manque, si l’une des cinq adresses amont manque ou si `JWT_PUBLIC_KEY` est absente ou invalide : il n’y a pas de valeur `localhost` par défaut.
 
 ```bash
 curl --fail --silent --show-error http://localhost:4000/health
 ```
 
-Interface Swagger: `http://localhost:4000/docs`. Spécification JSON: `/openapi.json`, avec l’alias `/swagger.json`. `/health` vérifie le processus; `/check_apis` est un diagnostic distinct des dépendances.
+Swagger UI : `http://localhost:4000/docs`. Spécification JSON : `/openapi.json`, avec l’alias `/swagger.json`. `/health` vérifie le processus ; `/check_apis` interroge le `/health` de chaque service amont (5 s chacun ; 200 si tous répondent, 502 sinon).
 
 ## Configuration
 
-Les valeurs ci-dessous sont des exemples locaux ou des comportements explicitement indiqués, pas des identifiants de production.
+Les valeurs ci-dessous sont des exemples locaux ou des comportements décrits, pas des identifiants de production.
 
-| Variable ou priorité | Exemple / repli indiqué | Rôle |
+| Variable | Exemple / défaut | Rôle |
 | --- | --- | --- |
-| `PORT` | 4000 | Port de cet exemple local. |
-| `CORE_API_URL` | http://core-api:3000 | **Obligatoire**, sans valeur par défaut. Adresse de Core (schéma facultatif, `http` par défaut), relue à chaque appel : le serveur ne démarre pas sans elle, et une route qui appelle Core répond 503 si elle disparaît. |
-| `CORE_API_PORT` | 3000 | Port ajouté si l’adresse ne contient pas de port. |
-| `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL` (+ `*_PORT` facultatif) | http://project-api:3001 | API métier lues par `GET /search` seulement, à chaque appel : facultatives au démarrage, un module dont l’adresse manque est listé dans `unavailable`. |
-| `PROJECT_API_URL` | http://project-api:3001 | Adresse de Project API, relue à chaque appel par le module projets et `GET /admin/projects-without-group`. Obligatoire : le BFF ne démarre pas sans elle. |
-| `PROJECT_API_PORT` | 3001 | Port ajouté quand l’adresse n’en a pas. |
-| `CALENDAR_API_URL` | http://calendar-api:3002 | Adresse de Calendar API, relue à chaque appel par le module calendrier. Obligatoire : le BFF ne démarre pas sans elle. |
-| `MESSAGE_API_URL` | http://message-api:3003 | Adresse de Message API, relue à chaque appel par le module messagerie et le relais WebSocket. Obligatoire : le BFF ne démarre pas sans elle. |
-| `ELEARNING_API_URL` | http://elearning-api:3006 | Adresse de E-learning API, relue à chaque appel par le module e-learning. Obligatoire : le BFF ne démarre pas sans elle. |
-| `JWT_PUBLIC_KEY` | — | **Obligatoire** pour vérifier les jetons EdDSA de Core (MAIR-680 ; bffs-lib >= 3 refuse les jetons HS256 et ignore `JWT_SECRET`) : clé publique Ed25519 de Core (PEM ; plusieurs blocs pendant une rotation, retours à la ligne échappés en `\n` acceptés). Les jetons de session sont vérifiés localement avec elle (EdDSA, `kid`, `iss`, `aud`) ; le serveur ne démarre pas sans elle (503 sur `/admin/*` si elle disparaît). |
-| `TRUST_PROXY` | non défini (aucun proxy de confiance) | `trust proxy` d’Express: nombre de sauts (`1`), `true`, ou adresses/sous-réseaux de confiance (`loopback, 10.0.0.0/8`). À définir derrière l’ingress pour que les limites s’appliquent par client et non par proxy; tant qu’elle n’est pas définie, la limite par IP est désactivée (avertissement au démarrage). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | non défini (télémétrie désactivée) | Collecteur OpenTelemetry de l’instance, par ex. `http://otel-collector:4318` : les traces et les métriques HTTP y sont exportées en OTLP (MAIR-504). Seuls la méthode, le statut, la route paramétrée et l’hôte appelé sortent du BFF, jamais une URL, une query string, un en-tête, un identifiant ou une IP. |
-| `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | `bff-mairie360` ; non défini | Remplacent le nom du service ; attributs de ressource supplémentaires comme `service.version=<tag de l’image>,deployment.environment.name=prod`. `OTEL_SDK_DISABLED=true` désactive la télémétrie. |
+| `PORT` | 4000 | Port d’écoute. |
+| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL` | `http://core-api:3000` | **Obligatoires**, sans défaut. Adresse de chaque service amont (schéma facultatif), lue à chaque appel : une route dont l’adresse amont disparaît répond 503. |
+| `CORE_API_PORT`, ... (`<SERVICE>_PORT`) | 3000 | Port ajouté quand l’adresse n’en a pas. |
+| `JWT_PUBLIC_KEY` | — | **Obligatoire**. Clé publique Ed25519 qui signe les jetons de session (PEM ; plusieurs blocs pendant une rotation, retours à la ligne échappés `\n` acceptés). `JWT_SECRET` est ignoré. |
+| `LOG_FORMAT`, `LOG_LEVEL` | non défini ; `info` | `json` ou `text` (non défini : texte sur un terminal, JSON sinon) ; `debug`, `info`, `warn`, `error`. `NO_COLOR` / `FORCE_COLOR` règlent les couleurs. |
+| `CALENDAR_TIME_ZONE` | Europe/Paris | Fuseau horaire du calendrier (nom IANA). |
+| `MESSAGE_WS_MAX_MS` | 1800000 | Durée de vie maximale d’un WebSocket de messagerie (± 10 %). |
+| `BUSINESS_REFERENCES_RATE_LIMIT_MAX`, `BUSINESS_REFERENCES_RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_ENABLED` | non défini ; `true` | Limite par appelant de `/business-references` et `/link-suggestions` ; `RATE_LIMIT_ENABLED=false` la désactive. |
+| `TRUST_PROXY` | non défini | Nombre de proxys de confiance dans `X-Forwarded-For` quand ce limiteur utilise l’adresse du client ; non défini, le pair TCP est retenu. |
+| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL` | non défini | Adresses de base des liens métier affichés dans la messagerie. |
+| `MAIRIE_NAME` | non défini | Nom de la commune affiché par le tableau de bord. |
+
+L’export OpenTelemetry du BFF Express (`OTEL_*`) n’a pas été porté : le BFF Rust n’exporte ni traces ni métriques.
 
 ## Routes et contrat de données
 
-Inventaire extrait de `contracts/openapi.json`. Les paramètres entre accolades sont remplacés par des identifiants réels. Les types détaillés, champs requis, réponses et exemples éventuels sont définis dans ce contrat; les statuts du tableau sont ceux déclarés, sans prétendre lister toutes les erreurs de transport ou de validation.
+`contracts/openapi.json` est la source du contrat. Il est écrit à la main (une modification de route, de schéma ou de statut le modifie dans le même commit), embarqué dans le binaire et servi tel quel, imprimé par `cargo open_api` pour la CI, qui le publie sous `@mairie360/bff-mairie360-openapi`. Il déclare `bearerAuth` sur toutes les opérations sauf les publiques (`/health`, `/check_apis`, `/calendar/categories`, `/calendar/services`).
 
-| Méthode | Chemin | Corps déclaré | Statuts déclarés |
+| Module | Chemins | Service amont | Opérations |
 | --- | --- | --- | --- |
-| GET | `/health` | — | 200 |
-| GET | `/check_apis` | — | 200, 502 |
-| GET | `/user/{userId}/about` | — | 200, 400, 401, 404, 500, 502 |
-| GET | `/admin/users` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/admin/users` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| PATCH | `/admin/users/{userId}` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/users/{userId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| POST | `/admin/users/{userId}/roles` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/users/{userId}/roles/{roleId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/users/{userId}/sessions` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| DELETE | `/admin/users/{userId}/sessions` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/users/{userId}/sessions/{sessionId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| POST | `/admin/users/{userId}/suspend` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| PUT | `/admin/users/{userId}/service` | `AdminUserServiceBody` | 200, 201, 204, 400, 401, 403, 404, 429, 500, 502, 503 |
-| GET | `/admin/services` | — | 200, 201, 204, 400, 401, 403, 404, 429, 500, 502, 503 |
-| POST | `/admin/services` | `AdminServiceWriteBody` | 200, 201, 204, 400, 401, 403, 404, 409, 429, 500, 502, 503 |
-| PATCH | `/admin/services/{serviceId}` | `AdminServiceRenameBody` | 200, 201, 204, 400, 401, 403, 404, 409, 429, 500, 502, 503 |
-| DELETE | `/admin/services/{serviceId}` | — | 200, 201, 204, 400, 401, 403, 404, 429, 500, 502, 503 |
-| POST | `/admin/users/{userId}/reactivate` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/projects-without-group` | — | 200, 401, 403, 429, 500, 502, 503 |
-| GET | `/admin/roles` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/admin/roles` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| PUT | `/admin/roles/{roleId}` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| PATCH | `/admin/roles/{roleId}` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/roles/{roleId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/groups` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/admin/groups` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/groups/{groupId}` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| PATCH | `/admin/groups/{groupId}` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/groups/{groupId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/groups/{groupId}/users` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/admin/groups/{groupId}/users` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| DELETE | `/admin/groups/{groupId}/users/{userId}` | — | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/sessions` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| GET | `/admin/sessions/history` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/admin/sessions/revoke` | application/json | 200, 201, 204, 400, 401, 403, 404, 409, 500, 502 |
-| GET | `/admin/security-alerts` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| GET | `/admin/users/{userId}/connection-logs` | — | 200, 201, 204, 400, 401, 403, 404, 500, 502 |
-| POST | `/user/me/sessions/report` | `ReportSessionView` | 200, 400, 401, 429, 500, 502, 503 |
-| GET | `/user/me/security-alert` | — | 200, 204, 401, 429, 500, 502, 503 |
-| POST | `/user/me/security-alert/{alertId}/acknowledge` | — | 204, 400, 401, 404, 429, 500, 502, 503 |
-| GET | `/me` | — | 200, 401, 502 |
-| GET | `/session/me` | — | 200, 401, 502 |
-| GET | `/search` | — | 200, 400, 401, 500, 503 |
+| Service et utilisateur | `/health`, `/check_apis`, `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | Core API, Project API (`/search` : toutes les API métier) | 50 |
+| Projets | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | Project API, Core API | 34 |
+| Calendrier | `/calendar/*` | Calendar API, Core API | 12 |
+| Messagerie | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | Message API, Core, Project et Calendar API | 25 |
+| E-learning | `/elearning/*` | E-learning API, Core API | 18 |
+| Tableau de bord | `/dashboard/*` | Core, Project, Calendar, Message et E-learning API (lecture seule) | 2 |
+| Paramètres | `/settings/*` | Core API | 20 |
 
-Recherche globale de l’en-tête partagé : `GET /search?q=&limit=` (`q` de 2 à 100 caractères une fois rogné, `limit` de 1 à 20, 8 par défaut) est servie par `globalSearchHandler` de `@mairie360/bffs-lib`. Elle interroge en parallèle `GET /api/v1/search` des cinq API métier avec la session de l’appelant (Core API pour les agents, puis Project, Calendar, Message et E-learning API, via `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`), jamais un autre BFF, et répond `{ groups: [{ module, items }], unavailable }` : un module dont l’API échoue, dépasse le délai ou n’est pas configurée est listé dans `unavailable` au lieu de faire échouer la recherche, et une session refusée par une API donne un 401. Rien n’est stocké ni journalisé, hormis les modules indisponibles.
+Comportements notables :
 
-`GET /admin/groups` et `GET /admin/sessions/history` renvoient une page de la liste de Core, choisie par le front avec `limit` (1 à 500) et `offset` (0 à 1000000), les bornes de Core API : une valeur hors bornes donne un 400, et sans eux Core renvoie ses 100 premiers éléments. Les vérifications faites par le BFF lui-même (les groupes de `/me`, la lecture des membres avant d'ajouter ou de retirer un membre d'un groupe) lisent la plus grande page de Core, 500 éléments.
-
-
-
-Sessions volées (MAIR-773) : les proxys des fronts signalent l’usage d’une session depuis un autre appareil avec `POST /user/me/sessions/report` (`level` = `certain` / `possible` / `ip_change`, `ip_address`, `device_info`), relayé à Core avec la session : `certain` et `possible` la ferment (`revoked: true`) et préviennent l’agent et les administrateurs. `GET /user/me/security-alert` renvoie la dernière alerte non lue de l’agent (`204` s’il n’y en a pas) et `POST /user/me/security-alert/{alertId}/acknowledge` la marque lue, pour l’écran « Activité inhabituelle » de Login. `GET /admin/security-alerts` (30 jours, avec l’agent) et `GET /admin/users/{userId}/connection-logs` (100 dernières lignes) alimentent l’onglet Sécurité de l’administration.
-
-L’administration V2 (MAIR-584, MAIR-904) : `GET /admin/users` accepte aussi `account_status` (`active`, `invited`, `inactive` = archivé, `suspended`), `role_id` et `sort` (`name`, `-name`), transmis à Core, et chaque ligne porte `account_status`, `active_sessions` (sessions ouvertes), `last_login_at` et `two_factor` (`methods`, `last_verified_at`, jamais un secret). `GET /admin/users/{userId}/sessions` renvoie les 100 dernières sessions de l’utilisateur (lues dans sa fiche Core), `DELETE /admin/users/{userId}/sessions[/{sessionId}]` le déconnecte de tous ses appareils ou d’un seul, `POST /admin/users/{userId}/suspend` / `reactivate` suspendent le compte (sessions fermées, connexion refusée) et lèvent la suspension ; Core refuse son propre compte avec un 409.
-
-Modules des rôles, services et couleurs des groupes (MAIR-916, MAIR-923) : les écritures de rôle acceptent `modules` (`dashboard`, `projects`, `calendar`, `messages`, `training`, `admin`, `settings`), `GET /admin/roles` les renvoie et `GET /me` / `/session/me` répondent les `modules` de la session pour la navigation partagée. `GET` / `POST /admin/services`, `PATCH` / `DELETE /admin/services/{serviceId}` gèrent les services de la mairie (nom unique, 409), `PUT /admin/users/{userId}/service` rattache un agent à l’un d’eux (`service_id`, `null` le détache) ; les lignes de l’administration portent `service`. Les groupes prennent une `color` de la palette de la charte (`blue`, `teal`, `green`, `orange`, `purple`, `pink`, `neutral`, `null` = couleur par défaut) et répondent `project_count`.
+- `GET /me` et `GET /session/me` renvoient l’identité, les groupes, les rôles et les modules de la session ; `GET /messaging/me` est le profil de messagerie.
+- `GET /search?q=&limit=` interroge en parallèle chaque API métier sur son propre chemin de recherche (1,5 s au plus) et répond `{ groups: [{ module, items }], unavailable }` : un module en échec, hors délai ou hors contrat est listé dans `unavailable` ; un 401 de l’un d’eux est un 401. Le terme recherché n’est jamais journalisé.
+- `/admin/*` exige un rôle administrateur, lu dans Core API après le contrôle du jeton ; `GET /admin/projects-without-group` accepte aussi le maire. `GET /admin/groups` et `/admin/sessions/history` transmettent `limit` (1 à 500) et `offset` (0 à 1 000 000).
+- `GET /ws` relaie le WebSocket temps réel de Message API : du serveur vers le client uniquement, ping toutes les 15 s, fermeture en `1001` après 45 s sans pong, à la fin de sa durée de vie et à l’arrêt.
+- `PATCH /elearning/profile` n’est pas servi (404 JSON) : le profil se modifie dans les paramètres.
+- `contracts/bff.d.ts` (types TypeScript) reste versionné pour le front, mais plus rien dans ce dépôt ne le régénère ni ne le vérifie ; après une modification du contrat, le régénérer avec `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.
 
 ## Session, permissions et erreurs
 
+Ce BFF ne sert aucune route `/auth/*` (elles répondent le 404 JSON) : connexion, rafraîchissement, déconnexion et récupération du mot de passe relèvent du service d’authentification, que le front Login appelle directement. Il n’y a pas d’inscription publique : les comptes sont créés par les administrateurs via `/admin/users`.
 
-## Synchronisation et vérifications
+Le seul identifiant accepté est l’en-tête `Authorization: Bearer <jwt>` (les cookies et autres schémas sont ignorés). Le jeton est vérifié localement avant toute validation ou tout appel amont : signature EdDSA avec `JWT_PUBLIC_KEY` (`kid`, émetteur `mairie360-core`, audience `mairie360` ; HS256 est toujours refusé), expiration et `sub` positif. Un jeton absent, falsifié ou expiré donne un 401 sans aucun appel amont ; le service amont vérifie encore la révocation et les comptes archivés. Les réponses liées à la session portent `Cache-Control: no-store`. Chaque réponse porte les en-têtes de sécurité et un `X-Request-Id`.
+
+## Tests
 
 ```bash
-npm run contracts:generate
-npm run contracts:check
-npm test -- --runInBand
-npm run lint
-npm run build
+cargo test           # tous les tests
+cargo lint_check     # vérification rustfmt
+cargo check_code     # clippy, avertissements bloquants
+cargo cov_test       # tests + seuil de couverture de 60 % des lignes
 ```
 
-Ce BFF ne sert aucune route `/auth/*` (elles répondent le 404 JSON) : la connexion, le rafraîchissement, la déconnexion et la récupération de mot de passe relèvent du service d’authentification, que le front Login appelle directement. Il n’existe pas d’inscription publique : les comptes sont créés par les administrateurs via `/admin/users`. Le module projets (`/projects`, `/projects-page`, `/project-templates`, `/project-groups`) appelle Project API (`PROJECT_API_URL`, obligatoire au démarrage) ; `GET /admin/projects-without-group` le lit en interne, aucun BFF n’en appelle un autre. Le module calendrier (`/calendar`) appelle Calendar API (`CALENDAR_API_URL`, obligatoire au démarrage) et l’annuaire de Core. Le module messagerie (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging/*`, `/ws`) appelle Message API (`MESSAGE_API_URL`, obligatoire au démarrage) ; sa route de profil est `GET /messaging/me`, `GET /me` restant la route de session. Le module e-learning (`/elearning/*`) appelle E-learning API (`ELEARNING_API_URL`, obligatoire au démarrage). Le module tableau de bord (`/dashboard/*`) agrège les API métier en lecture seule ; `MAIRIE_NAME` (facultatif) nomme la commune dans sa réponse. Le module paramètres (`/settings/*`) sert le profil, les préférences et la sécurité de l’agent (second facteur, passkeys, sessions, mot de passe) via Core API. Le seul identifiant accepté est l’en-tête `Authorization: Bearer <jwt>`, vérifié localement avec `JWT_PUBLIC_KEY` avant tout appel amont.
-
-Les tests de `tests/user.upstream-mocks.test.ts` exécutent toute l'application et le vrai client Core API contre un mock HTTP local piloté par le contrat Core API, reconstruit depuis le paquet `@mairie360/mairie360-api-openapi` installé (types orval, version épinglée dans `package.json`): chaque requête (chemin, paramètres, corps JSON) et chaque réponse de succès simulée est validée contre ce contrat, et chaque réponse du BFF contre `contracts/openapi.json`. Monter la version du paquet suffit à tester le nouveau contrat; les statuts d'erreur ne sont pas typés par orval et sont simulés explicitement. Les repositories PostgreSQL et Redis restent simulés par `jest.mock`. Les routes servies par Core API v1.1.1 mais absentes du contrat publié sont listées, avec leur justification, dans `tests/support/core-fixtures.ts`.
-
-`contracts:generate` exporte le registre runtime dans `contracts/openapi.json` et régénère `contracts/bff.d.ts`. `contracts:check` échoue si le contrat ou les types sont périmés. Exécuter ensuite `npm run contracts:sync` dans chaque web service associé et livrer les modifications de contrat ensemble.
-
-Le générateur de types est fixé à `openapi-typescript@7.10.1` dans `scripts/contracts.mjs` et s’exécute via npm. Pour une modification uniquement documentaire, vérifier les liens, l’exactitude des deux langues et `git diff --check`; ne pas régénérer les contrats sans modification de leur source.
+Les tests de `tests/*.rs` exécutent l’application entière et remplacent les API amont par des serveurs `wiremock` ; chaque réponse du BFF qu’ils vérifient est validée contre le schéma de `contracts/openapi.json` (`assert_contract`, JSON Schema 2020-12). `tests/contract_routes.rs` vérifie que chaque opération du contrat est routée, `tests/user_token_refusals.rs` que chaque opération du module utilisateur refuse les jetons absents ou falsifiés sans appeler Core, et `tests/integration_collection.rs` que la collection newman couvre chaque opération, vérifie quelque chose dans chaque requête et ne contient aucun secret.
 
 ## CI/CD et exécution Docker
 
-Le job `contracts.yml` utilise Node.js 26.13.1, `actions/checkout@v7` et `actions/setup-node@v7`. Il s’exécute sur push, pull request et lancement manuel; il installe avec `npm ci`, contrôle les contrats et lance les tests dédiés.
+`cicd.yml` appelle `mairie360/CICD/.github/workflows/APIs_cicd.yml@v5.16.1` (la chaîne des API Rust : audit, clippy, Semgrep / Gitleaks, `cargo open_api`, tests avec seuil de couverture, contrôle RGPD du contrat ; sur `main`, l’image dev et le paquet du contrat). Un push sur `main` s’arrête après `release-dev` ; staging et prod passent par les workflows manuels `promote-staging.yml` / `promote-prod.yml`.
 
-`cicd.yml` appelle `mairie360/CICD/.github/workflows/BFFs-cicd.yml@v5.16.1`, avec `cicd_version: v5.16.1` et `node_version: "26.13.1"`. Les étapes réutilisables et les environnements GitHub déterminent les contrôles, publications et déploiements effectifs. Un push sur `main` s’arrête après `release-dev` ; staging et prod passent par les workflows manuels `promote-staging.yml` / `promote-prod.yml` (MAIR-494).
+`Dockerfile` et `development.Dockerfile` compilent un binaire release statique (musl) dans `rust:*-alpine` et l’exécutent dans `alpine` avec `curl` (pour les healthchecks des stacks), sous un utilisateur non root. Le binaire est le PID 1 : sur SIGTERM, il cesse d’accepter des connexions et termine les requêtes en cours pendant 10 s au plus.
 
-Le `Dockerfile` (construction et exécution) et `development.Dockerfile` utilisent `node:26.13.1-alpine` épinglé par digest, la même version de Node.js que les jobs CI ; la commande de l’image de production est `["node", "dist/index.js"]` (les paquets `@mairie360/*-openapi` sont intégrés au bundle par esbuild, rien n’est compilé à l’exécution) et l’image de développement lance `npm run start` (`tsx watch`).
+Les stacks Docker testent l’image désignée par `IMAGE_REF` (en CI, l’image `dev-<sha>` publiée ; en local, `bff-mairie360:local`, construite depuis `development.Dockerfile` quand elle est vide). Elles lancent la base avec ses migrations et ses données de test, Redis, un faux Resend, le service d’authentification (`auth-api`) et l’API métier (`mairie360-api`, adresse des cinq services amont), signent leurs jetons avec une clé Ed25519 neuve à chaque exécution (`stack_secrets.sh`, qui a besoin de Node.js sur la machine) et suppriment leurs volumes avant et après. La stack de développement (`docker-compose.yml`) lance encore une image par API.
 
-`integration_test.sh` (MAIR-262) lance la stack de `docker-compose-integration.yml`: l’image publiée de Core API, la base avec ses migrations et `init-test.sql`, Redis, le faux Resend, l’image du BFF sous test et un service `newman` qui rejoue `tests/postman/collection.json` (environnement `tests/postman/environment.json`) contre le BFF avec `--bail`. Son code de sortie est celui de newman. La collection contient des vérifications de fonctionnement (le BFF démarre, `/health`, `/check_apis`, `/openapi.json`, la session résolue auprès de Core API pour l’Admin et l’agent seedés) et les parcours métier du cycle de vie d’un compte (création par un administrateur, première connexion avec changement de mot de passe, connexion par cookies seulement, refresh avec rotation, rôles, groupes, sessions, réinitialisation du mot de passe par e-mail via le journal du faux Resend (un administrateur ne peut pas changer un mot de passe : l’ancienne route d’administration répond 404), déconnexion, suppression). Les comptes seedés sont incarnés par des JWT EdDSA que `integration_test.sh` signe comme Core avec la clé Ed25519 du run (`stack_secrets.sh`, MAIR-680) et passe par `--env-var` ; la collection vérifie qu’un jeton HS256 et un jeton signé avec une autre clé sont refusés. L’environnement commité ne contient ni clé ni jeton. En CI cette stack est la porte `integration_tests` de la promotion staging: elle bloque la promotion en cas d’échec et publie le rapport junit (`newman-reports/newman.xml`) en résumé de job et en artefact. Le test jest `tests/integration-collection.test.ts` vérifie que chaque opération de `contracts/openapi.json` a une requête dans la collection et que chaque requête vérifie quelque chose.
+- `integration_test.sh` : un service `newman` rejoue `tests/postman/collection.json` contre le BFF (`--bail`) ; s’il réussit, le parcours WebSocket puis le parcours clé d’accès s’exécutent. La collection contient les vérifications de fonctionnement (le BFF démarre, `/health`, `/check_apis`, `/openapi.json`, la session résolue pour les comptes de test) et les parcours métier de chaque module ; les parcours qui ont besoin d’une vraie session se connectent auprès du service d’authentification. C’est la porte `integration_tests` de la promotion en staging ; elle publie le rapport junit `newman-reports/newman.xml`.
+- `security_test.sh` : OWASP ZAP parcourt le contrat avec le jeton administrateur de l’exécution ; chaque opération doit être atteinte, et les opérations protégées avec une réponse autre que 401/403.
+- `performance_test.sh` : k6 exécute un gestionnaire par opération du contrat (`load-test.js`, `perf/<module>.js`) avec des seuils stricts (`checks == 100%`, aucune requête en échec, aucune itération abandonnée) et un `p(95)` par famille d’opérations, sur le volume créé par `init-perf.sql`.
 
-Répartition des tests: jest couvre les routes avec un Core API simulé (tests unitaires, tests upstream-mock contre le contrat installé, refus de jetons); la collection newman couvre les parcours sur un vrai Core API; ZAP et k6 couvrent la sécurité et la performance. Une correction de bug ajoute son test de non-régression au niveau le plus bas qui l’observe (jest d’abord, la collection quand seul un vrai Core le montre).
+ZAP et k6 s’exécutent module par module (`scripts/select-modules.sh`, `scripts/test-modules.mjs`), uniquement pour les modules concernés par une modification, sauf `TEST_MODULES=all`. **Ajouter une route** implique de modifier le contrat, d’ajouter sa requête à la collection newman et son gestionnaire au fichier k6 de son module (et `security: []` si elle est publique).
 
-`security_test.sh` et `performance_test.sh` testent l’image désignée par `IMAGE_REF`: en CI, `release-dev` publie l’image `dev-<sha>`, et `promote-staging.yml` lance les deux tests sur cette image avant que ce même artefact soit promu en staging puis en prod (MAIR-494). Quand `IMAGE_REF` est vide (usage local), ils construisent d’abord `bff-mairie360:local` depuis `development.Dockerfile`, ce qui demande `NODE_AUTH_TOKEN` et `./.npmrc`.
-
-`security_test.sh` lance la stack OWASP ZAP de `docker-compose-security.yml`: ZAP rejoue chaque opération de `/openapi.json` avec le JWT admin du run (`ADMIN_JWT`, `sub=1`, EdDSA signé par `stack_secrets.sh` avec la clé du run, MAIR-680) et remplit corps et paramètres de chemin avec les exemples du contrat. `init-test.sql` crée les ressources que ces exemples désignent (utilisateurs 1, 2, 10, 11, 42, rôles et groupes 10 et 11, deux sessions); garder exemples et seed alignés en ajoutant une route.
-
-Les deux stacks portent la gate de couverture OpenAPI de `mairie360/CICD` (`tests/zap/zap_hooks.py`, `tests/k6/coverage.js`), extraite dans `cicd-repo/` par les jobs CI et clonée au même endroit par les scripts au `cicd_version` épinglé (`CICD_VERSION` le remplace). Après le scan, le hook ZAP échoue si une opération du contrat n’a jamais été atteinte, ou si une opération qui exige `bearerAuth` n’a reçu que des 401/403 ; les opérations publiques déclarent `security: []` dans leur `registerPath`. `load-test.js` contient un handler par opération de `contracts/openapi.json` : k6 s’arrête à l’init s’il en manque un et échoue sur le seuil `operations_uncovered` si un handler n’envoie pas sa requête. **Ajouter une route implique d’ajouter son handler dans `load-test.js`** (et `security: []` si elle est publique).
-
-`load-test.js` lance deux scénarios. `crud` (2 VUs) appelle chaque handler une fois par itération, écritures comprises, sous forme d’un scénario admin autonome qui supprime ce qu’il crée. `reads` (jusqu’à 20 VUs) ne rejoue que les handlers GET sur les fixtures de `init-test.sql`. Chaque opération a un seuil `p(95)` fixé par sa famille : 50 ms pour `/health`, 150 ms pour `/check_apis`, 500 ms pour les lectures, 800 ms pour `/auth/*` et les écritures admin ; `http_req_failed` doit rester sous 1 %.
-
-Avant un lancement Docker, vérifier les variables de service, les secrets de build et les réseaux dans les fichiers du dépôt. Une CI verte valide ses jobs; elle ne prouve pas la disponibilité des services métier dans un environnement distant.
+Répartition des tests : les tests cargo couvrent les routes avec des services amont simulés ; la collection newman couvre les parcours sur les vraies API ; ZAP et k6 couvrent la sécurité et les performances. Une correction de bug ajoute son test de non-régression à la couche la plus basse qui l’observe.
 
 ## Journaux
 
-Chaque journal est un objet JSON par ligne sur la sortie standard (MAIR-531, `createLogger` de `@mairie360/bffs-lib`, `src/logger.ts`), au format des APIs avec `LOG_FORMAT=json` : `timestamp`, `level`, `target` (`bff-mairie360`), `message`, puis les champs.
+Chaque journal est un objet JSON par ligne sur la sortie standard (ou du texte coloré sur un terminal) : `timestamp`, `level`, `target` (`bff-mairie360`), `message`, puis les champs.
 
-- Une ligne `request completed` par requête (`requestLogger`, premier middleware de `src/app.ts`) : `request_id`, `method`, `path` (la route reconnue, par exemple `/users/:userId` ; jamais la query string), `status`, `duration_ms`. Les 5xx sont écrites en `ERROR` ; `/health` n'est pas journalisé.
-- `request_id` reprend l'en-tête `X-Request-Id` quand l'appelant en envoie un bien formé, sinon il est généré ; il est renvoyé dans `X-Request-Id` et répété sur chaque ligne de la requête (`request failed`, `upstream unreachable`...), une seule recherche les retrouve toutes.
-- `request failed` (5xx) et `upstream unreachable` (`/check_apis`) portent `error` = `describeError(error)` : type, statut, méthode et chemin de l'appel amont, message masqué. Jamais d'en-tête, de jeton, de corps ni de donnée personnelle (MAIR-290).
-- `LOG_LEVEL` (`debug`, `info`, `warn`, `error` ; `info` par défaut) filtre les lignes.
-- `LOG_FORMAT` (`json` ou `text`) : non défini, les lignes sont du texte coloré quand stdout est un terminal (`npm run start`), du JSON sinon (conteneurs, tests). `NO_COLOR` / `FORCE_COLOR` règlent les couleurs (MAIR-555).
+- Une ligne `request completed` par requête : `request_id`, `method`, le motif de la route reconnue (jamais la chaîne de requête), `status`, `duration_ms`. `/health` n’est pas journalisé.
+- `request_id` reprend l’en-tête `X-Request-Id` quand l’appelant en envoie un bien formé, sinon il est généré ; il est renvoyé dans `X-Request-Id` et répété sur les autres lignes de la requête.
+- Les erreurs sont décrites par type, statut, méthode et chemin amont ; jamais un en-tête, un jeton, un corps ni une valeur personnelle.
 
-## Diagnostic
+## Dépannage
 
-Si la connexion fonctionne mais que l’administration échoue, vérifier `JWT_PUBLIC_KEY` (la clé publique actuelle de Core), et le rôle enregistré.
+- Le BFF s’arrête au démarrage : la ligne d’erreur nomme l’adresse amont manquante ou la `JWT_PUBLIC_KEY` invalide.
+- Toutes les routes répondent 401 avec une session valide : `JWT_PUBLIC_KEY` n’est pas la clé qui signe les jetons.
+- `/admin/*` répond 403 : l’appelant n’a pas de rôle administrateur dans Core API.
+- `/check_apis` répond 502 : un service amont ne répond pas sur son `/health` (la ligne de journal le nomme).
 
-## Repères dans le dépôt
+## Références du dépôt
 
-- [src/app.ts](../../src/app.ts)
-- [src/index.ts](../../src/index.ts)
-- [src/routes/session.ts](../../src/routes/session.ts)
-- [src/routes/admin.ts](../../src/routes/admin.ts)
-- [src/routes/admin_schemas.ts](../../src/routes/admin_schemas.ts)
-- [src/repositories/adminRepository.ts](../../src/repositories/adminRepository.ts)
-- [src/repositories/firstConnectionRepository.ts](../../src/repositories/firstConnectionRepository.ts)
-- [src/clients/coreClient.ts](../../src/clients/coreClient.ts)
-- [contracts/openapi.json](../../contracts/openapi.json)
-- [contracts/bff.d.ts](../../contracts/bff.d.ts)
-- [scripts/contracts.mjs](../../scripts/contracts.mjs)
-- [package.json](../../package.json)
-- [.github/workflows/contracts.yml](../../.github/workflows/contracts.yml)
+- [src/main.rs](../../src/main.rs), [src/app.rs](../../src/app.rs), [src/startup.rs](../../src/startup.rs), [src/body.rs](../../src/body.rs), [src/openapi.rs](../../src/openapi.rs)
+- [src/routes/](../../src/routes/)
+- [tests/](../../tests/)
+- [contracts/openapi.json](../../contracts/openapi.json), [contracts/bff.d.ts](../../contracts/bff.d.ts)
+- [Cargo.toml](../../Cargo.toml), [.cargo/config.toml](../../.cargo/config.toml)
 - [.github/workflows/cicd.yml](../../.github/workflows/cicd.yml)
-- [Dockerfile](../../Dockerfile)
-- [docker-compose.yml](../../docker-compose.yml)
+- [Dockerfile](../../Dockerfile), [docker-compose.yml](../../docker-compose.yml)
 
-Compléments historiques: [CONTRACT.md](../../CONTRACT.md). Les besoins proposés doivent rester distincts du comportement effectivement implémenté.
+Compléments : [CONTRACT.md](../../CONTRACT.md).
