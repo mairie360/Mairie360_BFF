@@ -11,7 +11,7 @@ use serial_test::serial;
 use support::{bearer, json_of, with_env};
 
 /// Path prefixes of the modules not ported yet (a path is `prefix` or below `prefix/`).
-const NOT_PORTED: &[&str] = &["/elearning", "/dashboard", "/settings"];
+const NOT_PORTED: &[&str] = &["/dashboard", "/settings"];
 
 fn not_ported(path: &str) -> bool {
     NOT_PORTED

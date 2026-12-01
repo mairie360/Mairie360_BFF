@@ -27,6 +27,8 @@ mairie360_bffs_lib = "4.0.0"
 # The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
 # case-insensitive matches of the messaging module.
 regex = "1"
+# Upstream calls take reqwest methods and expose reqwest headers (the lib's HTTP client).
+reqwest = { version = "0.12", default-features = false }
 serde = { version = "1", features = ["derive"] }
 # preserve_order: the served contract keeps the key order of contracts/openapi.json.
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -35,9 +37,11 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "syn
 # Messaging module: the client side of the `GET /ws` relay, towards Message API's WebSocket.
 tokio-tungstenite = "0.28"
 tracing = "0.1"
-# Messaging module: accent-insensitive matches of the `@` and `#` suggestions (NFD, marks removed).
+# Accent-insensitive matches (NFD, marks removed): the `@` and `#` suggestions of the messaging module, the catalogue
+# search and the French dates of the e-learning module.
 unicode-normalization = "0.1"
-# zod's `z.string().url()` check and the front URLs of the linked business objects (WHATWG URL parsing).
+# WHATWG URL parsing: zod's `z.string().url()`, the front URLs of the linked business objects, the course links, and
+# the query string read like `node:querystring`.
 url = "2"
 utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
 
