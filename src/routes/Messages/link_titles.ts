@@ -1,6 +1,6 @@
 import { asCaller, callUpstream, mapWithConcurrency } from '@mairie360/bffs-lib';
 import type { Request } from 'express';
-import type { MessageLinkView } from '@mairie360/message-api-openapi/model';
+import type { MessageLinkView } from '@mairie360/mairie360-api-openapi/model';
 import { calendarApi, projectApi } from '../../clients/businessApiClients';
 
 /**

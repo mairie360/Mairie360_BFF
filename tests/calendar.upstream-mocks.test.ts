@@ -10,8 +10,8 @@ import request from 'supertest';
 import { ContractMockServer } from './support/contract-mock-server';
 import { OpenApiContract } from './support/openapi-contract';
 import { loadOrvalContract } from './support/orval-contract';
-import type { EventView, GetEventResultView } from '@mairie360/calendar-api-openapi/model';
-import type { ListDirectoryUsersParams } from '@mairie360/core-api-openapi/model';
+import type { EventView, GetEventResultView } from '@mairie360/mairie360-api-openapi/model';
+import type { ListDirectoryUsersParams } from '@mairie360/mairie360-api-openapi/model';
 import { parisDate } from '@mairie360/bffs-lib';
 import { monthBounds, wallClockToUtc } from '../src/services/calendarTimeZone';
 import { isCalendarDate } from '../src/calendar-registry';
@@ -25,8 +25,8 @@ import { useSessionPublicKey } from './support/session-keys';
 
 const { admin, alice, marie } = directoryUsers;
 
-const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/calendar-api-openapi'));
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
+const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const mocks = [calendarApi, coreApi];
 // Gabarits des contrats amont (clés des mocks) ; les chemins concrets attendus viennent des helpers d'URL.
 const CALENDAR = {

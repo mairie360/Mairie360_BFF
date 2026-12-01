@@ -42,6 +42,12 @@ if [ -z "${TOTP_ENCRYPTION_KEY:-}" ]; then
 fi
 export TOTP_ENCRYPTION_KEY
 
+# Service secret the merged API and the authentication API share on the internal routes (at least 32 characters).
+if [ -z "${INTERNAL_API_TOKEN:-}" ]; then
+    INTERNAL_API_TOKEN="$(openssl rand -hex 32)" || return 1
+fi
+export INTERNAL_API_TOKEN
+
 b64url() {
     openssl base64 -A | tr '+/' '-_' | tr -d '='
 }

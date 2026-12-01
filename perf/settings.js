@@ -106,9 +106,9 @@ function unenrol(who, code) {
 
 // MAIR-823: a fresh session of `who` opened at Core with its password (the tokens of performance_test.sh carry no
 // session id). Its id is the `sid` of the JWT Core answers.
-const CORE_URL = __ENV.CORE_URL || 'http://core-api:3000';
+const AUTH_URL = __ENV.AUTH_URL || 'http://auth:3000';
 function openCoreSession(who) {
-  const response = http.post(`${CORE_URL}/api/v1/auth/login`, JSON.stringify({
+  const response = http.post(`${AUTH_URL}/api/v1/auth/login`, JSON.stringify({
     email: `perf.agent.${who.id}@mairie360.fr`, password: AGENT_PASSWORD, device_info: 'k6',
   }), { headers: { 'Content-Type': 'application/json' } });
   if (response.status !== 200) throw new Error(`Core login fixture answered ${response.status}`);

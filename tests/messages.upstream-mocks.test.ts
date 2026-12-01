@@ -2,10 +2,10 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { Express } from 'express';
 import request from 'supertest';
-import type { ChatView, MessageView } from '@mairie360/message-api-openapi/model';
-import type { ListDirectoryUsersParams } from '@mairie360/core-api-openapi/model';
-import type { ProjectListItemView, TaskView } from '@mairie360/project-api-openapi/model';
-import type { EventView } from '@mairie360/calendar-api-openapi/model';
+import type { ChatView, MessageView } from '@mairie360/mairie360-api-openapi/model';
+import type { ListDirectoryUsersParams } from '@mairie360/mairie360-api-openapi/model';
+import type { ProjectListItemView, TaskView } from '@mairie360/mairie360-api-openapi/model';
+import type { EventView } from '@mairie360/mairie360-api-openapi/model';
 
 // Tous les services amont (Message API, Core API pour l'annuaire, Project API et Calendar API, jamais un autre BFF :
 // MAIR-525) sont servis
@@ -27,26 +27,26 @@ import { captureLogs } from './support/logs';
 
 const { agent, sophie, thomas } = users;
 
-const messageApi = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/message-api-openapi'));
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
-const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/project-api-openapi'));
-const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/calendar-api-openapi'));
+const messageApi = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const mocks = [messageApi, coreApi, projectApi, calendarApi];
 const bffContract = OpenApiContract.load(path.join(__dirname, '..', 'contracts', 'openapi.json'));
 
-// Gabarits du contrat Message API (clés des mocks) ; les chemins concrets attendus viennent de messageApiUrls.
+// Gabarits du contrat de l'API fusionnée, module Message sous /chats (clés des mocks) ; les chemins concrets attendus viennent de messageApiUrls.
 const MESSAGE_API = {
-  chats: '/api/v1/',
-  direct: '/api/v1/direct/',
-  chat: '/api/v1/{chatId}/',
-  messages: '/api/v1/{chatId}/messages/',
-  users: '/api/v1/{chatId}/users/',
-  member: '/api/v1/{chatId}/users/{userId}/',
-  read: '/api/v1/{chatId}/read/',
-  message: '/api/v1/{chatId}/messages/{messageId}/',
-  reactions: '/api/v1/{chatId}/messages/{messageId}/reactions/',
-  search: '/api/v1/{chatId}/search/',
-  mentionGroups: '/api/v1/{chatId}/mention-groups/',
+  chats: '/api/v1/chats/',
+  direct: '/api/v1/chats/direct/',
+  chat: '/api/v1/chats/{chatId}/',
+  messages: '/api/v1/chats/{chatId}/messages/',
+  users: '/api/v1/chats/{chatId}/users/',
+  member: '/api/v1/chats/{chatId}/users/{userId}/',
+  read: '/api/v1/chats/{chatId}/read/',
+  message: '/api/v1/chats/{chatId}/messages/{messageId}/',
+  reactions: '/api/v1/chats/{chatId}/messages/{messageId}/reactions/',
+  search: '/api/v1/chats/{chatId}/search/',
+  mentionGroups: '/api/v1/chats/{chatId}/mention-groups/',
   health: '/health',
 } as const;
 const CORE_API = { directory: '/api/v1/user/', me: '/api/v1/user/me/', health: '/health' } as const;
@@ -1930,7 +1930,7 @@ describe('Message BFF with contract-driven Message API, Core API, Project API an
 
     test('reads the upstream URL on every call, not at import time', async () => {
       mockMessageApi();
-      const other = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/message-api-openapi'));
+      const other = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
       await other.start();
       other.on('get', MESSAGE_API.chats, { body: chatsResult([]) });
       const saved = process.env.MESSAGE_API_URL;

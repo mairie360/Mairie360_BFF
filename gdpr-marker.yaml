@@ -2,13 +2,13 @@
 #
 # A marker user with unique values goes through the BFF flows that handle personal data,
 # deliberate errors included; the logs of every container of docker-compose-gdpr-marker.yml (the
-# BFF, Core API, Postgres, Redis...) are then searched for those values (see
+# BFF, the merged API, the authentication API, Postgres, Redis...) are then searched for those values (see
 # gdpr_marker_test.sh). A log describes an error by its type and context, never by the value it
 # received.
 version: 1
 target: http://bff-mairie360:4000
 targets:
-  core: http://core-api:3000
+  auth: http://auth:3000
 wait: /health
 # The admin JWT of the run (sub=1, the seeded Admin), signed by stack_secrets.sh with its random secret.
 env: [ADMIN_JWT]
@@ -49,19 +49,19 @@ steps:
       headers: {Authorization: "Bearer {{env.ADMIN_JWT}}"}
     capture:
       user_id: body.users.0.id
-  # This BFF serves no sign-in route: the marker signs in on Core API, like the Login front does on the auth service.
-  - name: first login on Core, password change required
-    target: core
+  # This BFF serves no sign-in route: the marker signs in on the authentication API, like the Login front does.
+  - name: first login on the authentication API, password change required
+    target: auth
     request: {method: POST, path: /api/v1/auth/login, json: {email: "{{marker.email}}", password: "{{marker.password}}", device_info: "gdpr marker"}}
     expect: [412]
     capture:
       first_connection_token: {from: body.token, sensitive: true}
-  - name: change the password at first connection on Core
-    target: core
+  - name: change the password at first connection on the authentication API
+    target: auth
     request: {method: POST, path: /api/v1/auth/force_change_password, json: {token: "{{first_connection_token}}", new_password: "{{marker.password}}2"}}
     expect: [200, 204]
-  - name: log in on Core
-    target: core
+  - name: log in on the authentication API
+    target: auth
     request: {method: POST, path: /api/v1/auth/login, json: {email: "{{marker.email}}", password: "{{marker.password}}2", device_info: "gdpr marker"}}
     expect: [200]
     capture:

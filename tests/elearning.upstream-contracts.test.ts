@@ -10,12 +10,11 @@ import {
 // package.json is enough to test the BFF against the new contract.
 
 const PACKAGES = [
-  { name: '@mairie360/core-api-openapi', title: /^Core API/, dependencies: 'dependencies' },
-  { name: '@mairie360/elearning-api-openapi', title: /^ELearning API/, dependencies: 'dependencies' },
+  { name: '@mairie360/mairie360-api-openapi', title: /^Mairie 360 API/, dependencies: 'dependencies' },
 ] as const;
 
-const coreApi = loadOrvalContract('@mairie360/core-api-openapi');
-const elearningApi = loadOrvalContract('@mairie360/elearning-api-openapi');
+const coreApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const elearningApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
 
 // Upstream operations the BFF actually calls (src/routes/Elearning/auth.ts, elearning_upstream.ts,
 // src/routes/check_apis.ts), addressed through the URL helpers of the generated clients.

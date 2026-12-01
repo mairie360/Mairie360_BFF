@@ -15,8 +15,8 @@ import type {
   TaskPriority as ApiTaskPriority,
   TaskStatus as ApiTaskStatus,
   TaskView,
-  User as ApiUser,
-} from "@mairie360/project-api-openapi/model";
+  ProjectUser as ApiUser,
+} from "@mairie360/mairie360-api-openapi/model";
 import {
   Milestone as MilestoneSchema,
   ProjectMember as ProjectMemberSchema,

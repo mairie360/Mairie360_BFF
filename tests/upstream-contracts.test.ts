@@ -7,10 +7,10 @@ import {
   session, sessionsResult, userResponse,
 } from './support/core-fixtures';
 
-// Le contrat Core API est reconstruit depuis le paquet @mairie360/core-api-openapi installé :
+// Le contrat Core API est reconstruit depuis le paquet @mairie360/mairie360-api-openapi installé :
 // monter la version dans package.json suffit à tester le BFF contre le nouveau contrat.
 
-const PACKAGE = '@mairie360/core-api-openapi';
+const PACKAGE = '@mairie360/mairie360-api-openapi';
 
 const coreApi = loadOrvalContract(PACKAGE);
 
@@ -60,7 +60,7 @@ function responseSchema(contract: OpenApiContract, method: string, url: string, 
   return schema;
 }
 
-describe('Core API contract from the installed @mairie360/core-api-openapi package', () => {
+describe('Core API contract from the installed @mairie360/mairie360-api-openapi package', () => {
   test('is the version pinned in package.json', () => {
     const { dependencies } = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
     expect(coreApi.title).toMatch(/^Core API/);

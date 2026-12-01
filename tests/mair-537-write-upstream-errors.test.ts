@@ -11,10 +11,10 @@ import { axiosResponse, groupMembers, meResponse, sessionToken, useSessionPublic
 // are relayed, a 403 too, anything else (422, 500, no answer) becomes a documented 502; the Core body never reaches
 // the client; and a write is called exactly once (never retried).
 jest.mock('../src/clients/coreClient', () => {
-    const { getCoreAPIMairie360 } = jest.requireActual<typeof import('@mairie360/core-api-openapi/endpoints/coreAPIMairie360')>(
-        '@mairie360/core-api-openapi/endpoints/coreAPIMairie360',
+    const { getMairie360API } = jest.requireActual<typeof import('@mairie360/mairie360-api-openapi/endpoints/mairie360API')>(
+        '@mairie360/mairie360-api-openapi/endpoints/mairie360API',
     );
-    const operations = Object.fromEntries(Object.keys(getCoreAPIMairie360()).map((operation) => [operation, jest.fn()]));
+    const operations = Object.fromEntries(Object.keys(getMairie360API()).map((operation) => [operation, jest.fn()]));
     return {
         CORE_LARGEST_PAGE: { limit: 500 },
         CORE_MAX_LIMIT: 500,

@@ -5,9 +5,9 @@ import app from '../src/app';
 import { ContractMockServer, unreachableUrl, type MockReply } from './support/contract-mock-server';
 import { OpenApiContract } from './support/openapi-contract';
 import { loadOrvalContract } from './support/orval-contract';
-import type { EventView } from '@mairie360/calendar-api-openapi/model';
-import type { CatalogFormation } from '@mairie360/elearning-api-openapi/model';
-import type { ProjectListItemView, TaskListItemView } from '@mairie360/project-api-openapi/model';
+import type { EventView } from '@mairie360/mairie360-api-openapi/model';
+import type { CatalogFormation } from '@mairie360/mairie360-api-openapi/model';
+import type { ProjectListItemView, TaskListItemView } from '@mairie360/mairie360-api-openapi/model';
 import {
   calendarApiUrls, calendarResult, catalogFormation, catalogResult, coreApiUrls, coreMe, corePreferences, elearningApiUrls, eventView, projectApiUrls,
   projectListItem, projectsResult, sessionToken, taskListItem, taskListResult,
@@ -21,18 +21,18 @@ import { captureLogs } from './support/logs';
 // simulated error answer is marked `outOfContract`. Simulated bodies are typed by the generated models and the
 // expected paths come from the URL helpers of the generated clients.
 
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
-const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/project-api-openapi'));
-const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/calendar-api-openapi'));
-const elearningApi = new ContractMockServer('ELEARNING_API', loadOrvalContract('@mairie360/elearning-api-openapi'));
-const messageApi = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/message-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const calendarApi = new ContractMockServer('CALENDAR_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const elearningApi = new ContractMockServer('ELEARNING_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const messageApi = new ContractMockServer('MESSAGE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const mocks = [coreApi, projectApi, calendarApi, elearningApi, messageApi];
 // Templates of the upstream contracts (mock keys); the concrete expected paths come from the URL helpers.
 const CORE = { me: '/api/v1/user/me/', preferences: '/api/v1/user/me/preferences/' } as const;
 const PROJECT = { projects: '/api/v1/projects/', tasks: '/api/v1/tasks/' } as const;
 const CALENDAR = { calendar: '/api/v1/calendar' } as const;
 const ELEARNING = { catalog: '/api/v1/formations/catalog/' } as const;
-const MESSAGE = { unread: '/api/v1/unread/' } as const;
+const MESSAGE = { unread: '/api/v1/chats/unread/' } as const;
 // Current contract of the BFF (documented statuses).
 const dashboardContract = OpenApiContract.load(path.join(__dirname, '..', 'contracts', 'openapi.json'));
 

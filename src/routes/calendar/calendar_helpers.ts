@@ -17,7 +17,7 @@ import type {
   PostEventView,
   UpdateEventValidationView,
   UpdateParticipationView,
-} from '@mairie360/calendar-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import type { z } from 'zod';
 import calendarApi from '../../clients/calendarClient';
 import type { CallContext } from '../../clients/callContext';

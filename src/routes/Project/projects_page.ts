@@ -7,7 +7,7 @@ import {
   ProjectsPageQuery,
   ErrorResponse,
 } from "../../project-registry";
-import type { GetProjectsParams } from '@mairie360/project-api-openapi/model';
+import type { GetProjectsParams } from '@mairie360/mairie360-api-openapi/model';
 import {
   buildPagination,
   collectMembers,

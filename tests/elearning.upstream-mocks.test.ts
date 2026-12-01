@@ -5,7 +5,7 @@ import app from '../src/app';
 import { ContractMockServer, unreachableUrl, type MockReply } from './support/contract-mock-server';
 import { OpenApiContract } from './support/openapi-contract';
 import { loadOrvalContract } from './support/orval-contract';
-import type { CatalogFile } from '@mairie360/elearning-api-openapi/model';
+import type { CatalogFile } from '@mairie360/mairie360-api-openapi/model';
 import {
   bearer, catalogFile, catalogFormation, catalogModule, coreApiUrls, coreMe, elearningApiUrls, formation, group, moduleFile,
 } from './support/user-fixtures';
@@ -20,8 +20,8 @@ import { captureLogs } from './support/logs';
 // contracts/openapi.json. Mocked bodies are typed by the generated models and the expected paths come from the URL
 // helpers of the generated clients.
 
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
-const elearningApi = new ContractMockServer('ELEARNING_API', loadOrvalContract('@mairie360/elearning-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const elearningApi = new ContractMockServer('ELEARNING_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const mocks = [coreApi, elearningApi];
 // Templates of the upstream contracts (mock keys); the concrete expected paths come from the URL helpers.
 const CORE = { me: '/api/v1/user/me/' } as const;
@@ -33,14 +33,14 @@ const ELEARNING = {
   summary: '/api/v1/formations/summary/',
   certificate: '/api/v1/formations/{formationId}/certificate/',
   certificates: '/api/v1/formations/certificates/',
-  adminFormations: '/api/v1/admin/formations/',
-  adminFormation: '/api/v1/admin/formations/{formationId}/',
-  reminders: '/api/v1/admin/formations/{formationId}/reminders/',
-  stats: '/api/v1/admin/stats/',
-  users: '/api/v1/admin/users/',
-  userFormations: '/api/v1/admin/users/{userId}/',
-  userFormation: '/api/v1/admin/users/{userId}/{formationId}/',
-  learners: '/api/v1/admin/formations/{formationId}/learners/',
+  adminFormations: '/api/v1/admin/elearning/formations/',
+  adminFormation: '/api/v1/admin/elearning/formations/{formationId}/',
+  reminders: '/api/v1/admin/elearning/formations/{formationId}/reminders/',
+  stats: '/api/v1/admin/elearning/stats/',
+  users: '/api/v1/admin/elearning/users/',
+  userFormations: '/api/v1/admin/elearning/users/{userId}/',
+  userFormation: '/api/v1/admin/elearning/users/{userId}/{formationId}/',
+  learners: '/api/v1/admin/elearning/formations/{formationId}/learners/',
 } as const;
 const PDF = '%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n';
 const pdfReply = (headers: Record<string, string> = {}): MockReply => ({ raw: PDF, contentType: 'application/pdf', headers });

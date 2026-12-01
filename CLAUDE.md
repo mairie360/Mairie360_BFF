@@ -71,7 +71,7 @@ script currently has no wired source directory (`source = null` in `scripts/cont
 
 ### One data path: Core API
 
-`src/clients/coreClient.ts` wraps the generated client from `@mairie360/core-api-openapi` on an axios
+`src/clients/coreClient.ts` wraps the generated client from `@mairie360/mairie360-api-openapi` on an axios
 instance without base URL: every call passes `baseURL: baseUrl('CORE_API')` (`@mairie360/bffs-lib`,
 `CORE_API_URL` + optional `CORE_API_PORT`, read per call, no `localhost` default, 503 when missing). It re-exports grouped sub-clients (
 `coreAdminUsersClient`, `coreGroupsClient`, `coreSessionsClient`, `coreUsersClient`, ...) that the routes
@@ -83,7 +83,7 @@ self-registration: accounts are created by administrators through `/admin/users`
 `src/routes/Project/*` (one router per operation family, mounted in `src/app.ts` behind `noStore`, `requireSession` and
 `projectUserContextMiddleware` of `src/auth/project-user.ts`), `src/services/projectData.ts` (`projectCall`: 401, 503
 without `PROJECT_API_URL`, declared 4xx relayed, else 502) and `src/clients/projectClient.ts`
-(`@mairie360/project-api-openapi`). Its schemas are in `src/project-registry.ts`, registered on the single registry of
+(`@mairie360/mairie360-api-openapi`). Its schemas are in `src/project-registry.ts`, registered on the single registry of
 `src/openapi-registry.ts` (which it re-exports: the project routes import everything from `project-registry`).
 `PROJECT_API_URL` is required at startup (`UPSTREAM_SERVICES` in `src/index.ts`) and probed by `/check_apis`.
 
@@ -101,7 +101,7 @@ In `init-test.sql` user 3 is the mayor and user 4 the bystander of the project j
 ### Calendar module
 
 `src/routes/calendar/*` behind `src/routes/calendar-routes.ts` (mounted at `/calendar`, `noStore` + session check in
-the router), `src/clients/calendarClient.ts` (`@mairie360/calendar-api-openapi`), `src/clients/coreDirectory.ts`
+the router), `src/clients/calendarClient.ts` (`@mairie360/mairie360-api-openapi`), `src/clients/coreDirectory.ts`
 (members resolved through Core's directory) and `src/services/calendar*.ts` (access policy, time zone). Schemas in
 `src/calendar-registry.ts`, on the single registry. `CALENDAR_API_URL` is required at startup and probed by
 `/check_apis`. Tests: `tests/calendar*.test.ts`, `tests/mair-537-calendar-access-policy.test.ts`,
@@ -114,7 +114,7 @@ group with no administrator.
 
 `src/routes/Messages/*` behind `src/routes/Messages/index.ts`, mounted **last, at the root** in `src/app.ts` (its
 paths have no common prefix; `SESSION_BOUND_PATHS` puts them behind `noStore` + `requireSession`),
-`src/clients/messageClient.ts` (`@mairie360/message-api-openapi`), `src/clients/messageCoreClient.ts` (Core directory
+`src/clients/messageClient.ts` (`@mairie360/mairie360-api-openapi`), `src/clients/messageCoreClient.ts` (Core directory
 and roles, the former `coreClient.ts` of `BFF_Message`), `src/clients/businessApiClients.ts` (Project and Calendar API
 for the business references). Schemas in `src/message-registry.ts`. `MESSAGE_API_URL` is required at startup and probed
 by `/check_apis`.
@@ -134,7 +134,7 @@ by `/check_apis`.
 ### E-learning module
 
 `src/routes/Elearning/*`, mounted under `/elearning/*` in `src/app.ts` behind `noStore` + `requireSession`,
-`src/clients/elearningClient.ts` (`@mairie360/elearning-api-openapi`, `openapi-fetch`), `src/clients/elearningCoreClient.ts`
+`src/clients/elearningClient.ts` (`@mairie360/mairie360-api-openapi`, `openapi-fetch`), `src/clients/elearningCoreClient.ts`
 (the former `coreClient.ts` of `BFF_Elearning`) and `src/clients/elearningUpstream.ts` (`UPSTREAM_TIMEOUT_MS`). Schemas
 in `src/elearning-registry.ts`. `ELEARNING_API_URL` is required at startup and probed by `/check_apis`. The profile is
 read-only: `PATCH /elearning/profile` answers 404 (checked by newman, outside the contract). Tests:
@@ -304,7 +304,7 @@ multi-stage build running `node dist/index.js` with the heap capped at 180 MB fo
 
 `tests/user.upstream-mocks.test.ts` imports the **whole app** (`src/app.ts`) with the **real** axios
 client and serves Core API from a local HTTP server (`tests/support/contract-mock-server.ts`). Its
-contract is rebuilt at test time from the **installed** `@mairie360/core-api-openapi` dependency
+contract is rebuilt at test time from the **installed** `@mairie360/mairie360-api-openapi` dependency
 (`tests/support/orval-contract.ts` parses the orval `endpoints/*.ts` + `model/*.ts` with the TypeScript
 compiler API; the package ships no `openapi.json`), so bumping it is enough to test against a new Core
 contract. The mock rejects paths, methods, params and bodies absent from the contract and validates mocked

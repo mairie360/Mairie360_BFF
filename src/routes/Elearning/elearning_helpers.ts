@@ -1,7 +1,7 @@
 import { HttpError, validationError } from '@mairie360/bffs-lib';
 import type {
   CatalogFile, CatalogFormation, CourseBody, FileBody, FormationLearner, GetStatsResultView, ModuleBody, SummaryResultView,
-} from '@mairie360/elearning-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import { z } from 'zod';
 import {
   AdminStatsResponse,

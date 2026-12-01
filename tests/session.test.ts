@@ -7,12 +7,12 @@ import { coreGroupsClient, coreUsersClient } from '../src/clients/coreClient';
 import { axiosResponse, group, groupsResult, meResponse, sessionToken, useSessionPublicKey } from './support/core-fixtures';
 
 // Core API est simulée au niveau du client généré : chaque regroupement expose exactement les opérations de
-// getCoreAPIMairie360 (@mairie360/core-api-openapi), une opération renommée ou retirée par le contrat casse le test.
+// getMairie360API (@mairie360/mairie360-api-openapi), une opération renommée ou retirée par le contrat casse le test.
 jest.mock('../src/clients/coreClient', () => {
-    const { getCoreAPIMairie360 } = jest.requireActual<typeof import('@mairie360/core-api-openapi/endpoints/coreAPIMairie360')>(
-        '@mairie360/core-api-openapi/endpoints/coreAPIMairie360',
+    const { getMairie360API } = jest.requireActual<typeof import('@mairie360/mairie360-api-openapi/endpoints/mairie360API')>(
+        '@mairie360/mairie360-api-openapi/endpoints/mairie360API',
     );
-    const operations = Object.fromEntries(Object.keys(getCoreAPIMairie360()).map((operation) => [operation, jest.fn()]));
+    const operations = Object.fromEntries(Object.keys(getMairie360API()).map((operation) => [operation, jest.fn()]));
     return { CORE_LARGEST_PAGE: { limit: 500 }, coreGroupsClient: operations, coreUsersClient: operations };
 });
 

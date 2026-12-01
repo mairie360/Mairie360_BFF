@@ -1,4 +1,4 @@
-import { getMessageAPIMairie360 } from '@mairie360/message-api-openapi/endpoints/messageAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
 import axios from 'axios';
 
 // Dedicated axios instance for Message API: only instance-level settings live here. The base URL is
@@ -13,6 +13,6 @@ const apiClientInstance = axios.create({
 });
 
 // Message API is only called through the operations of its published contract (@mairie360/message-api-openapi).
-const messageClient = getMessageAPIMairie360(apiClientInstance);
+const messageClient = getMairie360API(apiClientInstance);
 
 export default messageClient;

@@ -1,21 +1,18 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
 import { AxiosHeaders, type AxiosResponse } from 'axios';
-import { getMessageAPIMairie360 } from '@mairie360/message-api-openapi/endpoints/messageAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
 import type {
   AcknowledgeReadResultView, ChatView, CreateChatResultView, GetChatResultView, GetChatsResultView, GetUsersView, MessageView, PostMessageResultView,
   SystemEventView,
-} from '@mairie360/message-api-openapi/model';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { DirectoryUser, DirectoryUsersResultView } from '@mairie360/core-api-openapi/model';
-import { getCalendarAPIMairie360 } from '@mairie360/calendar-api-openapi/endpoints/calendarAPIMairie360';
+} from '@mairie360/mairie360-api-openapi/model';
+import type { DirectoryUser, DirectoryUsersResultView } from '@mairie360/mairie360-api-openapi/model';
 import {
   ApprovalStatus, EventCategory, EventVisibility, type EventView, type GetCalendarResultView, type GetEventResultView,
-} from '@mairie360/calendar-api-openapi/model';
-import { getProjectAPIMairie360 } from '@mairie360/project-api-openapi/endpoints/projectAPIMairie360';
+} from '@mairie360/mairie360-api-openapi/model';
 import {
   type GetProjectResultView, type GetProjectsResultView, type GetTasksResultView, type ProjectListItemView, ProjectStatus, TaskPriority, TaskStatus, type TaskView,
-} from '@mairie360/project-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import type { ContactUser } from '../../src/clients/messageCoreClient';
 
 // Jeux de données typés par les modèles des paquets @mairie360/*-openapi installés : un champ ajouté,
@@ -25,17 +22,17 @@ import type { ContactUser } from '../../src/clients/messageCoreClient';
 
 // --- Chemins des opérations amont, tels que les construisent les clients générés (helpers `get*Url`) ---
 
-export const messageApiUrls = getMessageAPIMairie360();
-export const coreApiUrls = getCoreAPIMairie360();
-export const projectApiUrls = getProjectAPIMairie360();
-export const calendarApiUrls = getCalendarAPIMairie360();
+export const messageApiUrls = getMairie360API();
+export const coreApiUrls = getMairie360API();
+export const projectApiUrls = getMairie360API();
+export const calendarApiUrls = getMairie360API();
 
 /** Réponse axios complète telle que la renvoient les clients générés (`*Result`), pour les mocks de module. */
 export function axiosResponse<T>(data: T, status = 200): AxiosResponse<T> {
   return { data, status, statusText: 'OK', headers: {}, config: { headers: new AxiosHeaders() } };
 }
 
-// --- Message API (@mairie360/message-api-openapi) ---
+// --- Message API (@mairie360/mairie360-api-openapi) ---
 
 // Message API (MAIR-478) adds the kind of a chat and, for a direct chat, the other agent; MAIR-507 its member count
 // and a ready-to-display name (the other participant's full name for a direct chat); MAIR-524 the cursor of its last
@@ -108,7 +105,7 @@ export function acknowledgeReadResult(unread_count: number): AcknowledgeReadResu
   return { unread_count };
 }
 
-// --- Core API (@mairie360/core-api-openapi), annuaire des agents ---
+// --- Core API (@mairie360/mairie360-api-openapi), annuaire des agents ---
 
 export const users = {
   agent: { id: 7, first_name: 'Agent', last_name: 'Test', email: 'agent.test@mairie360.fr' },
@@ -126,7 +123,7 @@ export function directoryUsers(list: ContactUser[]): DirectoryUsersResultView {
   return { users: list.map((user) => directoryUser(user)) };
 }
 
-// --- Project API (@mairie360/project-api-openapi), read directly since MAIR-525 ---
+// --- Project API (@mairie360/mairie360-api-openapi), read directly since MAIR-525 ---
 
 /** A project of `GET /api/v1/projects/` with the aggregates of its tasks: one active task by default. */
 export function projectListItem(id: number, overrides: Partial<ProjectListItemView> = {}): ProjectListItemView {
@@ -165,7 +162,7 @@ export function projectResult(id: number, name = `Projet ${id}`): GetProjectResu
   };
 }
 
-// --- Calendar API (@mairie360/calendar-api-openapi), read directly since MAIR-525 ---
+// --- Calendar API (@mairie360/mairie360-api-openapi), read directly since MAIR-525 ---
 
 /** An event of `GET /api/v1/calendar` (list view, with its members since MAIR-524). `start` / `end` are UTC instants. */
 export function eventView(id: number, overrides: Partial<EventView> = {}): EventView {

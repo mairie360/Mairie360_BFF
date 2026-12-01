@@ -1,5 +1,5 @@
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { DirectoryUser } from '@mairie360/core-api-openapi/model';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
+import type { DirectoryUser } from '@mairie360/mairie360-api-openapi/model';
 import { asCaller, callUpstream, withoutSession } from '@mairie360/bffs-lib';
 import axios from 'axios';
 import type { CallContext } from './context';
@@ -7,7 +7,7 @@ import type { CallContext } from './context';
 // The agents directory comes from Core API, through the operations of its published contract
 // (@mairie360/core-api-openapi): the BFF has no database access. The base URL (CORE_API_URL +
 // CORE_API_PORT) and the caller's token are given on every call (`asCaller`).
-const coreApi = getCoreAPIMairie360(axios.create({ headers: { Accept: 'application/json' } }));
+const coreApi = getMairie360API(axios.create({ headers: { Accept: 'application/json' } }));
 
 const CORE_API_TIMEOUT_MS = 5_000;
 

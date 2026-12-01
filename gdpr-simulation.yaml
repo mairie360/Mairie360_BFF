@@ -2,9 +2,9 @@
 # stack only (docker-compose-gdpr-simulation.yml, gdpr_simulation_test.sh).
 #
 # Fictitious personas with unique values go through the marker journey of MAIR-290 through the BFF
-# (account creation by an admin, sign-in on Core, session,
+# (account creation by an admin, sign-in on the authentication API, session,
 # admin update and password reset, archive); the last one is then erased. The logs of
-# every container (BFF, Core API, Postgres, Redis), the database after the purge and a sample of
+# every container (BFF, merged API, authentication API, Postgres, Redis), the database after the purge and a sample of
 # its free-text columns are then checked and reviewed (CICD analyze.mjs).
 version: 1
 journey: gdpr-marker.yaml

@@ -5,7 +5,7 @@ import type {
     PasskeyRegisterView,
     PasskeyRenameView,
     PasskeyView,
-} from '@mairie360/core-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import { corePasskeysClient, coreUsersClient } from '../clients/coreClient';
 import type { AboutResponseView } from '../openapi-registry';
 

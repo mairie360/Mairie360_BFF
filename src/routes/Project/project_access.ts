@@ -1,5 +1,5 @@
 import { HttpError } from '@mairie360/bffs-lib';
-import type { TaskView } from '@mairie360/project-api-openapi/model';
+import type { TaskView } from '@mairie360/mairie360-api-openapi/model';
 import { parseUserId } from './project_helpers';
 import { canManageProjects, isGlobalProjectRole, type ProjectUserContext } from '../../auth/project-user';
 import {

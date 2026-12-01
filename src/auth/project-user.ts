@@ -1,4 +1,4 @@
-import type { GetMeResponseView } from '@mairie360/core-api-openapi/model';
+import type { GetMeResponseView } from '@mairie360/mairie360-api-openapi/model';
 import {
   asCaller, callUpstream, canonicalRoles, CORE_ROLES, HttpError, sessionRole, sessionUserId, type CoreRole,
 } from '@mairie360/bffs-lib';

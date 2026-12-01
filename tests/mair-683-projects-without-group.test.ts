@@ -5,7 +5,7 @@ import request from 'supertest';
 
 // The groups tab of the administration lists the projects left without a group. The BFF reads them in process, like
 // its own `GET /project-groups/projects-without-group`: one call to Project API, simulated from its installed contract
-// @mairie360/project-api-openapi, after the admin check against Core API. No other BFF is called.
+// @mairie360/mairie360-api-openapi, after the admin check against Core API. No other BFF is called.
 
 import { ContractMockServer } from './support/contract-mock-server';
 import { OpenApiContract } from './support/openapi-contract';
@@ -14,7 +14,7 @@ import { loadCoreApiContract, meResponse, sessionToken, useSessionPublicKey } fr
 import { captureLogs } from './support/logs';
 
 const coreApi = new ContractMockServer('CORE_API', loadCoreApiContract());
-const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/project-api-openapi'));
+const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const ME = '/api/v1/user/me/';
 const WITHOUT_GROUP = '/api/v1/project-groups/projects-without-group/';
 const bffContract = OpenApiContract.load(path.join(__dirname, '..', 'contracts', 'openapi.json'));

@@ -16,14 +16,14 @@ import {
 } from './support/upstream-fixtures';
 
 // Le client Message API est remplacé par un mock qui expose exactement les opérations du client généré
-// (@mairie360/message-api-openapi) : une opération renommée ou retirée par le contrat casse le test.
+// (@mairie360/mairie360-api-openapi) : une opération renommée ou retirée par le contrat casse le test.
 jest.mock('../src/clients/messageClient', () => {
-  const { getMessageAPIMairie360 } = jest.requireActual<typeof import('@mairie360/message-api-openapi/endpoints/messageAPIMairie360')>(
-    '@mairie360/message-api-openapi/endpoints/messageAPIMairie360',
+  const { getMairie360API } = jest.requireActual<typeof import('@mairie360/mairie360-api-openapi/endpoints/mairie360API')>(
+    '@mairie360/mairie360-api-openapi/endpoints/mairie360API',
   );
   return {
     __esModule: true,
-    default: Object.fromEntries(Object.keys(getMessageAPIMairie360()).map((operation) => [operation, jest.fn()])),
+    default: Object.fromEntries(Object.keys(getMairie360API()).map((operation) => [operation, jest.fn()])),
   };
 });
 
