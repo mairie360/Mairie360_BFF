@@ -1472,7 +1472,8 @@ async fn mair_683_project_api_errors_and_configuration() {
             None,
         )
         .await;
-        assert_eq!(status, 502);
+        // The read of the project module, as in Express: an answer of the wrong shape is a generic 500.
+        assert_eq!(status, 500);
         temp_env::async_with_vars([("PROJECT_API_URL", None::<&str>)], async {
             let (status, body, _) = send(
                 Method::GET,
