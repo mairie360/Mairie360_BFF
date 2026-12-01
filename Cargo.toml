@@ -13,23 +13,31 @@ path = "src/main.rs"
 
 [dependencies]
 actix-web = "4.11"
-# Loads `.env` before the startup check, like `dotenv/config` did.
-dotenvy = "0.15"
-# Date-times of the project and calendar modules (same version as the lib, which takes chrono instants).
+# Messaging module: the server side of the `GET /ws` WebSocket relay.
+actix-ws = "0.4"
+# Date-times of the project, calendar and messaging modules (same version as the lib, which takes chrono instants).
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Calendar: the time zones of the lib's date functions (same version as the lib).
 chrono-tz = "0.10"
+# Loads `.env` before the startup check, like `dotenv/config` did.
+dotenvy = "0.15"
 futures-util = "0.3"
 # Temporary git dependency until the crate is published on crates.io.
 mairie360_bffs_lib = "4.0.0"
-# The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times).
+# The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
+# case-insensitive matches of the messaging module.
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 # preserve_order: the served contract keeps the key order of contracts/openapi.json.
 serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
+# sync: the shutdown signal of the messaging WebSockets.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+# Messaging module: the client side of the `GET /ws` relay, towards Message API's WebSocket.
+tokio-tungstenite = "0.28"
 tracing = "0.1"
-# Calendar: zod's `z.string().url()` check (WHATWG URL parsing).
+# Messaging module: accent-insensitive matches of the `@` and `#` suggestions (NFD, marks removed).
+unicode-normalization = "0.1"
+# zod's `z.string().url()` check and the front URLs of the linked business objects (WHATWG URL parsing).
 url = "2"
 utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
 
