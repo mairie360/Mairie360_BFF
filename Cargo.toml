@@ -1,0 +1,46 @@
+[package]
+name = "bff_mairie360"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Single Backend-for-Frontend of the Mairie360 business front"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "bff-mairie360"
+path = "src/main.rs"
+
+[dependencies]
+actix-web = "4.11"
+# Loads `.env` before the startup check, like `dotenv/config` did.
+dotenvy = "0.15"
+futures-util = "0.3"
+# Temporary git dependency until the crate is published on crates.io.
+mairie360_bffs_lib = "4.0.0"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: the served contract keeps the key order of contracts/openapi.json.
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
+tracing = "0.1"
+utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
+
+[dev-dependencies]
+base64 = "0.22"
+ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
+regex = "1"
+jsonschema = { version = "0.64", default-features = false }
+serial_test = "3"
+temp-env = { version = "0.3", features = ["async_closure"] }
+wiremock = "0.6"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+# actix-web handlers and middlewares run on a single-threaded runtime: their futures are !Send by design.
+future_not_send = "allow"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3

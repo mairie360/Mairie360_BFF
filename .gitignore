@@ -1,11 +1,11 @@
+target/
+codecov.json
+# Node is only used by the test tooling (journeys, k6 helpers).
 node_modules/
-dist/
 .env
 *.log
 .idea/
 .vscode/
-coverage/
-src/services/generated/
 
 openapi.json
 openapi.yaml

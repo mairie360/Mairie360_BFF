@@ -3,10 +3,11 @@
 .github
 .idea
 .vscode
-
-node_modules
-dist
-coverage
+.agent
+target
+tests
+docs
+*.md
 *.log
 
 .env
@@ -14,20 +15,22 @@ coverage
 !.env.example
 .npmrc
 
-# Stacks de test isolées (non nécessaires à l'image)
+# Isolated test stacks (not needed by the image)
 .zap
 load-test.js
 init-test.sql
+init-perf.sql
 docker-compose*.yml
+compose.agent.yml
 *_test.sh
 cicd-repo
+scripts
+perf/
+newman-reports
 
-# GDPR log marker test (MAIR-290)
+# GDPR log marker test and usage simulation
 gdpr-report
 gdpr-marker.yaml
-
-# GDPR usage simulation (MAIR-497)
 gdpr-simulation
 gdpr-simulation.yaml
 gdpr-accepted-risks.yaml
-perf/

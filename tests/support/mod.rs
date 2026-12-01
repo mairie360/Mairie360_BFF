@@ -1,0 +1,144 @@
+//! Shared test helpers: session tokens signed like Core, the upstream environment, the contract checks.
+#![allow(dead_code)]
+
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+use actix_web::body::MessageBody;
+use actix_web::dev::ServiceResponse;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use bff_mairie360::openapi::document;
+use ed25519_dalek::pkcs8::spki::der::pem::LineEnding;
+use ed25519_dalek::pkcs8::EncodePublicKey;
+use ed25519_dalek::{Signer, SigningKey};
+use mairie360_bffs_lib::session::{thumbprint, SESSION_JWT_AUDIENCE, SESSION_JWT_ISSUER};
+use serde_json::{json, Value};
+
+pub use bff_mairie360::startup::UPSTREAM_SERVICES;
+
+/// Core's signing key of the tests.
+pub fn signing_key() -> SigningKey {
+    SigningKey::from_bytes(&[42u8; 32])
+}
+
+/// The PEM the BFF receives in `JWT_PUBLIC_KEY`.
+pub fn public_pem() -> String {
+    signing_key()
+        .verifying_key()
+        .to_public_key_pem(LineEnding::LF)
+        .unwrap()
+}
+
+/// A JWT signed with `key`, with the given header and claims.
+pub fn sign(key: &SigningKey, header: &Value, claims: &Value) -> String {
+    let head = URL_SAFE_NO_PAD.encode(header.to_string());
+    let body = URL_SAFE_NO_PAD.encode(claims.to_string());
+    let signature = key.sign(format!("{head}.{body}").as_bytes());
+    format!(
+        "{head}.{body}.{}",
+        URL_SAFE_NO_PAD.encode(signature.to_bytes())
+    )
+}
+
+/// A session token of user `sub` with `role`, signed like Core, valid for an hour.
+pub fn token(sub: i64, role: &str) -> String {
+    let key = signing_key();
+    let exp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    sign(
+        &key,
+        &json!({"alg": "EdDSA", "typ": "JWT", "kid": thumbprint(&key.verifying_key())}),
+        &json!({"sub": sub.to_string(), "role": role, "exp": exp, "iss": SESSION_JWT_ISSUER, "aud": SESSION_JWT_AUDIENCE}),
+    )
+}
+
+/// `Bearer <token>` of user `sub` with `role`.
+pub fn bearer(sub: i64, role: &str) -> String {
+    format!("Bearer {}", token(sub, role))
+}
+
+/// The environment of a test: Core's public key, and every upstream at `upstream` (or none when `None`).
+pub fn env(upstream: Option<&str>) -> Vec<(String, Option<String>)> {
+    let mut vars = vec![("JWT_PUBLIC_KEY".to_owned(), Some(public_pem()))];
+    for service in UPSTREAM_SERVICES {
+        vars.push((format!("{service}_URL"), upstream.map(str::to_owned)));
+        vars.push((format!("{service}_PORT"), None));
+    }
+    vars
+}
+
+/// Runs `test` with [`env`] set.
+pub async fn with_env<F: std::future::Future<Output = R>, R>(upstream: Option<&str>, test: F) -> R {
+    temp_env::async_with_vars(env(upstream), test).await
+}
+
+/// The body of an answer as JSON (`Null` when empty or not JSON).
+pub async fn json_of<B: MessageBody>(response: ServiceResponse<B>) -> (u16, Value) {
+    let status = response.status().as_u16();
+    let bytes = actix_web::test::read_body(response).await;
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+fn escape(segment: &str) -> String {
+    // `{` and `}` (path parameters) are not allowed in a URI fragment: percent-encoded, as RFC 6901 allows.
+    segment
+        .replace('~', "~0")
+        .replace('/', "~1")
+        .replace('{', "%7B")
+        .replace('}', "%7D")
+}
+
+/// Checks that `body`, answered with `status` by `method path` (the contract's path template), matches the JSON
+/// schema the contract declares for it.
+///
+/// # Panics
+/// When the operation, the status or the schema is not in the contract, or when the body does not match.
+pub fn assert_contract(method: &str, path: &str, status: u16, body: &Value) {
+    static VALIDATORS: OnceLock<Mutex<HashMap<String, jsonschema::Validator>>> = OnceLock::new();
+    let method = method.to_ascii_lowercase();
+    let responses = &document()["paths"][path][&method]["responses"];
+    assert!(
+        responses.is_object(),
+        "{method} {path} is not in the contract"
+    );
+    let status_key = if responses.get(status.to_string()).is_some() {
+        status.to_string()
+    } else {
+        "default".to_owned()
+    };
+    let schema = &responses[&status_key]["content"]["application/json"]["schema"];
+    assert!(
+        schema.is_object(),
+        "{method} {path} {status}: no JSON schema in the contract"
+    );
+    let pointer = format!(
+        "#/paths/{}/{method}/responses/{status_key}/content/application~1json/schema",
+        escape(path)
+    );
+    let mut validators = VALIDATORS.get_or_init(Mutex::default).lock().unwrap();
+    let validator = validators.entry(pointer.clone()).or_insert_with(|| {
+        // The whole contract is the root of the schema, so `#/components/schemas/...` resolve; its other keys are
+        // unknown keywords, ignored.
+        let mut root = document().clone();
+        root["$ref"] = Value::String(pointer.clone());
+        jsonschema::options()
+            .with_draft(jsonschema::Draft::Draft202012)
+            .build(&root)
+            .expect("contract schema")
+    });
+    let errors: Vec<String> = validator
+        .iter_errors(body)
+        .map(|error| format!("{} at {}", error, error.instance_path()))
+        .collect();
+    assert!(
+        errors.is_empty(),
+        "{method} {path} {status} does not match the contract: {errors:#?}\n{body:#}"
+    );
+}

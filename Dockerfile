@@ -1,41 +1,31 @@
-# --- Étape 1 : Build ---
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS builder
-WORKDIR /app
-COPY package*.json ./
+# Production image of bff-mairie360 (Rust, actix-web). Images are pinned by digest (Renovate bumps tag and digest
+# together). The binary is linked against musl so the runtime is a plain Alpine with curl, which the healthchecks of
+# the compose stacks run (`curl -f http://localhost:4000/health`).
+FROM rust:1.100-alpine3.23@sha256:d8509021177bfdf8037cbcbfbbf18e7e99e4f0664e5a1ac66833c35fee7ac74a AS builder
 
-# Les identifiants GitHub Packages ne sont disponibles que pendant le npm ci.
-RUN --mount=type=secret,id=npmrc,target=/app/.npmrc \
-    --mount=type=secret,id=node_auth_token,env=NODE_AUTH_TOKEN \
-    npm ci
+# curl: the build script of utoipa-swagger-ui downloads the Swagger UI assets.
+RUN apk add --no-cache musl-dev git curl
 
-COPY . .
-RUN npm run build
+WORKDIR /usr/src/app
 
-RUN --mount=type=secret,id=npmrc,target=/app/.npmrc \
-    --mount=type=secret,id=node_auth_token,env=NODE_AUTH_TOKEN \
-    npm ci --omit=dev --ignore-scripts
+# --- Dependency cache: rebuilt only when Cargo.toml or Cargo.lock change. `--locked` builds the reviewed lock file.
+COPY Cargo.toml Cargo.lock ./
+COPY .cargo .cargo
+RUN mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
+    && cargo build --release --locked --bin bff-mairie360 \
+    && rm -rf src
 
-# --- Stage 2: Runtime ---
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
-ENV NODE_ENV=production
-# The runtime only runs `node dist/index.js`: drop the package managers bundled with the base image
-# (their dependencies carry CVEs reported by the Trivy scan of the release).
-RUN apk add --no-cache curl tini \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
+COPY src src
+COPY contracts contracts
+# Make sure cargo rebuilds the crate instead of keeping the placeholder built above.
+RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mairie360
 
-WORKDIR /app
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./
-
-USER node
-
-# Cap the heap at 180 MB to fit a 256 MB K8s memory limit
-ENV NODE_OPTIONS="--max-old-space-size=180"
-
+# --- Runtime: non-root, read-only binary.
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+RUN apk add --no-cache curl && adduser -D -H -u 10001 bff
+COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
+USER 10001:10001
 EXPOSE 4000
-# tini as PID 1 forwards SIGTERM to Node and reaps zombies: Node as PID 1 would ignore the signal, so the BFF
-# could not drain its requests (gracefulShutdown) and would be killed at the end of the grace period.
-ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "dist/index.js"]
+# actix-web handles SIGTERM itself as PID 1: it stops accepting, drains for at most 10 s (SHUTDOWN_TIMEOUT_SECS)
+# and exits.
+CMD ["/usr/local/bin/bff-mairie360"]

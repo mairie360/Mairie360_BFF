@@ -1,0 +1,9 @@
+[alias]
+# Format check, run before clippy.
+lint_check = "fmt --all -- --check"
+lint_fix = "fmt --all"
+check_code = "clippy --all-targets --all-features -- -D warnings"
+# Prints the served OpenAPI document (the CI `build` job and publish-openapi-rust read it).
+open_api = "run --quiet --example generate_openapi"
+cov_test = ["llvm-cov", "--ignore-filename-regex", "main\\.rs", "--fail-under-lines", "60"]
+cov = ["llvm-cov", "--ignore-filename-regex", "main\\.rs", "--fail-under-lines", "60", "--codecov", "--output-path", "codecov.json"]

@@ -12,7 +12,7 @@ search, upstream **Core API**) the project module (`/projects`, `/projects-page`
 the messaging module (`/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/messaging`, `/ws`...,
 upstream **Message API**) , the e-learning module (`/elearning`, upstream **E-learning API**), the dashboard module (`/dashboard`, a read-only
 aggregation over the business APIs) and the settings module (`/settings`, the agent's own profile, preferences and
-security, upstream Core API). It is an Express 5 + TypeScript HTTP service with no UI of its own.
+security, upstream Core API). It is an HTTP service with no UI of its own, being ported from Express 5 + TypeScript to Rust (see below).
 
 **It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
 enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
@@ -24,32 +24,38 @@ need a real session sign in **on Core API** (`{{coreUrl}}/api/v1/auth/login` in 
 Comments, log lines, error messages and OpenAPI descriptions are written in English (the
 rule of every mairie360 repository); translate the French text that is left when you touch it. Docs under `docs/` are bilingual (en/fr): update both.
 
+## Rust port in progress
+
+The BFF is being rewritten in Rust (actix-web, `mairie360_bffs_lib`) with exactly the same routes and contract, one
+module per pull request. Until the last one, the sections below still describe the Express modules (their TypeScript
+source is on `main`); `tests/contract_routes.rs` lists the modules not ported yet (`NOT_PORTED`).
+
+- `contracts/openapi.json` is the **source** of the contract: it is served as is (`src/openapi.rs`, `/openapi.json`,
+  `/swagger.json`, Swagger UI at `/docs`), printed by `cargo open_api` and published as
+  `@mairie360/bff-mairie360-openapi`. It is not generated any more: a route change edits it by hand.
+- `tests/contract_routes.rs`: every operation of the contract is routed (a request with a valid session never gets the
+  `Route not found` 404). `tests/support/mod.rs` `assert_contract` validates an answer against its contract schema
+  (JSON Schema 2020-12).
+- `src/app.rs`: middlewares of the Express app (request log + `X-Request-Id`, Helmet headers, error envelope of the
+  framework errors with 405 -> JSON 404, trailing slash ignored, `express.json()` body parsing in `src/body.rs`).
+- `src/startup.rs`: refuses to start without the five `<SERVICE>_URL` or a valid `JWT_PUBLIC_KEY`; `PORT` (4000).
+
 ## Commands
 
 ```bash
-npm run start            # dev server, tsx watch on src/index.ts (port 4000)
-npm run build             # tsc -> dist/
-npm run lint              # eslint . --ext .ts   (npm run lint:fix to autofix)
-npm test                  # jest (tests/**/*.test.ts)
-npm test -- tests/session.test.ts       # single file
-npm test -- -t "GET /session/me"        # single test by name
-npm test -- --runInBand                 # how CI runs it
+cargo run                 # dev server (port 4000), needs the upstream URLs and JWT_PUBLIC_KEY
+cargo test                # unit and upstream-mock tests (wiremock)
+cargo test --test app     # one test file
+cargo lint_check          # rustfmt check
+cargo clippy -- -D warnings
+cargo cov_test            # tests + 60 % line coverage gate (CI `cargo cov`)
+cargo open_api            # prints the served contract
 
-npm run contracts:generate  # regenerate contracts/openapi.json + contracts/bff.d.ts from code
-npm run contracts:check     # fail if either is stale (CI gate)
-
-./integration_test.sh       # docker-compose-integration.yml: real Core API + newman replaying tests/postman/ (MAIR-262)
+./integration_test.sh       # docker-compose-integration.yml: real APIs + newman replaying tests/postman/ (MAIR-262)
 ```
 
-CI (`.github/workflows/contracts.yml`) runs `npm run contracts:check` then
-`npm test -- --runInBand` on Node 26.13.1 (`cicd.yml` uses `node_version: "26.13.1"` too). `cicd.yml` delegates to the reusable
-`mairie360/CICD` workflow.
-
-### Private dependencies
-
-`@mairie360/*` packages come from GitHub Packages. `npm ci` needs `NODE_AUTH_TOKEN` set
-to a token with read access (see `.npmrc`). Without it, install and the OpenAPI
-generation step fail.
+CI: `cicd.yml` calls the `APIs_cicd.yml` workflow of `mairie360/CICD` (same pipeline as the Rust APIs).
+`mairie360_bffs_lib` comes from crates.io.
 
 ## Architecture
 
