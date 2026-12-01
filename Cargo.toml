@@ -19,7 +19,7 @@ dotenvy = "0.15"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 futures-util = "0.3"
 # Temporary git dependency until the crate is published on crates.io.
-mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "mair-1236-rust-bffs-lib" }
+mairie360_bffs_lib = "4.0.0"
 serde = { version = "1", features = ["derive"] }
 # The user module checks e-mails, UUIDs and IP addresses with the patterns of the zod schemas it replaces.
 regex = "1"
