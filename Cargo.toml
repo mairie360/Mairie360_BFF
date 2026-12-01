@@ -16,7 +16,7 @@ actix-web = "4.11"
 # Messaging module: the server side of the `GET /ws` WebSocket relay.
 actix-ws = "0.4"
 # Settings: decodes the `sid` claim of the verified session token.
-base64 = "0.22"
+base64 = "0.23"
 # Date-times of the project, calendar, messaging and dashboard modules (same version as the lib, which takes chrono instants).
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Calendar: the time zones of the lib's date functions (same version as the lib).
@@ -30,14 +30,14 @@ mairie360_bffs_lib = "4.0.0"
 # case-insensitive matches of the messaging module.
 regex = "1"
 # Upstream calls take reqwest methods and expose reqwest headers (the lib's HTTP client).
-reqwest = { version = "0.12", default-features = false }
+reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 # preserve_order: the served contract keeps the key order of contracts/openapi.json.
 serde_json = { version = "1", features = ["preserve_order"] }
 # sync: the shutdown signal of the messaging WebSockets.
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
 # Messaging module: the client side of the `GET /ws` relay, towards Message API's WebSocket.
-tokio-tungstenite = "0.28"
+tokio-tungstenite = "0.30"
 tracing = "0.1"
 # Accent-insensitive matches (NFD, marks removed): the `@` and `#` suggestions of the messaging module, the catalogue
 # search and the French dates of the e-learning module.
@@ -48,7 +48,7 @@ url = "2"
 utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
 
 [dev-dependencies]
-base64 = "0.22"
+base64 = "0.23"
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
 regex = "1"
 jsonschema = { version = "0.64", default-features = false }
