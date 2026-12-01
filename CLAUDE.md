@@ -55,7 +55,7 @@ cargo open_api            # prints the served contract
 ```
 
 CI: `cicd.yml` calls the `APIs_cicd.yml` workflow of `mairie360/CICD` (same pipeline as the Rust APIs).
-`mairie360_bffs_lib` is a git dependency on its pull request branch until the crate is published.
+`mairie360_bffs_lib` comes from crates.io.
 
 ## Architecture
 
