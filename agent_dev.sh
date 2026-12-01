@@ -25,13 +25,13 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 APP_SERVICE="bff-mairie360"
 APP_URL="http://localhost:4000"
 READY_PATH="/health"
-NEEDS_NODE_AUTH_TOKEN="true"
+NEEDS_NODE_AUTH_TOKEN="false"
 # ------------------------------------------------------------------------------------------------------
 
 DB_USER="${DB_USER:-postgres}"
 DB_NAME="${DB_NAME:-mairie_360_database}"
 STATE_DIR=".agent"
-# Ed25519 pair of the stack (MAIR-680: bffs-lib >= 3 only accepts EdDSA tokens signed by Core's key).
+# Ed25519 pair of the stack (the BFF only accepts EdDSA tokens signed by Core's key).
 # Kept in .agent/ so `up` and later `token` / `http` calls use the same pair.
 KEYS_FILE="$STATE_DIR/session-keys.env"
 WATCH_PID="$STATE_DIR/watch.pid"

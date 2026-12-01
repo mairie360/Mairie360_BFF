@@ -15,12 +15,13 @@ permissions:
 
 jobs:
   CICD:
-    uses: mairie360/CICD/.github/workflows/BFFs-cicd.yml@v5.16.1
+    # The BFF is a Rust service like the APIs: same pipeline (audit, clippy, Semgrep / Gitleaks, `cargo open_api`,
+    # tests with the 60 % coverage gate, GDPR contract check, then on main the dev image and the
+    # @mairie360/bff-mairie360-openapi package).
+    uses: mairie360/CICD/.github/workflows/APIs_cicd.yml@v5.16.1
     with:
       package_name: bff-mairie360
-      node_version: "26.13.1"
       cicd_version: v5.16.1
-      openapi_spec_path: contracts/openapi.json
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

@@ -3,12 +3,6 @@ volumes:
   redis-data:
   bff-mairie360-target:
 
-secrets:
-  npmrc:
-    file: ./.npmrc
-  node_auth_token:
-    environment: NODE_AUTH_TOKEN
-
 networks:
   backend:
     name: ${USER_BACKEND_NETWORK:-bff_mairie360_backend}
@@ -142,7 +136,7 @@ services:
       PUBLIC_URL: http://core.development.mairie360.fr
       JWT_SECRET: b"secret"
       # MAIR-680: Ed25519 session keys, taken from the shell and never committed. Unset, Core signs
-      # HS256 tokens with JWT_SECRET, which the BFF refuses (bffs-lib >= 3): `source ./stack_secrets.sh`
+      # HS256 tokens with JWT_SECRET, which the BFF refuses: `source ./stack_secrets.sh`
       # before `docker compose up` so Core signs EdDSA tokens.
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
@@ -295,17 +289,17 @@ services:
     build:
       context: .
       dockerfile: development.Dockerfile
-      secrets:
-        - npmrc
-        - node_auth_token
-    # Mode synchronisation en temps réel (Docker Compose V2)
+    # `docker compose watch` rebuilds the image when the sources, the contract or the dependencies change.
     develop:
       watch:
-        - action: sync
-          path: ./src
-          target: /app/src
         - action: rebuild
-          path: package.json
+          path: ./src
+        - action: rebuild
+          path: ./contracts
+        - action: rebuild
+          path: Cargo.toml
+        - action: rebuild
+          path: Cargo.lock
     ports:
       - "4000:4000"
     networks:
@@ -316,7 +310,7 @@ services:
       PORT: 4000
       # MAIR-680: the public key of the Core that signs this stack's sessions (local or remote), from the
       # shell (`source ./stack_secrets.sh` gives a pair only for a Core started here with it). Required:
-      # bffs-lib >= 3 refuses HS256 tokens and ignores JWT_SECRET, so the BFF does not start without it.
+      # the BFF refuses HS256 tokens and ignores JWT_SECRET, so it does not start without it.
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
       # The Docker service names of the upstream APIs.
       CORE_API_URL: "http://core:3000"
@@ -324,8 +318,6 @@ services:
       CALENDAR_API_URL: "http://calendar:3002"
       MESSAGE_API_URL: "http://message:3003"
       ELEARNING_API_URL: "http://elearning:3006"
-    volumes:
-      - /app/node_modules # Isolation des modules pour éviter les conflits OS (Mac/Windows vs Linux)
     # depends_on:
     #   core:
     #     condition: service_healthy

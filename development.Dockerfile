@@ -1,24 +1,26 @@
-# Development image: runs the TypeScript sources with tsx watch (npm run start). The security and
-# performance stacks build it as bff-mairie360:local when IMAGE_REF is empty.
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+# Image of the local stacks: integration_test.sh, security_test.sh and performance_test.sh build it as
+# bff-mairie360:local when IMAGE_REF is empty, and docker-compose.yml rebuilds it when src/ changes. Same build as the
+# production `Dockerfile` (release profile: the k6 stack measures the real binary).
+FROM rust:1.100-alpine3.23@sha256:d8509021177bfdf8037cbcbfbbf18e7e99e4f0664e5a1ac66833c35fee7ac74a AS builder
 
-# curl for the Docker healthchecks.
-RUN apk add --no-cache curl
+# curl: the build script of utoipa-swagger-ui downloads the Swagger UI assets.
+RUN apk add --no-cache musl-dev git curl
 
-WORKDIR /app
+WORKDIR /usr/src/app
 
-# Dependency manifests first, for the Docker layer cache.
-COPY package*.json tsconfig.json ./
+COPY Cargo.toml Cargo.lock ./
+COPY .cargo .cargo
+RUN mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
+    && cargo build --release --locked --bin bff-mairie360 \
+    && rm -rf src
 
-# Full install (with devDependencies). The GitHub Packages credentials are only available
-# during this step.
-RUN --mount=type=secret,id=npmrc,target=/app/.npmrc \
-    --mount=type=secret,id=node_auth_token,env=NODE_AUTH_TOKEN \
-    npm ci
+COPY src src
+COPY contracts contracts
+RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mairie360
 
-COPY . .
-
-RUN chown -R node:node /app
-USER node
-
-CMD ["npm", "run", "start"]
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+RUN apk add --no-cache curl && adduser -D -H -u 10001 bff
+COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
+USER 10001:10001
+EXPOSE 4000
+CMD ["/usr/local/bin/bff-mairie360"]
