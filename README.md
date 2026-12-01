@@ -1,6 +1,6 @@
 # Mairie360_BFF
 
-Single Backend-for-Frontend of the Mairie360 business front, written in Rust (actix-web): session context and administration, projects, calendar, messaging, e-learning, dashboard and settings, each relayed from its upstream API. It serves no sign-in route: the Login front signs in on the auth service, and this BFF only verifies the session token it receives.
+Single Backend-for-Frontend of the Mairie360 business front, written in Rust (actix-web): session context and administration, projects, calendar, messaging, e-learning, dashboard and settings, each relayed from its upstream API. It serves no sign-in route: the Login front signs in on the auth service, and this BFF only verifies the session token it receives. It only relays the renewal and the end of a session (`POST /auth/refresh`, `POST /auth/logout`) to the auth service, for the single front that owns the session cookies.
 
 BFF unique du front métier Mairie360, écrit en Rust (actix-web) : contexte de session et administration, projets, calendrier, messagerie, e-learning, tableau de bord et paramètres, chacun relayé depuis son API amont. Il ne sert aucune route de connexion : le front Login se connecte auprès du service d’authentification, et ce BFF ne fait que vérifier le jeton de session qu’il reçoit.
 
@@ -35,6 +35,7 @@ PROJECT_API_URL=http://localhost:3000
 CALENDAR_API_URL=http://localhost:3000
 MESSAGE_API_URL=http://localhost:3000
 ELEARNING_API_URL=http://localhost:3000
+AUTH_API_URL=http://localhost:3007
 JWT_PUBLIC_KEY=<the Ed25519 public key that signs the session tokens (PEM)>
 ```
 

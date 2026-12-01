@@ -316,6 +316,13 @@
               "Connected",
               "Unreachable"
             ]
+          },
+          "auth_api": {
+            "type": "string",
+            "enum": [
+              "Connected",
+              "Unreachable"
+            ]
           }
         },
         "required": [
@@ -324,7 +331,8 @@
           "project_api",
           "calendar_api",
           "message_api",
-          "elearning_api"
+          "elearning_api",
+          "auth_api"
         ]
       },
       "AdministrationRole": {
@@ -20144,6 +20152,56 @@
           "customFields"
         ],
         "description": "A project template (MAIR-566)"
+      },
+      "SessionRefreshView": {
+        "type": "object",
+        "description": "Refresh token of the session to renew.",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Refresh token of the session, as the authentication API issued it."
+          },
+          "device_info": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "User agent of the browser that renews the session, recorded when the token turns out to be reused. The request's User-Agent when absent."
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "SessionRefreshResponse": {
+        "type": "object",
+        "description": "The rotated refresh token; the new access JWT is in the Authorization header.",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Rotated refresh token: the one sent is no longer valid."
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "SessionLogoutView": {
+        "type": "object",
+        "description": "Refresh token of the session to end.",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Refresh token of the session to end."
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
       }
     },
     "parameters": {}
@@ -53028,6 +53086,191 @@
           },
           "503": {
             "description": "Core or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "security": [],
+        "tags": [
+          "Session"
+        ],
+        "summary": "Renew a session",
+        "description": "Relayed to the authentication API `POST /api/v1/sessions/refresh` with the caller's User-Agent and forwarded client address. The front that owns the session cookies calls it with the refresh token; the BFF reads and sets no cookie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRefreshView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session renewed: the new access JWT in the Authorization header (`Bearer <jwt>`), the rotated refresh token in the body.",
+            "headers": {
+              "Authorization": {
+                "description": "`Bearer <jwt>`: the new access JWT.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or a refresh token the authentication API refuses as malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown, expired, revoked or reused refresh token: the agent signs in again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session was renewed a moment ago with this token (another tab): replay with the cookies of that renewal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Authentication API unavailable or invalid upstream answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance misconfigured: AUTH_API_URL is not set or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "security": [],
+        "tags": [
+          "Session"
+        ],
+        "summary": "End a session",
+        "description": "Relayed to the authentication API `POST /api/v1/auth/logout` with the caller's User-Agent and forwarded client address. Ends the session of the refresh token, even when its access JWT has expired; the answer is the same whether or not a session matched.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionLogoutView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The session of this refresh token, if any was still active, is revoked. Empty body."
+          },
+          "400": {
+            "description": "Invalid body, or a refresh token the authentication API refuses as malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance misconfigured: AUTH_API_URL is not set or invalid",
             "content": {
               "application/json": {
                 "schema": {

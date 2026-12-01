@@ -81,6 +81,7 @@ services:
       --changelog-file=changelog.xml
       update
       -Dallow_template_admin=true
+      -Dauth_api_password=auth-api-password
     networks:
       - backend
 
@@ -163,6 +164,48 @@ services:
     #   retries: 3
     #   start_period: 10s
   
+  # The authentication API: it serves the session renewal and end the BFF relays (/auth/refresh, /auth/logout).
+  # Same database (role auth_api) and Redis; the key pair comes from the shell (`source ./stack_secrets.sh`).
+  auth:
+    container_name: auth-bff-mairie360-developpement
+    image: ${AUTH_API_IMAGE:-ghcr.io/mairie360/auth-api:${UPSTREAM_TAG:-dev}}
+    pull_policy: ${UPSTREAM_PULL_POLICY:-always}
+    ports:
+      - "3007:3000"
+    networks:
+      - backend
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      HOST: "0.0.0.0"
+      PORT: 3000
+      REDIS_URL: redis://redis:6379
+      DB_TYPE: postgres
+      DB_NAME: mairie_360_database
+      DB_USER: auth_api
+      DB_HOST: postgres
+      DB_PASSWORD: auth-api-password
+      DB_PORT: 5432
+      PUBLIC_URL: http://auth:3000
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_TIMEOUT: 3600
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_ORIGIN: http://localhost
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_fake_local}
+      RESEND_BASE_URL: ${RESEND_BASE_URL:-http://fake-resend:8080}
+      EMAIL_DOMAIN: ${EMAIL_DOMAIN:-mairie360.local}
+    depends_on:
+      fake-resend:
+        condition: service_started
+      liquibase:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
   project:
     container_name: project-bff-mairie360-developpement
     image: ghcr.io/mairie360/project-api:${UPSTREAM_TAG:-dev}
@@ -318,6 +361,8 @@ services:
       CALENDAR_API_URL: "http://calendar:3002"
       MESSAGE_API_URL: "http://message:3003"
       ELEARNING_API_URL: "http://elearning:3006"
+      # The renewal and the end of a session (/auth/refresh, /auth/logout).
+      AUTH_API_URL: "http://auth:3000"
     # depends_on:
     #   core:
     #     condition: service_healthy

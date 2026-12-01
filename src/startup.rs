@@ -5,12 +5,14 @@ use mairie360_bffs_lib::config::assert_configured;
 use mairie360_bffs_lib::session::session_keys_from_env;
 
 /// Every upstream this BFF cannot work without, configured by `<SERVICE>_URL` (+ optional `<SERVICE>_PORT`).
-pub const UPSTREAM_SERVICES: [&str; 5] = [
+pub const UPSTREAM_SERVICES: [&str; 6] = [
     "PROJECT_API",
     "CALENDAR_API",
     "MESSAGE_API",
     "ELEARNING_API",
     "CORE_API",
+    // The renewal and the end of a session (`/auth/refresh`, `/auth/logout`).
+    "AUTH_API",
 ];
 
 /// Default listening port.

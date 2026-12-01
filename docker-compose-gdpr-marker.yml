@@ -253,6 +253,8 @@ services:
       CALENDAR_API_URL: http://mairie360-api:3000
       MESSAGE_API_URL: http://mairie360-api:3000
       ELEARNING_API_URL: http://mairie360-api:3000
+      # The renewal and the end of a session (/auth/refresh, /auth/logout).
+      AUTH_API_URL: http://auth:3000
       # The scanners replay the auth routes from a single IP with invalid credentials and tokens on
       # purpose: the auth rate limits would answer 429 and hide the real responses of the routes.
     expose:
