@@ -3,6 +3,7 @@
 pub mod calendar;
 pub mod check_apis;
 pub mod health;
+pub mod message;
 pub mod project;
 pub mod user;
 
@@ -15,4 +16,6 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     user::configure(cfg);
     project::configure(cfg);
     calendar::configure(cfg);
+    // Last: its paths are mounted at the root.
+    message::configure(cfg);
 }
