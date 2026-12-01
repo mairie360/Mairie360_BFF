@@ -8,3 +8,9 @@
 90005	IGNORE	Sec-Fetch-* Headers Not Present (API, non applicable)
 100001	OUTOFSCOPE	.*/docs/?.*
 6	OUTOFSCOPE	http://bff-mairie360:4000/admin/(roles|groups)(/.*)?$
+# Messaging: POST /attachments answers 503 by design until the storage of attachments exists.
+100000	OUTOFSCOPE	http://bff-mairie360:4000/attachments.*
+# E-learning: the attestations are PDF files, not the JSON the scan expects.
+100001	OUTOFSCOPE	.*/elearning/(certificates|courses/[0-9]+/certificate)/?(\?.*)?$
+# Settings: PATCH /settings/general stores free text the scan reads back as a traversal.
+6	OUTOFSCOPE	http://bff-mairie360:4000/settings/general$

@@ -398,6 +398,12 @@ services:
     volumes:
       - ./.zap/rules.tsv:/zap/wrk/rules.tsv:ro
       - ./cicd-repo/tests/zap/zap_hooks.py:/zap/wrk/zap_hooks.py:ro
+      # The contract cut to the module under scan (security_test.sh, scripts/test-modules.mjs).
+      - ${ZAP_SPEC_FILE:?ZAP_SPEC_FILE is set by security_test.sh, one module per scan}:/zap/wrk/openapi.json:ro
+    environment:
+      # The coverage gate reads the same file: every operation of the module, and only those.
+      OPENAPI_COVERAGE_SPEC: /zap/wrk/openapi.json
+      OPENAPI_COVERAGE_BASE_URL: http://bff-mairie360:4000
     # -c rules.tsv: informational alerts are set to IGNORE, any other alert
     #   (WARN/FAIL) makes zap-api-scan.py exit non-zero.
     # -z ... replacer: injects ADMIN_JWT on every request (sub=1, the Admin seeded by liquibase,
@@ -416,7 +422,7 @@ services:
     command:
       - zap-api-scan.py
       - -t
-      - http://bff-mairie360:4000/openapi.json
+      - openapi.json
       - -f
       - openapi
       - -c

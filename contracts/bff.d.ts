@@ -5258,7 +5258,7 @@ export interface paths {
         };
         /**
          * Changes the second-factor policy of the instance (MAIR-808)
-         * @description Core `PUT /api/v1/admin/two-factor-policy`: the four fields are required. With `required: true`, an agent without a usable factor enrols at its next sign-in (`2fa_setup_required`) and nobody can turn the factor off. At least one mode must stay allowed; `passkey_allowed: true` and unknown fields answer 400. The change is audited by Core with the administrator id.
+         * @description Core `PUT /api/v1/admin/two-factor-policy`: the four fields are required. With `required: true`, an agent without a usable factor enrols at its next sign-in (`2fa_setup_required`) and nobody can turn the factor off. At least one mode must stay allowed; `passkey_allowed: true` answers 400 while the instance has no WebAuthn configuration, and so do unknown fields. The change is audited by Core with the administrator id.
          */
         put: {
             parameters: {
@@ -25114,7 +25114,7 @@ export interface components {
             required: boolean;
             /** @example true */
             totp_allowed: boolean;
-            /** @example false */
+            /** @example true */
             passkey_allowed: boolean;
             /** @example true */
             backup_codes_allowed: boolean;

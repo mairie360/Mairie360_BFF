@@ -399,9 +399,9 @@ services:
       - ./load-test.js:/load-test.js:ro
       # One file per module, imported by load-test.js.
       - ./perf:/perf:ro
-      # The committed contract is the coverage reference (contracts:check keeps it equal to the
-      # document served by the BFF).
-      - ./contracts/openapi.json:/openapi.json:ro
+      # The committed contract cut to the module under test (performance_test.sh, scripts/test-modules.mjs): the
+      # coverage reference of that run.
+      - ${K6_SPEC_FILE:?K6_SPEC_FILE is set by performance_test.sh, one module per run}:/openapi.json:ro
       - ./cicd-repo/tests/k6/coverage.js:/coverage.js:ro
       - ${JWT_TOKENS_FILE:?JWT_TOKENS_FILE must be set, run ./performance_test.sh}:/tokens.json:ro
     environment:
@@ -412,6 +412,8 @@ services:
       PERF_USER_ID: "2"
       # Load profile of load-test.js: `ci` (default, sized for the 4 vCPU CI runner) or `stress` (MAIR-474).
       K6_PROFILE: ${K6_PROFILE:-ci}
+      # The module this run tests; performance_test.sh passes one per run.
+      K6_MODULE: ${K6_MODULE:-}
     command: ["run", "/load-test.js"]
     networks:
       - backend

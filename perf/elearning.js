@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { jwtOf } from '/perf/tokens.js';
 
 // ---------------------------------------------------------------------------
 // E-learning module of the k6 load test: one handler per operation of /elearning, composed by /load-test.js (which
@@ -16,10 +17,8 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them (MAIR-474,
-// MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every seeded
-// caller's id to its token (role `user`); the Admin's comes in `data.admin`.
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
+const USER_ID = __ENV.PERF_USER_ID || '2';
 // E-learning formation seeded by init-test.sql.
 const FIXTURE_COURSE_ID = '4';
 const FIXTURE_CHAPTER_ID = '11';
@@ -29,13 +28,6 @@ const FIXTURE_CONTENT_ID = '27';
 const LEARNERS = { first: 200001, count: 2000, formations: 15 };
 
 
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 function bearer(token) {
   return { Authorization: `Bearer ${token}` };
@@ -261,3 +253,21 @@ export function catalogRush() {
     'rush catalog',
   );
 }
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=elearning). */
+export function scenarios(profile) {
+  return {
+    catalog_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'catalogRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
+}
+
+export const thresholds = { 'http_req_duration{op:catalog_rush}': ['p(95)<600'] };

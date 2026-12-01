@@ -64,6 +64,21 @@ if [ ! -f "$CICD_DIR/tests/k6/coverage.js" ]; then
   git clone --quiet --depth 1 --branch "$CICD_VERSION" https://github.com/mairie360/CICD "$CICD_DIR" || exit 1
 fi
 
+# The load test runs module by module (scripts/test-modules.mjs, K6_MODULE of load-test.js): one run over the whole
+# BFF held the scenarios and the callers of seven modules at once and outgrew the CI runner. TEST_MODULES /
+# TEST_BASE_REF choose the modules (scripts/select-modules.sh). One stack serves them all: every `crud` iteration
+# removes what it created, and booting the volume seed once per module would cost more than the tests.
+# shellcheck source=scripts/select-modules.sh
+TEST_KIND=k6 source ./scripts/select-modules.sh
+trap 'rm -rf "$JWT_TOKENS_DIR" "$SPEC_DIR"' EXIT
+if [ -z "${MODULES// /}" ]; then
+  echo "==> No module to test: nothing a load test observes changed since the base."
+  exit 0
+fi
+# The k6 service needs a contract file for the compose file to be read at all (the CPU pinning below lists its
+# services); each run mounts its module's.
+export K6_SPEC_FILE="$SPEC_DIR/${MODULES%% *}.json"
+
 # Same CPUs as the CI runner (MAIR-474): ubuntu-latest gives 4 vCPU to the API, Postgres, Redis
 # and k6 together. Every service of the stack is pinned to the first min(PERF_CPUS, nproc) CPUs
 # (PERF_CPUS defaults to 4), so a local run measures what CI will; on the runner it changes nothing.
@@ -71,7 +86,7 @@ PERF_CPUS="${PERF_CPUS:-4}"
 CPUS=$(nproc)
 [ "$CPUS" -gt "$PERF_CPUS" ] && CPUS="$PERF_CPUS"
 CPUSET_FILE="$(mktemp --suffix=.yml)"
-trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR"' EXIT
+trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR" "$SPEC_DIR"' EXIT
 {
     echo "services:"
     for service in $(docker compose -f "$COMPOSE_FILE" config --services); do
@@ -80,25 +95,47 @@ trap 'rm -f "$CPUSET_FILE"; rm -rf "$JWT_TOKENS_DIR"' EXIT
 } > "$CPUSET_FILE"
 echo "==> Stack pinned to $CPUS CPUs (PERF_CPUS=$PERF_CPUS)"
 
-echo "==> [1/4] Starting the stack and the k6 test..."
+echo "==> [1/4] Starting the stack..."
 # Fresh volumes on every run (MAIR-474): a volume left by a previous run would hand the stack its
 # rows (rows the scan deleted, a previous seed) instead of the seed under test.
 docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v --remove-orphans > /dev/null 2>&1
-# A failed dependency (seeder, migration, upstream readiness) leaves the test container created but
-# never started, and `docker compose wait` then reports its exit code as 0: fail here instead (MAIR-474).
-if ! docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" up -d; then
+# Everything but k6 (the BFF pulls its dependencies up): a failed dependency (seeder, migration, upstream
+# readiness) fails here (MAIR-474).
+if ! docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" up -d bff-mairie360; then
     echo "==> The stack did not start: a dependency failed. Logs:"
     docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs --tail 80
     docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
     exit 1
 fi
+# `up -d` returns once the BFF container started, and `run --no-deps` below ignores the `service_healthy` condition of
+# k6: wait here, bounded, so the first module does not hit a server that is still starting.
+BFF_HEALTH=""
+for _ in $(seq 1 90); do
+    BFF_HEALTH="$(docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" ps --format '{{.Health}}' bff-mairie360 2>/dev/null)"
+    [ "$BFF_HEALTH" = "healthy" ] && break
+    sleep 2
+done
+if [ "$BFF_HEALTH" != "healthy" ]; then
+    echo "==> The BFF did not become healthy in 180 s. Logs:"
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs --tail 80 bff-mairie360
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
+    exit 1
+fi
 
-echo "==> [2/4] Waiting for the end of the k6 test..."
-docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" wait "$SERVICE_NAME"
-EXIT_CODE=$?
-
-echo "==> [3/4] Printing the results (logs)..."
-docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs "$SERVICE_NAME"
+EXIT_CODE=0
+FAILED=""
+for module in $MODULES; do
+  echo "==> [2/4] k6 on the $module module..."
+  export K6_SPEC_FILE="$SPEC_DIR/$module.json"
+  docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" run --rm --no-deps -e "K6_MODULE=$module" "$SERVICE_NAME"
+  MODULE_CODE=$?
+  echo "==> Module $module: exit code $MODULE_CODE"
+  if [ "$MODULE_CODE" -ne 0 ]; then
+    EXIT_CODE=$MODULE_CODE
+    FAILED="$FAILED $module"
+  fi
+done
+[ -n "$FAILED" ] && echo "==> Modules whose load test failed:$FAILED"
 
 echo "==> [4/4] Removing the containers..."
 docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v

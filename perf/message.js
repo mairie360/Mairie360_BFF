@@ -3,6 +3,7 @@ import ws from 'k6/ws';
 import exec from 'k6/execution';
 import { check } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
+import { jwtOf } from '/perf/tokens.js';
 
 // ---------------------------------------------------------------------------
 // Messaging module of the k6 load test: one handler per operation of the conversations, the groups, the contacts, the
@@ -19,12 +20,7 @@ export function bind(sharedCoverage) {
   coverage = sharedCoverage;
 }
 
-// EdDSA tokens signed by performance_test.sh with this run's key, like Core signs them (MAIR-474,
-// MAIR-680): k6 cannot sign Ed25519 and nothing is signed with a committed key. The file maps every
-// seeded caller's id to its token (role `user`).
-const TOKENS = JSON.parse(open(__ENV.JWT_TOKENS_FILE || '/tokens.json'));
-// Rows of init-perf.sql: agent 400001 + r is a member of the group chat 100000 + r (25 messages, 10 000
-// for r = 0) and of 15 other group chats.
+// The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
 const AGENTS = { first: 400001, count: 2000 };
 
 // Sockets of the `websocket` scenario per load profile (K6_PROFILE, like /load-test.js).
@@ -52,13 +48,6 @@ const wsFramesLost = new Counter('ws_frames_lost');
 
 // State of the current iteration (module scope is per VU in k6).
 let state = {};
-
-// Token of seeded caller `id`, signed by performance_test.sh (fails the run on an unknown id).
-function jwtOf(id) {
-  const token = TOKENS[String(id)];
-  if (!token) throw new Error(`no token signed for user ${id}: see performance_test.sh`);
-  return token;
-}
 
 const agentTokens = {};
 /** A random seeded agent: its id, `Authorization` header and the group chat it is sure to be in. */
@@ -459,4 +448,27 @@ export function conversationsRush() {
     http.get(coverage.url('GET /conversations', {}, { limit: 20 }), { headers: agent.headers, tags: { op: 'conversations_rush' } }),
     'rush conversations',
   );
+}
+
+/** Scenarios this module adds to `reads` and `crud` when it is the one under test (K6_MODULE=message). */
+export function scenarios(profile) {
+  return {
+    websocket: {
+      executor: 'constant-vus',
+      exec: 'websocket',
+      startTime: '30s', // under the read load
+      vus: WS_VUS,
+      duration: '2m',
+    },
+    conversations_rush: {
+      executor: 'constant-arrival-rate',
+      exec: 'conversationsRush',
+      startTime: '1m', // once the reads are at their peak
+      rate: profile.rushRate,
+      timeUnit: '1s',
+      duration: '1m',
+      preAllocatedVUs: 30,
+      maxVUs: 200,
+    },
+  };
 }
