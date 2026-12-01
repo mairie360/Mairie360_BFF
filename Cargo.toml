@@ -15,7 +15,9 @@ path = "src/main.rs"
 actix-web = "4.11"
 # Messaging module: the server side of the `GET /ws` WebSocket relay.
 actix-ws = "0.4"
-# Date-times of the project, calendar and messaging modules (same version as the lib, which takes chrono instants).
+# Settings: decodes the `sid` claim of the verified session token.
+base64 = "0.22"
+# Date-times of the project, calendar, messaging and dashboard modules (same version as the lib, which takes chrono instants).
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Calendar: the time zones of the lib's date functions (same version as the lib).
 chrono-tz = "0.10"
