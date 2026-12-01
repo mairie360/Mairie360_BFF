@@ -293,6 +293,7 @@ dependencies = [
  "actix-web",
  "base64 0.22.1",
  "chrono",
+ "chrono-tz",
  "dotenvy",
  "ed25519-dalek",
  "futures-util",
@@ -305,6 +306,7 @@ dependencies = [
  "temp-env",
  "tokio",
  "tracing",
+ "url",
  "utoipa-swagger-ui",
  "wiremock",
 ]
