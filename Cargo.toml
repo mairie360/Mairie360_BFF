@@ -13,6 +13,8 @@ path = "src/main.rs"
 
 [dependencies]
 actix-web = "4.11"
+# Loads `.env` before the startup check, like `dotenv/config` did.
+dotenvy = "0.15"
 futures-util = "0.3"
 # Temporary git dependency until the crate is published on crates.io.
 mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "mair-1236-rust-bffs-lib" }
@@ -26,6 +28,7 @@ utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
 [dev-dependencies]
 base64 = "0.22"
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
+regex = "1"
 jsonschema = { version = "0.64", default-features = false }
 serial_test = "3"
 temp-env = { version = "0.3", features = ["async_closure"] }

@@ -6,6 +6,7 @@ use mairie360_bffs_lib::SHUTDOWN_TIMEOUT_SECS;
 /// Listens on `PORT` (4000) and, on SIGTERM, drains the requests in flight for at most ten seconds.
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
+    dotenvy::dotenv().ok();
     init_logging("bff-mairie360");
     if let Err(message) = startup::assert_startup_configuration() {
         tracing::error!(error = %message, "startup refused");
