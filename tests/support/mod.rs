@@ -87,7 +87,12 @@ pub async fn json_of<B: MessageBody>(response: ServiceResponse<B>) -> (u16, Valu
 }
 
 fn escape(segment: &str) -> String {
-    segment.replace('~', "~0").replace('/', "~1")
+    // `{` and `}` (path parameters) are not allowed in a URI fragment: percent-encoded, as RFC 6901 allows.
+    segment
+        .replace('~', "~0")
+        .replace('/', "~1")
+        .replace('{', "%7B")
+        .replace('}', "%7D")
 }
 
 /// Checks that `body`, answered with `status` by `method path` (the contract's path template), matches the JSON
