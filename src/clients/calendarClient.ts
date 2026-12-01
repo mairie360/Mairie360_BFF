@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { getCalendarAPIMairie360 } from "@mairie360/calendar-api-openapi/endpoints/calendarAPIMairie360";
+import { getMairie360API } from "@mairie360/mairie360-api-openapi/endpoints/mairie360API";
 
 // Dedicated axios instance for Calendar API. No baseURL here: every call passes the lib's asCaller /
 // withoutSession options, which read CALENDAR_API_URL / CALENDAR_API_PORT at call time (no localhost
@@ -12,6 +12,6 @@ const apiClientInstance = axios.create({
 });
 
 // Calendar API is only called through the operations of its published contract (@mairie360/calendar-api-openapi).
-const calendarClient = getCalendarAPIMairie360(apiClientInstance);
+const calendarClient = getMairie360API(apiClientInstance);
 
 export default calendarClient;

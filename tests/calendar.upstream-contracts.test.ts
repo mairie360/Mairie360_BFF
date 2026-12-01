@@ -9,10 +9,10 @@ import {
 // Les contrats des API amont sont reconstruits depuis les paquets @mairie360/*-api-openapi installés :
 // monter la version dans package.json suffit à tester le BFF contre le nouveau contrat.
 
-const PACKAGES = ['@mairie360/calendar-api-openapi', '@mairie360/core-api-openapi'] as const;
+const PACKAGES = ['@mairie360/mairie360-api-openapi'] as const;
 
-const calendarApi = loadOrvalContract('@mairie360/calendar-api-openapi');
-const coreApi = loadOrvalContract('@mairie360/core-api-openapi');
+const calendarApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const coreApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
 
 /** Chemin d'une opération tel que le client généré le construit (helper `get*Url`), sans sa query string. */
 const pathname = (url: string) => new URL(url, 'http://upstream').pathname;

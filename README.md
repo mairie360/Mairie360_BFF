@@ -75,7 +75,7 @@ Generated contract: [`contracts/openapi.json`](contracts/openapi.json) (run `npm
 
 The BFF calls its upstreams through these published packages (never through a local checkout); bumping one of them is how an upstream change reaches this BFF:
 
-- `@mairie360/core-api-openapi`
+- `@mairie360/mairie360-api-openapi`
 
 ## Commands
 

@@ -2,8 +2,8 @@ import {
   asCaller, DEFAULT_CONCURRENCY, HttpError, mapWithConcurrency, upstreamError, upstreamStatus, withRetry,
 } from '@mairie360/bffs-lib';
 import type {
-  CatalogFormation, CourseBody, GetFormationLearnersResultView, GetStatsResultView, SummaryResultView, User, UsersFormation,
-} from '@mairie360/elearning-api-openapi/model';
+  CatalogFormation, CourseBody, GetFormationLearnersResultView, GetStatsResultView, SummaryResultView, ElearningUser as User, UsersFormation,
+} from '@mairie360/mairie360-api-openapi/model';
 import type { Request } from 'express';
 import { elearningClient } from '../../clients/elearningClient';
 import { UPSTREAM_TIMEOUT_MS } from '../../clients/elearningUpstream';

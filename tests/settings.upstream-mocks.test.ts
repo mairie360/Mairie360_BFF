@@ -12,13 +12,13 @@ import { OpenApiContract } from './support/openapi-contract';
 import { loadOrvalContract } from './support/orval-contract';
 
 // The whole application is tested with the real client against a real HTTP server simulating Core API. Its contract
-// is rebuilt from the installed @mairie360/core-api-openapi package (version pinned in package.json): the mock
+// is rebuilt from the installed @mairie360/mairie360-api-openapi package (version pinned in package.json): the mock
 // refuses routes, parameters and bodies absent from the contract and validates its success answers. Errors are not
 // typed by orval: every simulated error answer is marked `outOfContract`. Every BFF answer is validated against
 // contracts/openapi.json. Simulated bodies are typed by the generated models and the expected paths come from the
 // URL helpers of the generated client.
 
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 // Core API contract templates (mock keys); the concrete expected paths come from coreApiUrls.
 const CORE = {
   me: '/api/v1/user/me/',

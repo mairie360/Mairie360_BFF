@@ -337,10 +337,10 @@ describe('MAIR-658 GET /ws handshake', () => {
     expect(messageApi.handshakes).toEqual([]);
   });
 
-  test('forwards the caller\'s token to Message API /api/v1/ws, nothing in the URL', async () => {
+  test('forwards the caller\'s token to Message API /api/v1/chats/ws, nothing in the URL', async () => {
     const authorization = authorizationFor(agent.id);
     await connected(authorization);
-    expect(messageApi.handshakes).toEqual([{ authorization, path: '/api/v1/ws' }]);
+    expect(messageApi.handshakes).toEqual([{ authorization, path: '/api/v1/chats/ws' }]);
   });
 
   test.each([401, 404])('answers 401 when Message API refuses the session with %i', async (status) => {

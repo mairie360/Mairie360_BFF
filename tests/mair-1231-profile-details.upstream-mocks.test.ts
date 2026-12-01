@@ -11,7 +11,7 @@ import { loadOrvalContract } from './support/orval-contract';
 // The photo, biography, function and service of the profile: Core API (simulated from its published contract)
 // owns them, the BFF exposes them in its profile and relays the photo as bytes.
 
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const CORE = { me: '/api/v1/user/me/', photo: '/api/v1/user/me/photo' } as const;
 const bffContract = OpenApiContract.load(path.join(__dirname, '..', 'contracts', 'openapi.json'));
 /** A WebP as Core checks it: RIFF size WEBP, then some payload. */

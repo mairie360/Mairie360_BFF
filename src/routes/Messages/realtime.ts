@@ -11,7 +11,7 @@ import { errorResponses, registry } from '../../message-registry';
 
 /**
  * Real-time WebSocket of the caller's conversations (MAIR-658, epic MAIR-655): the BFF relays Message API's
- * `GET /api/v1/ws` as `GET /ws`, following the contract frozen by MAIR-656 (Message_API
+ * `GET /api/v1/chats/ws` as `GET /ws`, following the contract frozen by MAIR-656 (Message_API
  * `docs/en/realtime-websocket.md`). The session is verified before any upstream call, the client is upgraded only once
  * Message API accepted its own handshake, each frame is translated to the front's ids and anything else is dropped.
  *
@@ -22,7 +22,7 @@ import { errorResponses, registry } from '../../message-registry';
 /** Path of the WebSocket on the BFF. */
 export const WS_PATH = '/ws';
 /** Path of Message API's WebSocket. */
-export const UPSTREAM_WS_PATH = '/api/v1/ws';
+export const UPSTREAM_WS_PATH = '/api/v1/chats/ws';
 /** Largest frame accepted from either side, in bytes (`1009` beyond). */
 export const MAX_FRAME_SIZE = 4 * 1024;
 /** Close codes of the contract. */

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { parseRequest } from '@mairie360/bffs-lib';
-import type { ActivityItemView } from '@mairie360/project-api-openapi/model';
+import type { ActivityItemView } from '@mairie360/mairie360-api-openapi/model';
 import type { z } from 'zod';
 import {
   ActivityItem,

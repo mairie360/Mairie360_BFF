@@ -9,14 +9,14 @@
 // signs in. An agent with a session creates a passkey (challenge, then label + answer), renames it, signs in with it
 // on Core, reads its public card through the BFF with that session, and is refused once the passkey is deleted.
 //
-// Environment: BFF_URL, CORE_URL, JWT_ADMIN, JWT_AGENT (EdDSA tokens of the run), RP_ID and RP_ORIGIN (those of Core).
+// Environment: BFF_URL, CORE_URL (merged API), AUTH_URL (authentication API), JWT_ADMIN, JWT_AGENT (EdDSA tokens of the run), RP_ID and RP_ORIGIN (those of Core).
 
 import { Buffer } from 'node:buffer';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import process from 'node:process';
 
-const { BFF_URL, CORE_URL, JWT_ADMIN, JWT_AGENT, RP_ID = 'localhost', RP_ORIGIN = 'http://localhost' } = process.env;
-for (const [name, value] of Object.entries({ BFF_URL, CORE_URL, JWT_ADMIN, JWT_AGENT })) {
+const { BFF_URL, CORE_URL, AUTH_URL, JWT_ADMIN, JWT_AGENT, RP_ID = 'localhost', RP_ORIGIN = 'http://localhost' } = process.env;
+for (const [name, value] of Object.entries({ BFF_URL, CORE_URL, AUTH_URL, JWT_ADMIN, JWT_AGENT })) {
   if (!value) throw new Error(`${name} must be set`);
 }
 
@@ -153,7 +153,9 @@ async function call(method, url, { token, body, headers = {} } = {}) {
 const bff = (method, path, options) => call(method, `${BFF_URL}${path}`, options);
 const setPolicy = (policy) => bff('PUT', '/admin/two-factor-policy', { token: JWT_ADMIN, body: policy });
 
-const core = (method, path, options) => call(method, `${CORE_URL}${path}`, options);
+// The sign-in routes are served by the authentication API, the other account routes by the merged API.
+const core = (method, path, options) =>
+  call(method, `${path.startsWith('/api/v1/auth/') ? AUTH_URL : CORE_URL}${path}`, options);
 
 /** Sign-in by passkey on Core API: the challenge, the signed answer. The JWT comes back in the Authorization header. */
 async function signIn(authenticator) {

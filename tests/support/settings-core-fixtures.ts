@@ -1,16 +1,16 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
 import type {
   GetMeResponseView, GetSessionsResultView, Group, PatchMeView, SessionSchema, UserNotificationSettings, UserPreferences,
-} from '@mairie360/core-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 
-// Réponses Core API typées par les modèles du paquet @mairie360/core-api-openapi installé : un champ ajouté,
+// Réponses Core API typées par les modèles du paquet @mairie360/mairie360-api-openapi installé : un champ ajouté,
 // retiré ou renommé par le contrat fait échouer la compilation des tests. Elles sont en plus validées à
 // l'exécution contre le contrat reconstruit (upstream-contracts.test.ts, mock HTTP). Jetons de session des tests.
 
 /** Chemins des opérations Core API, tels que les construit le client généré (helpers `get*Url`). */
-export const coreApiUrls = getCoreAPIMairie360();
+export const coreApiUrls = getMairie360API();
 
 export function group(id: number, overrides: Partial<Group> = {}): Group {
   return { id, name: `Groupe ${id}`, description: `Description ${id}`, owner_id: 1, ...overrides };

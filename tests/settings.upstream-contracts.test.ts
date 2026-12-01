@@ -7,10 +7,10 @@ import { coreApiUrls, group, meResponse, notificationSettings, patchMe, preferen
 import type { JsonSchema } from './support/openapi-contract';
 import { loadOrvalContract, resolveOrvalPackage } from './support/orval-contract';
 
-// The Core API contract is rebuilt from the installed @mairie360/core-api-openapi package:
+// The Core API contract is rebuilt from the installed @mairie360/mairie360-api-openapi package:
 // bumping the version in package.json is enough to test the BFF against the new contract.
 
-const PACKAGE = '@mairie360/core-api-openapi';
+const PACKAGE = '@mairie360/mairie360-api-openapi';
 
 // Core operations actually called by the BFF (src/routes/settings.ts, src/routes/check_apis.ts), addressed by the
 // URL helpers of the generated client.
@@ -50,10 +50,10 @@ function responseSchema(method: string, url: string, status = 200): JsonSchema {
 
 const properties = (name: string) => Object.keys(coreApi.schema(name).properties as Record<string, JsonSchema>).sort();
 
-describe('Core API contract from the installed @mairie360/core-api-openapi package', () => {
+describe('Core API contract from the installed @mairie360/mairie360-api-openapi package', () => {
   test('is Core API at the version pinned in package.json', () => {
     const packageJson = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
-    expect(coreApi.title).toMatch(/^Core API/);
+    expect(coreApi.title).toMatch(/^Mairie 360 API/);
     expect(resolveOrvalPackage(PACKAGE).version).toBe(packageJson.dependencies[PACKAGE] ?? packageJson.devDependencies[PACKAGE]);
   });
 

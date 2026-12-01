@@ -1,5 +1,5 @@
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { DirectoryUser } from '@mairie360/core-api-openapi/model';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
+import type { DirectoryUser } from '@mairie360/mairie360-api-openapi/model';
 import { asCaller, callUpstream } from '@mairie360/bffs-lib';
 import axios from 'axios';
 import type { CallContext } from './callContext';
@@ -10,7 +10,7 @@ import type { CallContext } from './callContext';
 // CORE_API_URL / CORE_API_PORT at call time (no localhost default, 503 when missing).
 const coreApiAxios = axios.create({ headers: { Accept: 'application/json' } });
 
-export const coreApi = getCoreAPIMairie360(coreApiAxios);
+export const coreApi = getMairie360API(coreApiAxios);
 
 export type CalendarDirectoryUser = {
   id: number;

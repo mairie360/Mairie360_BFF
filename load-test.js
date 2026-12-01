@@ -51,7 +51,8 @@ if (!ADMIN_JWT) throw new Error('ADMIN_JWT is not set: run ./performance_test.sh
 // User role only, seeded by init-test.sql: session reads.
 const USER_ID = __ENV.PERF_USER_ID || '2';
 // This BFF serves no sign-in route: the fixtures that need a real session sign in on Core API, like the Login front.
-const CORE_URL = __ENV.CORE_URL || 'http://core-api:3000';
+// The sign-in routes are served by the authentication API (`auth`), the other routes by the merged API.
+const AUTH_URL = __ENV.AUTH_URL || 'http://auth:3000';
 // Rows of init-perf.sql: agents 500001..510000, groups 50000..51999 of 20 members each.
 const AGENTS = { first: 500001, count: 10000 };
 const PERF_GROUPS = { first: 50000, count: 2000, members: 20 };
@@ -161,13 +162,13 @@ function withPolicy(data, policy, fn) {
 
 /** First sign-in of an account on Core API: the 412 one-time token, then the password of its own. */
 function firstSignIn(email, newPassword) {
-  const first = fixture('POST', `${CORE_URL}/api/v1/auth/login`, { email, password: USER_PASSWORD, device_info: 'k6' }, {}, [412]);
-  fixture('POST', `${CORE_URL}/api/v1/auth/force_change_password`, { token: first.json('token'), new_password: newPassword }, {}, [200, 204]);
+  const first = fixture('POST', `${AUTH_URL}/api/v1/auth/login`, { email, password: USER_PASSWORD, device_info: 'k6' }, {}, [412]);
+  fixture('POST', `${AUTH_URL}/api/v1/auth/force_change_password`, { token: first.json('token'), new_password: newPassword }, {}, [200, 204]);
 }
 
 /** Session of an account on Core API: the JWT of the `Authorization` header and the refresh token of the body. */
 function signIn(email, password, device = 'k6') {
-  const response = fixture('POST', `${CORE_URL}/api/v1/auth/login`, { email, password, device_info: device }, {}, [200]);
+  const response = fixture('POST', `${AUTH_URL}/api/v1/auth/login`, { email, password, device_info: device }, {}, [200]);
   return { jwt: `${response.headers.Authorization || ''}`.replace(/^Bearer /, ''), refreshToken: response.json('refresh_token') };
 }
 

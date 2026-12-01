@@ -1,6 +1,6 @@
 import { type EddsaTokenOptions, eddsaToken } from './session-keys';
 import { AxiosHeaders, type AxiosResponse, type RawAxiosResponseHeaders } from 'axios';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
 import type {
   AdminGetRolesResultView,
   AdminListUsersResultView,
@@ -16,16 +16,16 @@ import type {
   PostGroupResultView,
   Role,
   SessionSchema,
-} from '@mairie360/core-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import type { OpenApiContract } from './openapi-contract';
 import { loadOrvalContract } from './orval-contract';
 
-// Réponses Core API typées par les modèles du paquet @mairie360/core-api-openapi installé : un champ ajouté,
+// Réponses Core API typées par les modèles du paquet @mairie360/mairie360-api-openapi installé : un champ ajouté,
 // retiré ou renommé par le contrat fait échouer la compilation des tests. Elles sont en plus validées à
 // l'exécution contre le contrat reconstruit (upstream-contracts.test.ts, mock HTTP). Jetons de session des tests.
 
 /** Chemins des opérations Core API, tels que les construit le client généré (helpers `get*Url`). */
-export const coreApiUrls = getCoreAPIMairie360();
+export const coreApiUrls = getMairie360API();
 
 /** Réponse axios complète telle que la renvoie le client généré (`*Result`), pour les mocks de module. */
 export function axiosResponse<T>(data: T, status = 200, headers: RawAxiosResponseHeaders = {}): AxiosResponse<T> {
@@ -127,7 +127,7 @@ export const expiredToken = (userId: number) => sessionToken(userId, { expiresIn
 
 /** Contrat Core API reconstruit depuis le paquet installé : le BFF n'appelle que ses opérations. */
 export function loadCoreApiContract(): OpenApiContract {
-  return loadOrvalContract('@mairie360/core-api-openapi');
+  return loadOrvalContract('@mairie360/mairie360-api-openapi');
 }
 
 export { JWT_PUBLIC_KEY, useSessionPublicKey } from './session-keys';

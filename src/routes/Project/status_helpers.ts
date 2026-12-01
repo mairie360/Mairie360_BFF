@@ -6,7 +6,7 @@ import type {
   ProjectTemplateView,
   StatusCategory as ApiStatusCategory,
   TemplateStatusView,
-} from "@mairie360/project-api-openapi/model";
+} from "@mairie360/mairie360-api-openapi/model";
 import { projectApi } from "../../clients/projectClient";
 import type {
   CreateProjectTaskStatusBody,

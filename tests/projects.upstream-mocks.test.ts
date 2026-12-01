@@ -5,8 +5,8 @@ import request from 'supertest';
 import { ContractMockServer, unreachableUrl, type MockReply } from './support/contract-mock-server';
 import { OpenApiContract } from './support/openapi-contract';
 import { loadOrvalContract } from './support/orval-contract';
-import type { GetProjectResultView, ProjectListItemView, ProjetView } from '@mairie360/project-api-openapi/model';
-import type { ListDirectoryUsersParams } from '@mairie360/core-api-openapi/model';
+import type { GetProjectResultView, ProjectListItemView, ProjetView } from '@mairie360/mairie360-api-openapi/model';
+import type { ListDirectoryUsersParams } from '@mairie360/mairie360-api-openapi/model';
 import {
   agents, bearer, collaboration, member, coreApiUrls, coreDirectory, createProjectResult, createTaskResult, projectApiUrls, projectBundle,
   milestoneView, projectListItem, projectUsersResult, projectsResult, projetView, coreMe, taskComment, taskHistoryEntry, taskView, type Agent,
@@ -21,8 +21,8 @@ import { captureLogs } from './support/logs';
 // contre contracts/openapi.json. Le BFF n'a plus d'accès à PostgreSQL. Les corps simulés sont typés par les modèles
 // générés et les chemins attendus viennent des helpers d'URL des clients générés.
 
-const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/project-api-openapi'));
-const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/core-api-openapi'));
+const projectApi = new ContractMockServer('PROJECT_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
+const coreApi = new ContractMockServer('CORE_API', loadOrvalContract('@mairie360/mairie360-api-openapi'));
 const mocks = [projectApi, coreApi];
 // Gabarits des contrats amont (clés des mocks) ; les chemins concrets attendus viennent des helpers d'URL.
 const PROJECT = {

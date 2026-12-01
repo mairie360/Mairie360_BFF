@@ -10,17 +10,12 @@ import {
 // The API contracts (and the last published dashboard contract) are rebuilt from the installed @mairie360/*-openapi
 // packages: bumping the version in package.json is enough to test the dashboard against the new contract.
 
-const PACKAGES = [
-  '@mairie360/core-api-openapi',
-  '@mairie360/project-api-openapi',
-  '@mairie360/calendar-api-openapi',
-  '@mairie360/elearning-api-openapi',
-] as const;
+const PACKAGES = ['@mairie360/mairie360-api-openapi'] as const;
 
-const core = loadOrvalContract('@mairie360/core-api-openapi');
-const project = loadOrvalContract('@mairie360/project-api-openapi');
-const calendar = loadOrvalContract('@mairie360/calendar-api-openapi');
-const elearning = loadOrvalContract('@mairie360/elearning-api-openapi');
+const core = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const project = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const calendar = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const elearning = loadOrvalContract('@mairie360/mairie360-api-openapi');
 const packageJson = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
 
 // API operations actually consumed by /dashboard/bootstrap and /check_apis, addressed through the URL helpers of the

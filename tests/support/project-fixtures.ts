@@ -1,12 +1,11 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
-// Upstream bodies typed by the models of the installed @mairie360/project-api-openapi and core-api-openapi packages:
+// Upstream bodies typed by the models of the installed @mairie360/mairie360-api-openapi and core-api-openapi packages:
 // a field added, removed or renamed by a contract breaks the compilation of the tests. They are also validated at run
 // time against the rebuilt contracts (upstream-contracts.test.ts, HTTP mocks). Session tokens of the tests.
 
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { DirectoryUser, DirectoryUsersResultView, GetMeResponseView, Group } from '@mairie360/core-api-openapi/model';
-import { getProjectAPIMairie360 } from '@mairie360/project-api-openapi/endpoints/projectAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
+import type { DirectoryUser, DirectoryUsersResultView, GetMeResponseView, Group } from '@mairie360/mairie360-api-openapi/model';
 import {
   type CreateProjectResultView,
   type CreateTaskResultView,
@@ -24,12 +23,12 @@ import {
   TaskPriority,
   TaskStatus,
   type TaskView,
-  type User as ProjectMember,
-} from '@mairie360/project-api-openapi/model';
+  type ProjectUser as ProjectMember,
+} from '@mairie360/mairie360-api-openapi/model';
 
 /** Chemins des opérations amont, tels que les construisent les clients générés (helpers `get*Url`). */
-export const projectApiUrls = getProjectAPIMairie360();
-export const coreApiUrls = getCoreAPIMairie360();
+export const projectApiUrls = getMairie360API();
+export const coreApiUrls = getMairie360API();
 
 export type Role = 'Admin' | 'Maire' | 'Responsable' | 'User' | 'Guest';
 
@@ -85,7 +84,7 @@ export function bearer(sub: string | number, claims: object = {}): string {
   return `Bearer ${sessionToken(sub, undefined, 4_102_444_800, claims)}`;
 }
 
-// --- Project API (@mairie360/project-api-openapi) ---
+// --- Project API (@mairie360/mairie360-api-openapi) ---
 
 export function projetView(id: number, overrides: Partial<ProjetView> = {}): ProjetView {
   return {
@@ -202,7 +201,7 @@ export const collaboration = (
   comments, comments_total: comments.length, history, history_total: history.length, ...totals,
 });
 
-// --- Core API (@mairie360/core-api-openapi), annuaire ---
+// --- Core API (@mairie360/mairie360-api-openapi), annuaire ---
 
 export function directoryUser(agent: Agent): DirectoryUser {
   return {

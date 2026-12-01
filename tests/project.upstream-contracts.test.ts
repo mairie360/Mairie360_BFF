@@ -11,12 +11,11 @@ import {
 // dans package.json suffit à tester le BFF contre le nouveau contrat.
 
 const PACKAGES = [
-  { name: '@mairie360/project-api-openapi', section: 'dependencies' },
-  { name: '@mairie360/core-api-openapi', section: 'dependencies' },
+  { name: '@mairie360/mairie360-api-openapi', section: 'dependencies' },
 ] as const;
 
-const projectApi = loadOrvalContract('@mairie360/project-api-openapi');
-const coreApi = loadOrvalContract('@mairie360/core-api-openapi');
+const projectApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
+const coreApi = loadOrvalContract('@mairie360/mairie360-api-openapi');
 
 /** Chemin d'une opération tel que le client généré le construit (helper `get*Url`), sans sa query string. */
 const pathname = (url: string) => new URL(url, 'http://upstream').pathname;

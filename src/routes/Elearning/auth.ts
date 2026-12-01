@@ -1,4 +1,4 @@
-import type { GetMeResponseView } from '@mairie360/core-api-openapi/model/getMeResponseView';
+import type { GetMeResponseView } from '@mairie360/mairie360-api-openapi/model/getMeResponseView';
 import {
   asCaller, HttpError, INVALID_SESSION_MESSAGE, isAdminRole, sessionRole, sessionUserId, upstreamError, upstreamStatus, withRetry,
 } from '@mairie360/bffs-lib';

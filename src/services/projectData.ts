@@ -1,6 +1,6 @@
 import type {
-  ActivityItemView, BulkDeleteResultItem, CreateMilestoneView, GetProjectsParams, ProjectMemberRole, GetProjectsResultView, MilestoneView, PatchMilestoneView, ProjectStatus, ProjetView, TaskCollaborationView, TaskPriority, TaskView, User,
-} from '@mairie360/project-api-openapi/model';
+  ActivityItemView, BulkDeleteResultItem, CreateMilestoneView, GetProjectsParams, ProjectMemberRole, GetProjectsResultView, MilestoneView, PatchMilestoneView, ProjectStatus, ProjetView, TaskCollaborationView, TaskPriority, TaskView, ProjectUser as User,
+} from '@mairie360/mairie360-api-openapi/model';
 import {
   asCaller, callUpstream, DEFAULT_CONCURRENCY, HttpError, mapWithConcurrency, readOffsetPages, type UpstreamRequestOptions,
 } from '@mairie360/bffs-lib';

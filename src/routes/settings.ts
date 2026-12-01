@@ -2,7 +2,7 @@ import { HttpError, asCaller, bearerToken, callUpstream, parseRequest, requireSe
 import express, { Router, type Request } from 'express';
 import { z } from 'zod';
 import { registry, ErrorSchema } from '../settings-registry';
-import type { PatchMeView } from '@mairie360/core-api-openapi/model';
+import type { PatchMeView } from '@mairie360/mairie360-api-openapi/model';
 import { coreApi } from '../clients/settingsCoreClient';
 
 const errorContent = { content: { 'application/json': { schema: ErrorSchema } } };

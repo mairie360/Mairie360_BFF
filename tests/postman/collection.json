@@ -696,9 +696,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -750,9 +750,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/force_change_password",
+              "raw": "{{authUrl}}/api/v1/auth/force_change_password",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -799,9 +799,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -2901,9 +2901,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/sessions/refresh",
+              "raw": "{{authUrl}}/api/v1/sessions/refresh",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -2950,9 +2950,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -3156,9 +3156,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -3210,9 +3210,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/force_change_password",
+              "raw": "{{authUrl}}/api/v1/auth/force_change_password",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -3259,9 +3259,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -3313,9 +3313,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4251,9 +4251,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4493,9 +4493,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4656,9 +4656,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4710,9 +4710,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/force_change_password",
+              "raw": "{{authUrl}}/api/v1/auth/force_change_password",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4759,9 +4759,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -4930,9 +4930,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -5179,9 +5179,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -5342,9 +5342,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -5396,9 +5396,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/force_change_password",
+              "raw": "{{authUrl}}/api/v1/auth/force_change_password",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -5861,9 +5861,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -7840,9 +7840,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -8123,9 +8123,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -8789,9 +8789,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -19575,9 +19575,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -19666,9 +19666,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/logout",
+              "raw": "{{authUrl}}/api/v1/auth/logout",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -22844,9 +22844,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -22946,9 +22946,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/logout",
+              "raw": "{{authUrl}}/api/v1/auth/logout",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -28325,9 +28325,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -28416,9 +28416,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/logout",
+              "raw": "{{authUrl}}/api/v1/auth/logout",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -33162,9 +33162,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -33254,9 +33254,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/logout",
+              "raw": "{{authUrl}}/api/v1/auth/logout",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -37415,9 +37415,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",
@@ -38536,9 +38536,9 @@
               }
             ],
             "url": {
-              "raw": "{{coreUrl}}/api/v1/auth/login",
+              "raw": "{{authUrl}}/api/v1/auth/login",
               "host": [
-                "{{coreUrl}}"
+                "{{authUrl}}"
               ],
               "path": [
                 "api",

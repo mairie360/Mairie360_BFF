@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
-import { getCalendarAPIMairie360 } from '@mairie360/calendar-api-openapi/endpoints/calendarAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
 import {
   ApprovalStatus,
   EventCategory,
@@ -15,9 +15,8 @@ import {
   type PostEventResultView,
   type Participation,
   RecurrenceFrequency,
-} from '@mairie360/calendar-api-openapi/model';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { DirectoryUser, DirectoryUsersResultView } from '@mairie360/core-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
+import type { DirectoryUser, DirectoryUsersResultView } from '@mairie360/mairie360-api-openapi/model';
 import type { CalendarDirectoryUser } from '../../src/clients/coreDirectory';
 
 // Réponses Calendar API et Core API typées par les modèles des paquets @mairie360/*-openapi installés : un champ
@@ -26,8 +25,8 @@ import type { CalendarDirectoryUser } from '../../src/clients/coreDirectory';
 // BFF sont présents parce que les modèles les exigent : ils doivent être ignorés.
 
 /** Chemins des opérations amont, tels que les construisent les clients générés (helpers `get*Url`). */
-export const calendarApiUrls = getCalendarAPIMairie360();
-export const coreApiUrls = getCoreAPIMairie360();
+export const calendarApiUrls = getMairie360API();
+export const coreApiUrls = getMairie360API();
 
 /** Élément de `GET /api/v1/calendar` : `is_member` distingue les événements assignés des événements possédés. */
 export function eventView(id: number, overrides: Partial<EventView> = {}): EventView {

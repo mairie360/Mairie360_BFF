@@ -1,19 +1,18 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import { getELearningAPIMairie360 } from '@mairie360/elearning-api-openapi/endpoints/eLearningAPIMairie360';
-import type { GetMeResponseView, Group } from '@mairie360/core-api-openapi/model';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
+import type { GetMeResponseView, Group } from '@mairie360/mairie360-api-openapi/model';
 import type {
   AdminFormation, CatalogFile, CatalogFormation, CatalogModule, ContentKind, File as ElearningFile, FileType, Module, Status,
-} from '@mairie360/elearning-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 
 // Upstream bodies typed by the models of the installed @mairie360/*-openapi packages: a field added, removed or renamed
 // by a contract breaks the compilation of the tests. They are also validated at run time against the rebuilt contract
 // (upstream-contracts.test.ts, HTTP mock). Session tokens of the tests.
 
 /** Chemins des opérations amont, tels que les construisent les clients générés (helpers `get*Url`). */
-export const coreApiUrls = getCoreAPIMairie360();
-export const elearningApiUrls = getELearningAPIMairie360();
+export const coreApiUrls = getMairie360API();
+export const elearningApiUrls = getMairie360API();
 
 export function group(id: number, name = `Groupe ${id}`): Group {
   return { id, name, owner_id: 1, description: null };
@@ -57,7 +56,7 @@ export function bearer(sub: string | number, claims: object = {}): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// E-learning API bodies, typed by the models of the installed @mairie360/elearning-api-openapi package.
+// E-learning API bodies, typed by the models of the installed @mairie360/mairie360-api-openapi package.
 
 /** A formation of `GET /api/v1/formations/`; the API adds the caller's `status`, absent from the published model. */
 export function formation(id: number, name: string, status: Status = 'NotStarted'): AdminFormation & { status: Status } {

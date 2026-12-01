@@ -1,12 +1,9 @@
 import { createHmac } from 'node:crypto';
 import { eddsaToken } from './session-keys';
-import { getCalendarAPIMairie360 } from '@mairie360/calendar-api-openapi/endpoints/calendarAPIMairie360';
-import { EventCategory, EventVisibility, type EventView, type GetCalendarResultView } from '@mairie360/calendar-api-openapi/model';
-import { getCoreAPIMairie360 } from '@mairie360/core-api-openapi/endpoints/coreAPIMairie360';
-import type { GetMeResponseView, UserPreferences } from '@mairie360/core-api-openapi/model';
-import { getELearningAPIMairie360 } from '@mairie360/elearning-api-openapi/endpoints/eLearningAPIMairie360';
-import { type CatalogFormation, type CatalogModule, CourseSource, type GetCatalogResultView, Status } from '@mairie360/elearning-api-openapi/model';
-import { getProjectAPIMairie360 } from '@mairie360/project-api-openapi/endpoints/projectAPIMairie360';
+import { getMairie360API } from '@mairie360/mairie360-api-openapi/endpoints/mairie360API';
+import { EventCategory, EventVisibility, type EventView, type GetCalendarResultView } from '@mairie360/mairie360-api-openapi/model';
+import type { GetMeResponseView, UserPreferences } from '@mairie360/mairie360-api-openapi/model';
+import { type CatalogFormation, type CatalogModule, CourseSource, type GetCatalogResultView, Status } from '@mairie360/mairie360-api-openapi/model';
 import {
   type GetProjectsResultView,
   type GetTasksListResultView,
@@ -15,7 +12,7 @@ import {
   type TaskListItemView,
   TaskPriority,
   TaskStatus,
-} from '@mairie360/project-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 
 // Upstream bodies typed by the models of the installed @mairie360/*-api-openapi packages: a field added, removed or
 // renamed by an API contract breaks the compilation of the tests. They are also validated at run time against the
@@ -23,10 +20,10 @@ import {
 // the models require them: they must be ignored. MAIR-525: the dashboard reads the APIs, never another BFF.
 
 /** Paths of the upstream operations, as the generated clients build them (`get*Url` helpers). */
-export const coreApiUrls = getCoreAPIMairie360();
-export const projectApiUrls = getProjectAPIMairie360();
-export const calendarApiUrls = getCalendarAPIMairie360();
-export const elearningApiUrls = getELearningAPIMairie360();
+export const coreApiUrls = getMairie360API();
+export const projectApiUrls = getMairie360API();
+export const calendarApiUrls = getMairie360API();
+export const elearningApiUrls = getMairie360API();
 
 /** Body of Core `GET /api/v1/user/me/` for user 2 (Alice). */
 export function coreMe(fields: Partial<GetMeResponseView> = {}): GetMeResponseView {

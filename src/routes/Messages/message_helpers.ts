@@ -15,7 +15,7 @@ import type {
   ReactionView,
   SearchMessageItem,
   SearchPersonItem,
-} from '@mairie360/message-api-openapi/model';
+} from '@mairie360/mairie360-api-openapi/model';
 import {
   ContactDtoSchema,
   ConversationDtoSchema,

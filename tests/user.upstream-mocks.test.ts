@@ -2,10 +2,10 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { Express } from 'express';
 import request from 'supertest';
-import type { GetUserResponseView } from '@mairie360/core-api-openapi/model';
+import type { GetUserResponseView } from '@mairie360/mairie360-api-openapi/model';
 
 // Toute l'application est testée contre un vrai serveur HTTP simulant Core API, piloté par le contrat
-// reconstruit depuis le paquet @mairie360/core-api-openapi installé (tests/support/orval-contract.ts) :
+// reconstruit depuis le paquet @mairie360/mairie360-api-openapi installé (tests/support/orval-contract.ts) :
 // le BFF n'a plus d'accès direct à PostgreSQL ni à Redis. Les corps simulés sont typés par les modèles générés
 // et les chemins attendus viennent des helpers d'URL du client généré.
 
