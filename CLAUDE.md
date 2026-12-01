@@ -35,8 +35,7 @@ cargo open_api            # prints the served contract (examples/generate_openap
 ./integration_test.sh     # docker-compose-integration.yml: real APIs + newman replaying tests/postman/
 ```
 
-The aliases live in `.cargo/config.toml`. `mairie360_bffs_lib` is a git dependency on a branch of
-`mairie360/bffs_lib` until the crate is published on crates.io.
+The aliases live in `.cargo/config.toml`. `mairie360_bffs_lib` comes from crates.io.
 
 ## Architecture
 

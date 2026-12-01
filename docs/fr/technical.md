@@ -19,7 +19,7 @@ Le BFF n’accède ni à une base de données ni à Redis. Toute lecture et tout
 
 ## Installation et lancement local
 
-Une chaîne Rust stable récente suffit (les images utilisent la version fixée dans `Dockerfile`) ; la crate partagée est une dépendance git publique, aucun jeton n’est nécessaire.
+Une chaîne Rust stable récente suffit (les images utilisent la version fixée dans `Dockerfile`) ; la crate partagée vient de crates.io, aucun jeton n’est nécessaire.
 
 ```bash
 cp .env.example .env   # renseigner JWT_PUBLIC_KEY et les adresses amont

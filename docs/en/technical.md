@@ -19,7 +19,7 @@ The BFF has no database or Redis access. Every read and write goes through an up
 
 ## Installation and local startup
 
-A recent stable Rust toolchain is enough (the images build with the version pinned in `Dockerfile`); the shared crate is a public git dependency, no token is needed.
+A recent stable Rust toolchain is enough (the images build with the version pinned in `Dockerfile`); the shared crate comes from crates.io, no token is needed.
 
 ```bash
 cp .env.example .env   # set JWT_PUBLIC_KEY and the upstream addresses
