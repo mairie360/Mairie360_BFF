@@ -26,15 +26,7 @@ export const MODULES = {
 };
 
 /** Source files of each module. A module is scanned again when one of its files changed. */
-const SOURCES = {
-  user: [/^src\/routes\/(admin|admin_helpers|admin_schemas|user|session|core_helpers|passkey_errors)\.ts$/, /^src\/clients\/coreClient\.ts$/],
-  project: [/^src\/routes\/Project\//, /^src\/auth\//, /^src\/services\/projectData\.ts$/, /^src\/clients\/projectClient\.ts$/, /^src\/project-registry\.ts$/],
-  calendar: [/^src\/routes\/calendar\//, /^src\/routes\/calendar-routes\.ts$/, /^src\/clients\/(calendarClient|callContext|coreDirectory)\.ts$/, /^src\/services\/calendar/, /^src\/calendar-registry\.ts$/],
-  message: [/^src\/routes\/Messages\//, /^src\/clients\/(messageClient|messageCoreClient|businessApiClients|context)\.ts$/, /^src\/message-registry\.ts$/],
-  elearning: [/^src\/routes\/Elearning\//, /^src\/clients\/elearning/, /^src\/elearning-registry\.ts$/],
-  dashboard: [/^src\/routes\/dashboard\.ts$/, /^src\/occurrences\.ts$/, /^src\/clients\/dashboardUpstreams\.ts$/, /^src\/dashboard-registry\.ts$/],
-  settings: [/^src\/routes\/settings\.ts$/, /^src\/clients\/settingsCoreClient\.ts$/, /^src\/settings-registry\.ts$/],
-};
+const SOURCES = Object.fromEntries(Object.keys(MODULES).map((name) => [name, [new RegExp(`^src/routes/${name}/`)]]));
 
 /** A module another one calls in process: its change is a change of the caller too. */
 const DEPENDANTS = { project: ['user'] };
@@ -44,7 +36,7 @@ const IRRELEVANT = [
   /^tests\//, /^docs\//, /\.md$/, /^\.github\//, /^gdpr/, /^contracts\/bff\.d\.ts$/,
   /^docker-compose(-integration|-gdpr-marker|-gdpr-simulation)?\.yml$/, /^compose\.agent\.yml$/,
   /^(integration|gdpr_marker|gdpr_simulation)_test\.sh$/, /^agent_dev\.sh$/, /^nginx\.conf$/, /^codecov\.yml$/, /^renovate\.json$/,
-  /^jest\.config\.ts$/, /^eslint\.config\.cjs$/, /^\.(gitignore|gitleaksignore|claudeignore|semgrepignore|releaserc\.json)$/,
+  /^examples\//, /^\.cargo\/audit\.toml$/, /^\.(gitignore|gitleaksignore|claudeignore|semgrepignore|releaserc\.json)$/,
 ];
 
 /** Files of one test only: the other one ignores them, this one runs every module again (except a module's own k6 file). */

@@ -1,6 +1,5 @@
 //! Every operation of `contracts/openapi.json` is served: a request with a valid session never falls to the JSON 404
-//! of unknown routes. The modules not ported yet are listed below; the list shrinks with each pull request of the
-//! port and is empty once the whole contract is served.
+//! of unknown routes.
 
 mod support;
 
@@ -9,15 +8,6 @@ use actix_web::test::{call_service, init_service, TestRequest};
 use bff_mairie360::{app, openapi};
 use serial_test::serial;
 use support::{bearer, json_of, with_env};
-
-/// Path prefixes of the modules not ported yet (a path is `prefix` or below `prefix/`).
-const NOT_PORTED: &[&str] = &["/dashboard", "/settings"];
-
-fn not_ported(path: &str) -> bool {
-    NOT_PORTED
-        .iter()
-        .any(|prefix| path == *prefix || path.starts_with(&format!("{prefix}/")))
-}
 
 /// The path with every `{param}` replaced by `1`.
 fn concrete(path: &str) -> String {
@@ -40,7 +30,6 @@ async fn every_operation_of_the_contract_is_routed() {
         let service = init_service(app()).await;
         let paths = openapi::document()["paths"].as_object().unwrap();
         let mut missing = Vec::new();
-        let mut unexpected = Vec::new();
         let mut operations = 0;
         for (path, item) in paths {
             for (method, _) in item.as_object().unwrap() {
@@ -55,10 +44,8 @@ async fn every_operation_of_the_contract_is_routed() {
                     .to_request();
                 let (status, body) = json_of(call_service(&service, request).await).await;
                 let unrouted = status == 404 && body["error"]["message"] == "Route not found";
-                match (not_ported(path), unrouted) {
-                    (false, true) => missing.push(format!("{method} {path}")),
-                    (true, false) => unexpected.push(format!("{method} {path}")),
-                    _ => {}
+                if unrouted {
+                    missing.push(format!("{method} {path}"));
                 }
             }
         }
@@ -67,23 +54,6 @@ async fn every_operation_of_the_contract_is_routed() {
             missing.is_empty(),
             "operations of the contract not routed: {missing:#?}"
         );
-        assert!(
-            unexpected.is_empty(),
-            "routed operations still listed in NOT_PORTED: {unexpected:#?}"
-        );
     })
     .await;
-}
-
-#[test]
-fn not_ported_lists_only_paths_of_the_contract() {
-    let paths = openapi::document()["paths"].as_object().unwrap();
-    for prefix in NOT_PORTED {
-        assert!(
-            paths
-                .keys()
-                .any(|path| path == prefix || path.starts_with(&format!("{prefix}/"))),
-            "{prefix}"
-        );
-    }
 }
