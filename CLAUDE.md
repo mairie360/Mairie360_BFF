@@ -21,6 +21,22 @@ Comments, log lines, error messages and OpenAPI descriptions are written in Engl
 repository); translate the French text that is left when you touch it. Docs under `docs/` are bilingual (en/fr):
 update both.
 
+## Rust port in progress
+
+The BFF is being rewritten in Rust (actix-web, `mairie360_bffs_lib`) with exactly the same routes and contract, one
+module per pull request. Until the last one, the sections below still describe the Express modules (their TypeScript
+source is on `main`); `tests/contract_routes.rs` lists the modules not ported yet (`NOT_PORTED`).
+
+- `contracts/openapi.json` is the **source** of the contract: it is served as is (`src/openapi.rs`, `/openapi.json`,
+  `/swagger.json`, Swagger UI at `/docs`), printed by `cargo open_api` and published as
+  `@mairie360/bff-mairie360-openapi`. It is not generated any more: a route change edits it by hand.
+- `tests/contract_routes.rs`: every operation of the contract is routed (a request with a valid session never gets the
+  `Route not found` 404). `tests/support/mod.rs` `assert_contract` validates an answer against its contract schema
+  (JSON Schema 2020-12).
+- `src/app.rs`: middlewares of the Express app (request log + `X-Request-Id`, Helmet headers, error envelope of the
+  framework errors with 405 -> JSON 404, trailing slash ignored, `express.json()` body parsing in `src/body.rs`).
+- `src/startup.rs`: refuses to start without the five `<SERVICE>_URL` or a valid `JWT_PUBLIC_KEY`; `PORT` (4000).
+
 ## Commands
 
 ```bash
