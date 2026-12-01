@@ -264,8 +264,9 @@ observe the bug, and say why in the PR.
 `security_test.sh` / `performance_test.sh` clone `mairie360/CICD` into `cicd-repo/` (gitignored) at the pinned
 `cicd_version` (`CICD_VERSION=<branch>` overrides it). Both run **module by module** (`scripts/select-modules.sh`,
 `scripts/test-modules.mjs`: the contract cut per module; `TEST_MODULES=all` or a comma list, otherwise the modules
-changed since the last release tag). `SOURCES` of `test-modules.mjs` still lists the Express file paths, so any change
-under `src/` other than `src/routes/calendar/` matches no module and every module is tested again.
+changed since the last release tag). A change under `src/routes/<module>/` tests that module again (and the user
+module for a project change: it reads Project API in process); any other change under `src/`, `Cargo.toml` or
+`Cargo.lock` tests every module.
 
 ZAP runs its `zap_hooks.py` with `--hook`: every operation of the served spec must be reached, and non-public ones with
 a non-401/403 answer. The contract declares `bearerAuth` (the only accepted credential) at the top level; public routes
