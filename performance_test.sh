@@ -107,6 +107,20 @@ if ! docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" up -d bff-mairie360; th
     docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
     exit 1
 fi
+# `up -d` returns once the BFF container started, and `run --no-deps` below ignores the `service_healthy` condition of
+# k6: wait here, bounded, so the first module does not hit a server that is still starting.
+BFF_HEALTH=""
+for _ in $(seq 1 90); do
+    BFF_HEALTH="$(docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" ps --format '{{.Health}}' bff-mairie360 2>/dev/null)"
+    [ "$BFF_HEALTH" = "healthy" ] && break
+    sleep 2
+done
+if [ "$BFF_HEALTH" != "healthy" ]; then
+    echo "==> The BFF did not become healthy in 180 s. Logs:"
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" logs --tail 80 bff-mairie360
+    docker compose -f "$COMPOSE_FILE" -f "$CPUSET_FILE" down -v
+    exit 1
+fi
 
 EXIT_CODE=0
 FAILED=""

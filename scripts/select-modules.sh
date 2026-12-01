@@ -26,7 +26,9 @@ else
     git fetch --quiet --tags --unshallow origin 2>/dev/null || git fetch --quiet --tags origin 2>/dev/null || true
     BASE_REF="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
   fi
-  if [ -n "$BASE_REF" ] && MODULES="$(node scripts/test-modules.mjs changed "$BASE_REF" "${TEST_KIND:?TEST_KIND is zap or k6}" 2>/dev/null | tr '\n' ' ')"; then
+  # Captured first: in a pipeline a failing `node` (unknown ref) would be hidden by `tr`, and no module would be tested.
+  if [ -n "$BASE_REF" ] && CHANGED="$(node scripts/test-modules.mjs changed "$BASE_REF" "${TEST_KIND:?TEST_KIND is zap or k6}" 2>/dev/null)"; then
+    MODULES="$(printf '%s' "$CHANGED" | tr '\n' ' ')"
     echo "==> Modules changed since $BASE_REF: ${MODULES:-none}"
   else
     echo "==> No base to compare with: every module is tested."
