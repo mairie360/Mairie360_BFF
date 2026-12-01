@@ -1,5 +1,6 @@
 //! Routes of the BFF, one module per former BFF.
 
+pub mod calendar;
 pub mod check_apis;
 pub mod health;
 pub mod project;
@@ -13,4 +14,5 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     check_apis::configure(cfg);
     user::configure(cfg);
     project::configure(cfg);
+    calendar::configure(cfg);
 }
