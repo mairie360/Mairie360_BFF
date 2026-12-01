@@ -26,7 +26,7 @@ cp .env.example .env   # set JWT_PUBLIC_KEY and the upstream addresses
 cargo run
 ```
 
-`.env` is loaded at startup. The server refuses to start, with one error line naming what is missing, when one of the five upstream addresses is missing or `JWT_PUBLIC_KEY` is unset or invalid: there is no `localhost` default.
+`.env` is loaded at startup. The server refuses to start, with one error line naming what is missing, when one of the six upstream addresses is missing or `JWT_PUBLIC_KEY` is unset or invalid: there is no `localhost` default.
 
 ```bash
 curl --fail --silent --show-error http://localhost:4000/health
@@ -41,7 +41,7 @@ Values below are local examples or described behaviour, not production credentia
 | Variable | Example / default | Purpose |
 | --- | --- | --- |
 | `PORT` | 4000 | Listening port. |
-| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL` | `http://core-api:3000` | **Required**, no default. Address of each upstream (scheme optional), read on every call: a route whose upstream address disappears answers 503. |
+| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` | `http://core-api:3000` | **Required**, no default. Address of each upstream (scheme optional), read on every call: a route whose upstream address disappears answers 503. |
 | `CORE_API_PORT`, ... (`<SERVICE>_PORT`) | 3000 | Port appended when the address has none. |
 | `JWT_PUBLIC_KEY` | — | **Required**. Ed25519 public key that signs the session tokens (PEM; several blocks during a rotation, `\n`-escaped line breaks accepted). `JWT_SECRET` is ignored. |
 | `LOG_FORMAT`, `LOG_LEVEL` | unset; `info` | `json` or `text` (unset: text on a terminal, JSON otherwise); `debug`, `info`, `warn`, `error`. `NO_COLOR` / `FORCE_COLOR` control the colours. |
@@ -79,7 +79,7 @@ Notable behaviours:
 
 ## Session, permissions and errors
 
-This BFF serves no `/auth/*` route (they answer the JSON 404): sign-in, refresh, logout and password recovery belong to the auth service, which the Login front calls directly. There is no public self-registration: accounts are created by administrators through `/admin/users`.
+Sign-in, second factor, passkey sign-in and password recovery belong to the auth service, which the Login front calls directly: those `/auth/*` routes answer the JSON 404 here. Only the renewal and the end of a session are relayed, for the single front, which owns the session cookies: `POST /auth/refresh` and `POST /auth/logout` take `{ refresh_token }` and answer exactly like the auth service (`/api/v1/sessions/refresh`: 200, new JWT in `Authorization`, rotated `refresh_token` in the body; `/api/v1/auth/logout`: 204), with the caller's `User-Agent`, `X-Forwarded-For` and `X-Real-IP`. The BFF reads and sets no cookie. There is no public self-registration: accounts are created by administrators through `/admin/users`.
 
 The only accepted credential is the `Authorization: Bearer <jwt>` header (cookies and other schemes are ignored). The token is verified locally before any validation or upstream call: EdDSA signature with `JWT_PUBLIC_KEY` (`kid`, issuer `mairie360-core`, audience `mairie360`; HS256 is always refused), expiry and a positive `sub`. A missing, forged or expired token is a 401 without any upstream call; the upstream still checks revocation and archived accounts. Session-bound answers carry `Cache-Control: no-store`. Every answer carries the security headers and an `X-Request-Id`.
 
@@ -100,7 +100,7 @@ The tests in `tests/*.rs` run the whole application and stand for the upstream A
 
 The `Dockerfile` and `development.Dockerfile` build a static (musl) release binary in `rust:*-alpine` and run it in `alpine` with `curl` (for the stacks' healthchecks) as a non-root user. The binary is PID 1: on SIGTERM it stops accepting connections and drains the requests in flight for at most 10 s.
 
-The Docker stacks test the image named by `IMAGE_REF` (in CI the published `dev-<sha>` image; locally `bff-mairie360:local`, built from `development.Dockerfile` when it is empty). They run the database with its migrations and seeds, Redis, a fake Resend, the auth service (`auth-api`) and the business API (`mairie360-api`, the address of the five upstreams), sign their tokens with a fresh Ed25519 key per run (`stack_secrets.sh`, which needs Node.js on the host) and drop their volumes before and after. The local dev stack (`docker-compose.yml`) still runs one image per API.
+The Docker stacks test the image named by `IMAGE_REF` (in CI the published `dev-<sha>` image; locally `bff-mairie360:local`, built from `development.Dockerfile` when it is empty). They run the database with its migrations and seeds, Redis, a fake Resend, the auth service (`auth-api`) and the business API (`mairie360-api`, the address of the five business upstreams; `auth-api` is `AUTH_API_URL`), sign their tokens with a fresh Ed25519 key per run (`stack_secrets.sh`, which needs Node.js on the host) and drop their volumes before and after. The local dev stack (`docker-compose.yml`) still runs one image per API.
 
 - `integration_test.sh`: a `newman` service replays `tests/postman/collection.json` against the BFF (`--bail`); once it passes, the WebSocket journey and the passkey journey run. The collection holds working checks (the BFF starts, `/health`, `/check_apis`, `/openapi.json`, the session resolved for the seeded accounts) and the business journeys of every module; journeys that need a real session sign in on the auth service. It is the `integration_tests` gate of the staging promotion and publishes the junit report `newman-reports/newman.xml`.
 - `security_test.sh`: OWASP ZAP scans the contract with the run's admin token; every operation must be reached, and protected ones with an answer other than 401/403.

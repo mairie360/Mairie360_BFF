@@ -47,6 +47,7 @@ async fn check_apis_reports_every_upstream() {
             "calendar_api",
             "message_api",
             "elearning_api",
+            "auth_api",
         ] {
             assert_eq!(body[name], "Connected", "{name}");
         }
@@ -55,7 +56,7 @@ async fn check_apis_reports_every_upstream() {
     .await;
     assert_eq!(
         upstream.received_requests().await.unwrap().len(),
-        5,
+        6,
         "one probe per upstream, in parallel"
     );
 }
@@ -278,6 +279,22 @@ fn refuses_to_start_without_an_upstream_or_the_session_key() {
         assert!(startup::assert_startup_configuration()
             .unwrap_err()
             .contains("PROJECT_API"));
+    });
+    // MAIR-1267: the authentication API is required like the business upstreams.
+    let without_auth: Vec<_> = support::env(Some("http://upstream.test"))
+        .into_iter()
+        .map(|(name, value)| {
+            if name == "AUTH_API_URL" {
+                (name, None)
+            } else {
+                (name, value)
+            }
+        })
+        .collect();
+    temp_env::with_vars(without_auth, || {
+        assert!(startup::assert_startup_configuration()
+            .unwrap_err()
+            .contains("AUTH_API"));
     });
     temp_env::with_vars([("PORT", Some("4123"))], || {
         assert_eq!(startup::listen_port(), 4123)

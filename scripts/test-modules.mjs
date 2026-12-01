@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Path prefixes of each module, in the order they are scanned. `message` holds every root path nobody else claims. */
 export const MODULES = {
-  user: ['/health', '/check_apis', '/search', '/me', '/session', '/user', '/admin'],
+  user: ['/health', '/check_apis', '/search', '/me', '/session', '/auth', '/user', '/admin'],
   project: ['/projects', '/projects-page', '/project-templates', '/project-groups'],
   calendar: ['/calendar'],
   message: ['/attachments', '/business-references', '/contacts', '/conversations', '/direct-messages', '/groups', '/link-suggestions', '/messaging', '/ws'],

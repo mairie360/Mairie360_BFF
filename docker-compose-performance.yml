@@ -260,6 +260,8 @@ services:
       CALENDAR_API_URL: http://mairie360-api:3000
       MESSAGE_API_URL: http://mairie360-api:3000
       ELEARNING_API_URL: http://mairie360-api:3000
+      # The renewal and the end of a session (/auth/refresh, /auth/logout).
+      AUTH_API_URL: http://auth:3000
       # The load test replays GET /business-references from one user at many VUs: no per-caller limit.
       RATE_LIMIT_ENABLED: "false"
       # The scanners replay the auth routes from a single IP with invalid credentials and tokens on

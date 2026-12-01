@@ -26,7 +26,7 @@ cp .env.example .env   # renseigner JWT_PUBLIC_KEY et les adresses amont
 cargo run
 ```
 
-`.env` est chargé au démarrage. Le serveur refuse de démarrer, avec une ligne d’erreur nommant ce qui manque, si l’une des cinq adresses amont manque ou si `JWT_PUBLIC_KEY` est absente ou invalide : il n’y a pas de valeur `localhost` par défaut.
+`.env` est chargé au démarrage. Le serveur refuse de démarrer, avec une ligne d’erreur nommant ce qui manque, si l’une des six adresses amont manque ou si `JWT_PUBLIC_KEY` est absente ou invalide : il n’y a pas de valeur `localhost` par défaut.
 
 ```bash
 curl --fail --silent --show-error http://localhost:4000/health
@@ -41,7 +41,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements décrits, p
 | Variable | Exemple / défaut | Rôle |
 | --- | --- | --- |
 | `PORT` | 4000 | Port d’écoute. |
-| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL` | `http://core-api:3000` | **Obligatoires**, sans défaut. Adresse de chaque service amont (schéma facultatif), lue à chaque appel : une route dont l’adresse amont disparaît répond 503. |
+| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` | `http://core-api:3000` | **Obligatoires**, sans défaut. Adresse de chaque service amont (schéma facultatif), lue à chaque appel : une route dont l’adresse amont disparaît répond 503. |
 | `CORE_API_PORT`, ... (`<SERVICE>_PORT`) | 3000 | Port ajouté quand l’adresse n’en a pas. |
 | `JWT_PUBLIC_KEY` | — | **Obligatoire**. Clé publique Ed25519 qui signe les jetons de session (PEM ; plusieurs blocs pendant une rotation, retours à la ligne échappés `\n` acceptés). `JWT_SECRET` est ignoré. |
 | `LOG_FORMAT`, `LOG_LEVEL` | non défini ; `info` | `json` ou `text` (non défini : texte sur un terminal, JSON sinon) ; `debug`, `info`, `warn`, `error`. `NO_COLOR` / `FORCE_COLOR` règlent les couleurs. |
@@ -79,7 +79,7 @@ Comportements notables :
 
 ## Session, permissions et erreurs
 
-Ce BFF ne sert aucune route `/auth/*` (elles répondent le 404 JSON) : connexion, rafraîchissement, déconnexion et récupération du mot de passe relèvent du service d’authentification, que le front Login appelle directement. Il n’y a pas d’inscription publique : les comptes sont créés par les administrateurs via `/admin/users`.
+Connexion, second facteur, connexion par passkey et récupération du mot de passe relèvent du service d’authentification, que le front Login appelle directement : ces routes `/auth/*` répondent ici le 404 JSON. Seuls le renouvellement et la fin d’une session sont relayés, pour le front unique, qui détient les cookies de session : `POST /auth/refresh` et `POST /auth/logout` prennent `{ refresh_token }` et répondent exactement comme le service d’authentification (`/api/v1/sessions/refresh` : 200, nouveau JWT dans `Authorization`, `refresh_token` renouvelé dans le corps ; `/api/v1/auth/logout` : 204), avec le `User-Agent`, le `X-Forwarded-For` et le `X-Real-IP` de l’appelant. Le BFF ne lit et ne pose aucun cookie. Il n’y a pas d’inscription publique : les comptes sont créés par les administrateurs via `/admin/users`.
 
 Le seul identifiant accepté est l’en-tête `Authorization: Bearer <jwt>` (les cookies et autres schémas sont ignorés). Le jeton est vérifié localement avant toute validation ou tout appel amont : signature EdDSA avec `JWT_PUBLIC_KEY` (`kid`, émetteur `mairie360-core`, audience `mairie360` ; HS256 est toujours refusé), expiration et `sub` positif. Un jeton absent, falsifié ou expiré donne un 401 sans aucun appel amont ; le service amont vérifie encore la révocation et les comptes archivés. Les réponses liées à la session portent `Cache-Control: no-store`. Chaque réponse porte les en-têtes de sécurité et un `X-Request-Id`.
 
@@ -100,7 +100,7 @@ Les tests de `tests/*.rs` exécutent l’application entière et remplacent les 
 
 `Dockerfile` et `development.Dockerfile` compilent un binaire release statique (musl) dans `rust:*-alpine` et l’exécutent dans `alpine` avec `curl` (pour les healthchecks des stacks), sous un utilisateur non root. Le binaire est le PID 1 : sur SIGTERM, il cesse d’accepter des connexions et termine les requêtes en cours pendant 10 s au plus.
 
-Les stacks Docker testent l’image désignée par `IMAGE_REF` (en CI, l’image `dev-<sha>` publiée ; en local, `bff-mairie360:local`, construite depuis `development.Dockerfile` quand elle est vide). Elles lancent la base avec ses migrations et ses données de test, Redis, un faux Resend, le service d’authentification (`auth-api`) et l’API métier (`mairie360-api`, adresse des cinq services amont), signent leurs jetons avec une clé Ed25519 neuve à chaque exécution (`stack_secrets.sh`, qui a besoin de Node.js sur la machine) et suppriment leurs volumes avant et après. La stack de développement (`docker-compose.yml`) lance encore une image par API.
+Les stacks Docker testent l’image désignée par `IMAGE_REF` (en CI, l’image `dev-<sha>` publiée ; en local, `bff-mairie360:local`, construite depuis `development.Dockerfile` quand elle est vide). Elles lancent la base avec ses migrations et ses données de test, Redis, un faux Resend, le service d’authentification (`auth-api`) et l’API métier (`mairie360-api`, adresse des cinq services amont métier ; `auth-api` est `AUTH_API_URL`), signent leurs jetons avec une clé Ed25519 neuve à chaque exécution (`stack_secrets.sh`, qui a besoin de Node.js sur la machine) et suppriment leurs volumes avant et après. La stack de développement (`docker-compose.yml`) lance encore une image par API.
 
 - `integration_test.sh` : un service `newman` rejoue `tests/postman/collection.json` contre le BFF (`--bail`) ; s’il réussit, le parcours WebSocket puis le parcours clé d’accès s’exécutent. La collection contient les vérifications de fonctionnement (le BFF démarre, `/health`, `/check_apis`, `/openapi.json`, la session résolue pour les comptes de test) et les parcours métier de chaque module ; les parcours qui ont besoin d’une vraie session se connectent auprès du service d’authentification. C’est la porte `integration_tests` de la promotion en staging ; elle publie le rapport junit `newman-reports/newman.xml`.
 - `security_test.sh` : OWASP ZAP parcourt le contrat avec le jeton administrateur de l’exécution ; chaque opération doit être atteinte, et les opérations protégées avec une réponse autre que 401/403.

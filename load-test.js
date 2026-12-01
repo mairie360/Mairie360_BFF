@@ -439,6 +439,25 @@ const userHandlers = {
     });
   },
 
+  // The single front renews and ends its session through the BFF, which relays the authentication API.
+  // The administrator of setup() signs in on the authentication API, renews through the BFF, then ends that session.
+  'POST /auth/refresh': ({ request, data }) => {
+    const session = signIn(data.signInEmail, SIGN_IN_PASSWORD);
+    const renewed = request({ body: { refresh_token: need(session.refreshToken, 'sign-in refresh token'), device_info: 'k6' } });
+    check(renewed, {
+      'refresh 200': (r) => r.status === 200,
+      'refresh hands out a JWT': (r) => r.status === 200 && /^Bearer \S+$/.test(`${r.headers.Authorization || ''}`),
+      'refresh rotates the token': (r) => r.status === 200 && r.json('refresh_token') !== session.refreshToken,
+    });
+    if (renewed.status === 200) fixture('POST', `${AUTH_URL}/api/v1/auth/logout`, { refresh_token: renewed.json('refresh_token') }, {}, [204]);
+  },
+  'POST /auth/logout': ({ request, data }) => {
+    const session = signIn(data.signInEmail, SIGN_IN_PASSWORD);
+    check(request({ body: { refresh_token: need(session.refreshToken, 'sign-in refresh token') } }), {
+      'logout 204': (r) => r.status === 204,
+    });
+  },
+
   // MAIR-805: idempotent, 204 whether or not the account had a factor; a disposable account, because the
   // reset revokes the sessions of the account it targets.
   'DELETE /admin/users/{userId}/2fa': ({ request, data }) => {

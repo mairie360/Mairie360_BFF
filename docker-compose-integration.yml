@@ -252,6 +252,8 @@ services:
       CALENDAR_API_URL: http://mairie360-api:3000
       MESSAGE_API_URL: http://mairie360-api:3000
       ELEARNING_API_URL: http://mairie360-api:3000
+      # The renewal and the end of a session (/auth/refresh, /auth/logout).
+      AUTH_API_URL: http://auth:3000
       # Rate limits on (MAIR-679), with the production budgets: newman reaches the BFF from the stack network, which
       # is trusted like the in-cluster fronts, so an X-Forwarded-For set by a request names its client.
       TRUST_PROXY: "uniquelocal"

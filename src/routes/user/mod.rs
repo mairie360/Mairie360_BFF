@@ -1,6 +1,7 @@
 //! The user module, upstream Core API: the session context (`/me`, `/session/me`), the signed-in agent's routes
 //! (`/user/*`: public card, passkey creation, stolen-session report and alert), the administration (`/admin/*`) and the
-//! global search of the shared header (`/search`).
+//! global search of the shared header (`/search`), and the renewal and end of a session relayed to the authentication API
+//! (`/auth/refresh`, `/auth/logout`) for the front that owns the session cookies.
 //!
 //! Mounting follows the Express app it replaces:
 //! - `/me` and `/session/me` check the session per route, so `/session/<unknown>` stays the JSON 404;
@@ -19,6 +20,7 @@ mod admin_projects;
 mod answer;
 mod search;
 mod session;
+pub mod session_owner;
 pub mod validate;
 pub mod whitelist;
 
@@ -35,6 +37,7 @@ pub const CORE_MAX_OFFSET: i64 = 1_000_000;
 /// Mounts the routes of the module.
 pub fn configure(cfg: &mut web::ServiceConfig) {
     session::configure(cfg);
+    session_owner::configure(cfg);
     account::configure(cfg);
     admin_projects::configure(cfg);
     admin::configure(cfg);

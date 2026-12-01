@@ -318,6 +318,9 @@ services:
       CALENDAR_API_URL: "http://calendar:3002"
       MESSAGE_API_URL: "http://message:3003"
       ELEARNING_API_URL: "http://elearning:3006"
+      # The renewal and the end of a session (/auth/refresh, /auth/logout). This dev stack has no authentication API:
+      # the former Core API image served them before they moved to Auth_API (the test stacks run `auth`).
+      AUTH_API_URL: "http://core:3000"
     # depends_on:
     #   core:
     #     condition: service_healthy

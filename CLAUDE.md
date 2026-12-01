@@ -10,10 +10,15 @@ shared crate `mairie360_bffs_lib`). It merges the seven former Express BFFs (`BF
 the same routes and contract as the Express service it replaced (the TypeScript source is in the history of `main`).
 It is an HTTP service with no UI and **no database or Redis access**: every read and write goes through an upstream API.
 
-**It serves no sign-in route.** Every `/auth/*` route of `BFF_user` was dropped (login, second step, passkey sign-in,
-enrolment, first password, forgot / reset password, refresh, logout): the Login front signs in on the auth service
-directly. The app parses no cookie and sets none; `/auth/*` answers the JSON 404
-(`tests/app.rs`, `unknown_routes_and_methods_answer_the_json_404`). Tests and stacks that need a real session sign in
+**It serves no sign-in route.** The sign-in routes of `BFF_user` were dropped (login, second step, passkey sign-in,
+enrolment, first password, forgot / reset password): the Login front signs in on the auth service directly, and they
+answer the JSON 404 (`tests/app.rs`, `unknown_routes_and_methods_answer_the_json_404`). Only the renewal and the end of a
+session are relayed, for the single front, which owns the session cookies (`src/routes/user/session_owner.rs`,
+`tests/user_session_owner.rs`): `POST /auth/refresh` and `POST /auth/logout` are public (the refresh token is the proof)
+and keep the auth service's protocol as is (body `{ refresh_token }`; refresh: 200, new JWT in `Authorization`, rotated
+`refresh_token` in the body, 400/401/409/429 relayed; logout: an empty 204), with the caller's `User-Agent`,
+`X-Forwarded-For` and `X-Real-IP` (the auth service limits renewals per client address). The app still parses no cookie
+and sets none. Tests and stacks that need a real session sign in
 **on the auth service** (`{{authUrl}}/api/v1/auth/login` in newman, `AUTH_URL` in `load-test.js` and `perf/settings.js`,
 `target: auth` in `gdpr-marker.yaml`).
 
@@ -35,12 +40,12 @@ source is on `main`); `tests/contract_routes.rs` lists the modules not ported ye
   (JSON Schema 2020-12).
 - `src/app.rs`: middlewares of the Express app (request log + `X-Request-Id`, Helmet headers, error envelope of the
   framework errors with 405 -> JSON 404, trailing slash ignored, `express.json()` body parsing in `src/body.rs`).
-- `src/startup.rs`: refuses to start without the five `<SERVICE>_URL` or a valid `JWT_PUBLIC_KEY`; `PORT` (4000).
+- `src/startup.rs`: refuses to start without the six `<SERVICE>_URL` or a valid `JWT_PUBLIC_KEY`; `PORT` (4000).
 
 ## Commands
 
 ```bash
-cargo run                 # dev server (port 4000); needs the five <SERVICE>_URL and JWT_PUBLIC_KEY (.env is loaded)
+cargo run                 # dev server (port 4000); needs the six <SERVICE>_URL and JWT_PUBLIC_KEY (.env is loaded)
 cargo test                # every test: unit tests + tests/*.rs (whole app, upstreams mocked with wiremock)
 cargo test --test app     # one test file
 cargo lint_check          # rustfmt check (cargo lint_fix formats)
@@ -60,7 +65,7 @@ The aliases live in `.cargo/config.toml`. `mairie360_bffs_lib` comes from crates
 - `src/main.rs` loads `.env` (`dotenvy`), installs the lib's logger (`init_logging("bff-mairie360")`), runs
   `startup::assert_startup_configuration()` (exit 1 with an error line naming what is missing) and serves `app()` on
   `0.0.0.0:PORT` with actix's `shutdown_timeout(SHUTDOWN_TIMEOUT_SECS)`.
-- `src/startup.rs`: `UPSTREAM_SERVICES` (`CORE_API`, `PROJECT_API`, `CALENDAR_API`, `MESSAGE_API`, `ELEARNING_API`),
+- `src/startup.rs`: `UPSTREAM_SERVICES` (`CORE_API`, `PROJECT_API`, `CALENDAR_API`, `MESSAGE_API`, `ELEARNING_API`, `AUTH_API`),
   all **required** (lib `assert_configured`: `<SERVICE>_URL`, optional `<SERVICE>_PORT`, no `localhost` default), plus
   a valid `JWT_PUBLIC_KEY` (lib `session_keys_from_env`); `PORT` defaults to 4000.
 - `src/app.rs` builds the actix `App`. Middlewares, outermost first: `request_logger` (log line + `X-Request-Id`),
@@ -103,7 +108,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 
 | Module | Paths | Code | Upstreams | Tests | k6 |
 | --- | --- | --- | --- | --- | --- |
-| user | `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group); search: the five | `tests/user_*.rs` | `load-test.js` |
+| user | `/me`, `/session/me`, `/auth/refresh`, `/auth/logout`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group), auth service (session renewal and end); search: the five | `tests/user_*.rs` | `load-test.js` |
 | project | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | `src/routes/project/` | Project API, Core API | `tests/project*.rs` | `perf/project.js` |
 | calendar | `/calendar/*` | `src/routes/calendar/` | Calendar API, Core directory | `tests/calendar.rs` | `perf/calendar.js` |
 | messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | `src/routes/message/` | Message API, Core, Project and Calendar API | `tests/message*.rs` | `perf/message.js` |
@@ -194,7 +199,7 @@ files in `MODULES` / `SOURCES` of `scripts/test-modules.mjs`.
 
 | Variable | Use |
 | --- | --- |
-| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL` (+ optional `*_PORT`) | Required, no default; read on every call (a route whose upstream disappears answers 503). |
+| `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` (+ optional `*_PORT`) | Required, no default; read on every call (a route whose upstream disappears answers 503). |
 | `JWT_PUBLIC_KEY` | Required. Core's Ed25519 public key as PEM (several blocks during a rotation, `\n`-escaped line breaks accepted). `JWT_SECRET` is ignored. |
 | `PORT` | Default 4000. |
 | `LOG_FORMAT` (`json` / `text`), `LOG_LEVEL`, `NO_COLOR`, `FORCE_COLOR` | Logs, see below. |
