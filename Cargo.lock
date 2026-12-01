@@ -316,6 +316,7 @@ dependencies = [
  "jsonschema",
  "mairie360_bffs_lib",
  "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "serial_test",
