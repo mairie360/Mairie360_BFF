@@ -147,4 +147,17 @@ describe('MAIR-1234 ZAP scan and k6 load test split by module', () => {
     expect(select).toContain('git describe --tags --abbrev=0 HEAD');
     expect(select).toContain('node scripts/test-modules.mjs changed "$BASE_REF" "${TEST_KIND:');
   });
+
+  test('a base ref that does not exist selects every module instead of none', () => {
+    const modules = execFileSync('bash', ['-c', 'source scripts/select-modules.sh >/dev/null 2>&1; printf "%s" "$MODULES"'], {
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEST_KIND: 'zap', TEST_BASE_REF: 'no-such-ref-mair-1234', TEST_MODULES: '' },
+    }).trim().split(/\s+/);
+    expect(modules.sort()).toEqual(run('list').trim().split('\n').sort());
+  });
+
+  test('k6 waits, bounded, for the BFF to be healthy before the first module', () => {
+    const script = readFileSync(join(ROOT, 'performance_test.sh'), 'utf8');
+    expect(script).toContain("ps --format '{{.Health}}' bff-mairie360");
+    expect(script.indexOf("{{.Health}}")).toBeLessThan(script.indexOf('K6_MODULE='));
+  });
 });
