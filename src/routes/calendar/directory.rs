@@ -195,8 +195,10 @@ pub fn calendar_assignee_scope(user: &DirectoryUser) -> &'static str {
 
 static CURRENT_USER_CACHE: LazyLock<MemoryCache<DirectoryUser, HttpError>> =
     LazyLock::new(|| MemoryCache::new(DIRECTORY_CACHE_TTL, DIRECTORY_CACHE_ENTRIES));
-/// Keyed by scope (`all`, or the set of groups), not by caller: every administrator shares one list, and the
-/// callers of the same groups another. The list is shared too, so a hit clones a pointer, not the directory.
+/// Keyed by scope (`all`, or the caller's role and set of groups), not by caller: every administrator shares one list,
+/// and the callers of the same role and groups another. Core's directory does not depend on the caller beyond its
+/// Guest restriction (`DIRECTORY_GUEST_ACCESS`), which the role in the key keeps. The list is shared too, so a hit
+/// clones a pointer, not the directory.
 static ASSIGNABLE_CACHE: LazyLock<MemoryCache<Arc<Vec<DirectoryUser>>, HttpError>> =
     LazyLock::new(|| MemoryCache::new(DIRECTORY_CACHE_TTL, DIRECTORY_CACHE_ENTRIES));
 
@@ -230,15 +232,16 @@ pub async fn current_calendar_user(
         .await
 }
 
-/// The cache key of an assignable list: the scope, and for `groups` the sorted set of groups (the order and the
-/// repeats of the caller's groups do not change who they may assign).
+/// The cache key of an assignable list: the scope, and for `groups` the caller's role and sorted set of groups (the
+/// order and the repeats of the caller's groups do not change who they may assign; the role keeps a Guest, whom Core
+/// may refuse the directory, from reading a list loaded for an agent).
 #[must_use]
-pub fn assignable_cache_key(scope: &str, group_ids: &[i64]) -> String {
+pub fn assignable_cache_key(scope: &str, role: &str, group_ids: &[i64]) -> String {
     if scope == "groups" {
         let mut groups = group_ids.to_vec();
         groups.sort_unstable();
         groups.dedup();
-        format!("assignable:groups:{}", joined(&groups))
+        format!("assignable:groups:{role}:{}", joined(&groups))
     } else {
         format!("assignable:{scope}")
     }
@@ -257,19 +260,25 @@ pub async fn list_assignable_calendar_users(
     if scope == "self" {
         return Ok(Arc::new(vec![user.clone()]));
     }
-    let owned = context.clone();
     let groups = (scope == "groups").then(|| user.group_ids.clone());
-    let load = move || async move {
-        list_directory_users(groups.as_deref(), None, &owned)
-            .await
-            .map(Arc::new)
+    let load = |context: &CallContext| {
+        let (owned, groups) = (context.clone(), groups.clone());
+        move || async move {
+            list_directory_users(groups.as_deref(), None, &owned)
+                .await
+                .map(Arc::new)
+        }
     };
     if fresh {
-        return load().await;
+        return load(context)().await;
     }
-    ASSIGNABLE_CACHE
-        .get_or_load(&assignable_cache_key(scope, &user.group_ids), load)
-        .await
+    let key = assignable_cache_key(scope, &primary_calendar_role(user), &user.group_ids);
+    match ASSIGNABLE_CACHE.get_or_load(&key, load(context)).await {
+        Ok(list) => Ok(list),
+        // Concurrent callers share one load, made with the session of whoever started it: when it fails (that
+        // session revoked, say), the others ask again with their own instead of answering its error.
+        Err(_) => load(context)().await,
+    }
 }
 
 /// The user id of an assignee id (`user-<n>` or `<n>`): `None` when malformed, `Some(None)` for a positive id too large
@@ -348,19 +357,26 @@ mod tests {
 
     #[test]
     fn mair_1334_the_assignable_list_is_keyed_by_scope_never_by_caller() {
-        assert_eq!(assignable_cache_key("all", &[3, 1]), "assignable:all");
-        assert_eq!(assignable_cache_key("all", &[]), "assignable:all");
         assert_eq!(
-            assignable_cache_key("groups", &[3, 1, 3]),
-            assignable_cache_key("groups", &[1, 3])
+            assignable_cache_key("all", "Admin", &[3, 1]),
+            "assignable:all"
+        );
+        assert_eq!(assignable_cache_key("all", "Maire", &[]), "assignable:all");
+        assert_eq!(
+            assignable_cache_key("groups", "User", &[3, 1, 3]),
+            assignable_cache_key("groups", "User", &[1, 3])
         );
         assert_eq!(
-            assignable_cache_key("groups", &[1, 3]),
-            "assignable:groups:1,3"
+            assignable_cache_key("groups", "User", &[1, 3]),
+            "assignable:groups:User:1,3"
         );
         assert_ne!(
-            assignable_cache_key("groups", &[1]),
-            assignable_cache_key("groups", &[1, 3])
+            assignable_cache_key("groups", "User", &[1]),
+            assignable_cache_key("groups", "User", &[1, 3])
+        );
+        assert_ne!(
+            assignable_cache_key("groups", "Guest", &[1]),
+            assignable_cache_key("groups", "User", &[1])
         );
     }
 
