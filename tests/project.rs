@@ -167,8 +167,8 @@ use wiremock::MockServer;
 #[serial]
 async fn mair_689_the_role_comes_from_the_claim_or_from_core() {
     let cases: Vec<(Value, Agent, &str)> = vec![
-        (json!({"role": "admin"}), ALICE, "Admin"),
-        (json!({"role": "Administrateur"}), ALICE, "Admin"),
+        (json!({"role": "Admin"}), ALICE, "Admin"),
+        (json!({"role": "Administrateur"}), ALICE, "Guest"),
         (json!({"role": "ROLE_MAIRE"}), ALICE, "Maire"),
         (json!({"role": "responsable"}), ALICE, "Responsable"),
         (json!({"role": "Visiteur"}), ADMIN, "Guest"),
@@ -224,7 +224,7 @@ async fn mair_525_a_role_claim_never_reads_core_for_the_role() {
         )],
     )
     .await;
-    let authorization = format!("Bearer {}", token_with(ADMIN.id, &json!({"role": "admin"})));
+    let authorization = format!("Bearer {}", token_with(ADMIN.id, &json!({"role": "Admin"})));
     with_env(Some(&server.uri()), async {
         let service = init_service(app()).await;
         let (status, _, body) = send!(

@@ -2133,6 +2133,349 @@
       "description": "Roles are created, given to the account, taken back and deleted."
     },
     {
+      "name": "Administration: a role named like the administrator (MAIR-1313)",
+      "item": [
+        {
+          "name": "MAIR-1313 Create a custom role named Administrateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is one of 200, 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Administrateur\",\n  \"description\": \"Custom role named like the administrator\",\n  \"can_be_deleted\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 Find the Administrateur role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The custom role is listed\", function () {",
+                  "    const role = pm.response.json().roles.find((r) => r.name === 'Administrateur');",
+                  "    pm.expect(role, 'Administrateur role').to.be.an('object');",
+                  "    pm.environment.set('mair_1313_role_id', String(role.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "roles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 Give the Administrateur role to the account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is one of 200, 201, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{test_user_id}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{test_user_id}}",
+                "roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_id\": {{mair_1313_role_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 The account holds the Administrateur role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Roles include Administrateur\", function () {",
+                  "    const names = pm.response.json().roles.map((role) => (typeof role === 'string' ? role : role.name));",
+                  "    pm.expect(names).to.include('Administrateur');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 The Administrateur role does not open the administration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Body is the administrator error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error.code).to.eql('FORBIDDEN');",
+                  "    pm.expect(body.error.message).to.eql('Administrator role required');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 The Administrateur role does not administer courses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"MAIR-1313 course {{run_id}}\",\n  \"description\": \"Must not be created.\",\n  \"duration\": \"5 min\"\n}"
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 Take the Administrateur role back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{test_user_id}}/roles/{{mair_1313_role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{test_user_id}}",
+                "roles",
+                "{{mair_1313_role_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "MAIR-1313 Delete the Administrateur role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is one of 200, 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/roles/{{mair_1313_role_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "roles",
+                "{{mair_1313_role_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Administration: groups",
       "item": [
         {
@@ -9719,7 +10062,7 @@
           "response": []
         },
         {
-          "name": "MAIR-689 The role Administrateur is the administrator",
+          "name": "MAIR-1313 A role claim named Administrateur is not the administrator",
           "request": {
             "method": "GET",
             "header": [
@@ -9748,11 +10091,11 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Administrateur is Admin: every project, may create one\", function () {",
+                  "pm.test(\"Administrateur is a custom role: assigned projects only, no creation\", function () {",
                   "    const body = pm.response.json();",
-                  "    pm.expect(body.access.role).to.eql('Admin');",
-                  "    pm.expect(body.access.scope).to.eql('all');",
-                  "    pm.expect(body.access.canCreateProject).to.eql(true);",
+                  "    pm.expect(body.access.role).to.eql('Guest');",
+                  "    pm.expect(body.access.scope).to.eql('assigned');",
+                  "    pm.expect(body.access.canCreateProject).to.eql(false);",
                   "});"
                 ]
               }
@@ -29273,7 +29616,7 @@
           "response": []
         },
         {
-          "name": "MAIR-689 The role Administrateur is an administrator: it creates a course",
+          "name": "MAIR-1313 A role claim named Administrateur cannot create a course",
           "request": {
             "method": "POST",
             "header": [
@@ -29315,15 +29658,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 201\", function () {",
-                  "    pm.response.to.have.status(201);",
+                  "pm.test(\"Status is 403 (restricted to administrators)\", function () {",
+                  "    pm.response.to.have.status(403);",
                   "});",
-                  "pm.test(\"The course is created in the e-learning service\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.id).to.match(/^[1-9][0-9]*$/);",
-                  "    pm.expect(body.course.id).to.eql(body.id);",
-                  "    pm.expect(body.course.title).to.eql(`Newman course ${pm.environment.get('run_id')}`);",
-                  "    pm.environment.set('administrateur_course_id', body.id);",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    pm.expect(pm.response.json().error).to.be.an('object');",
                   "});",
                   "pm.test(\"Answer is not cacheable\", function () {",
                   "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
@@ -30207,45 +30546,6 @@
                   "    pm.expect(body.error, 'error').to.be.an('object');",
                   "    pm.expect(body.error.code).to.be.a('string');",
                   "    pm.expect(body.error.message).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "response": []
-        },
-        {
-          "name": "MAIR-689 The role Administrateur deletes its course",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{jwt_administrateur}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/elearning/admin/courses/{{administrateur_course_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "elearning",
-                "admin",
-                "courses",
-                "{{administrateur_course_id}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
                   "});"
                 ]
               }

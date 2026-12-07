@@ -593,17 +593,12 @@ async fn administration_read_answers_502_when_core_is_out_of_contract() {
 
 #[actix_web::test]
 #[serial]
-async fn mair_689_recognises_the_administrator_role_among_all_roles() {
-    for roles in [
-        json!(["Responsable", "Admin"]),
-        json!(["Administrateur"]),
-        json!(["ROLE_ADMIN"]),
-        json!([" role-admin "]),
-        json!(["administrator"]),
-    ] {
+async fn mair_1313_grants_the_administrator_from_core_flag_whatever_the_roles() {
+    for roles in [json!(["Responsable", "Admin"]), json!(["Agent"]), json!([])] {
         let core = MockServer::start().await;
         let mut user = me("Responsable");
         user["roles"] = roles.clone();
+        user["is_admin"] = json!(true);
         mount(&core, "GET", "/api/v1/user/me/", 200, user).await;
         mount(
             &core,
@@ -618,6 +613,31 @@ async fn mair_689_recognises_the_administrator_role_among_all_roles() {
             assert_eq!(status, 200, "{roles}");
         })
         .await;
+    }
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1313_a_role_named_like_the_administrator_opens_nothing() {
+    for roles in [
+        json!(["Administrateur"]),
+        json!(["ROLE_ADMIN"]),
+        json!([" role-admin "]),
+        json!(["administrator"]),
+        json!(["Admin"]),
+    ] {
+        let core = MockServer::start().await;
+        let mut user = me("Responsable");
+        user["roles"] = roles.clone();
+        user["is_admin"] = json!(false);
+        mount(&core, "GET", "/api/v1/user/me/", 200, user).await;
+        with_env(Some(&core.uri()), async {
+            let (status, body, _) = send(Method::GET, "/admin/users", Some(&admin()), None).await;
+            assert_eq!(status, 403, "{roles}");
+            assert_eq!(body["error"]["message"], "Administrator role required");
+        })
+        .await;
+        assert!(business_calls(&core).await.is_empty(), "{roles}");
     }
 }
 
@@ -640,7 +660,7 @@ async fn mair_689_refuses_other_roles_before_any_business_call() {
         .await;
         assert!(business_calls(&core).await.is_empty());
     }
-    // A Core answer without a list of roles grants nothing.
+    // A Core answer without the administrator flag grants nothing.
     let core = MockServer::start().await;
     mount(
         &core,

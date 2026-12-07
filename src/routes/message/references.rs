@@ -12,7 +12,7 @@ use mairie360_bffs_lib::concurrency::map_with_concurrency;
 use mairie360_bffs_lib::dates::{
     add_days, paris_date, utc_to_wall_clock, wall_clock_to_utc, PARIS_TIME_ZONE,
 };
-use mairie360_bffs_lib::roles::{has_role, project_task_manager_roles};
+use mairie360_bffs_lib::roles::{has_role, is_admin_role, project_task_manager_roles};
 use mairie360_bffs_lib::security::{session_key, RateLimiter, RateLimiterOptions};
 use mairie360_bffs_lib::HttpResult;
 use serde_json::{json, Value};
@@ -63,10 +63,8 @@ impl BusinessReference {
 
 /// Whether the caller sees every task of a visible project; unreadable roles fall back to the caller's own tasks.
 async fn sees_every_task(ctx: &Ctx) -> bool {
-    has_role(
-        &caller_roles(ctx, READ).await,
-        &project_task_manager_roles(),
-    )
+    let roles = caller_roles(ctx, READ).await;
+    roles.iter().any(|role| is_admin_role(role)) || has_role(&roles, &project_task_manager_roles())
 }
 
 /// The first visible projects, then the active tasks of those that have some (bounded list reads).

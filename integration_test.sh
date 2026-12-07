@@ -35,7 +35,7 @@ JWT_ADMIN="$ADMIN_JWT"
 JWT_AGENT="$(sign_jwt 2 user 3600)" || exit 1
 JWT_MAIRE="$(sign_jwt 3 maire 3600)" || exit 1
 JWT_FORGED="$(sign_jwt 1 admin 3600 "$(openssl genpkey -algorithm ed25519 2>/dev/null)")" || exit 1
-# Role spellings of the project module: an administrator under its French name, and a custom role.
+# Role spellings of the project module: a custom role named like the administrator (never one), and a custom role.
 JWT_ADMINISTRATEUR="$(sign_jwt 1 Administrateur 3600)" || exit 1
 JWT_CUSTOM_ROLE="$(sign_jwt 1 Stagiaire 3600)" || exit 1
 # The Responsable of the calendar journeys (user 5 of init-test.sql).
