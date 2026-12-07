@@ -8,20 +8,25 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only token by default; the write scopes go to the calling job only.
 permissions:
-  contents: write
-  packages: write
-  id-token: write
+  contents: read
 
 jobs:
   CICD:
+    # A reusable workflow cannot exceed its caller job's scopes: release-dev (main only) pushes the
+    # image and signs it (packages, id-token).
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
     # The BFF is a Rust service like the APIs: same pipeline (audit, clippy, Semgrep / Gitleaks, `cargo open_api`,
     # tests with the 60 % coverage gate, GDPR contract check, then on main the dev image and the
     # @mairie360/bff-mairie360-openapi package).
-    uses: mairie360/CICD/.github/workflows/APIs_cicd.yml@v5.16.1
+    uses: mairie360/CICD/.github/workflows/APIs_cicd.yml@8eb6151f5ac29bcd0c5ec058617e80e5a741ecd0 # v5.16.1
     with:
       package_name: bff-mairie360
-      cicd_version: v5.16.1
+      cicd_version: "8eb6151f5ac29bcd0c5ec058617e80e5a741ecd0" # v5.16.1
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
