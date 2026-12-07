@@ -13532,82 +13532,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/attachments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Upload an attachment (not available yet: no attachment storage exists upstream)
-         * @description Message API has no attachment storage yet. Rather than answering ids of files that are stored nowhere, the operation answers 503 to an authenticated caller; `attachmentIds` is likewise refused on `POST /conversations/{conversationId}/messages`.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "multipart/form-data": {
-                        /**
-                         * Format: binary
-                         * @description File to upload as an attachment (multipart part named `files`)
-                         */
-                        files: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Missing or invalid session */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Core API is unavailable or failed */
-                502: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Attachment upload is not available yet: nothing was stored (also when Core API is not configured) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/messaging/bootstrap": {
         parameters: {
             query?: never;
@@ -13809,8 +13733,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -13822,18 +13746,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -14548,8 +14466,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -14561,18 +14479,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -15655,8 +15567,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -15668,18 +15580,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -16058,8 +15964,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -16071,18 +15977,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -16752,6 +16652,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{conversationId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the upload of a file to a conversation
+         * @description Members only. Message API checks the name, the MIME type (allowlist) and the size (25 MiB), records a pending file and signs a `PUT` to the object storage. The browser sends the file there, then names `id` in `attachmentIds` of `POST /conversations/{conversationId}/messages`. A file never posted is never shown.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignAttachmentBody"];
+                };
+            };
+            responses: {
+                /** @description Upload signed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignedAttachment"];
+                    };
+                };
+                /** @description Invalid conversation id or body, or a type, name or size Message API refuses */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An administrator who is not a member of the conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation, or the caller is not one of its members */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable, failed, or has no file storage */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a file of a message
+         * @description Current members only. Answers a short-lived URL that downloads the file under its name. A file not posted yet, or one of a deleted message, is unknown (404).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id (conversation-<id> or integer) */
+                    conversationId: number | string;
+                    /** @description Id (attachment-<id> or integer) */
+                    attachmentId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Download URL */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentDownload"];
+                    };
+                };
+                /** @description Invalid conversation or attachment id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An administrator who is not a member of the conversation */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown conversation or file, the caller is not one of its members, or the message was deleted */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is unavailable, failed, or has no file storage */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Message API is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{conversationId}/messages": {
         parameters: {
             query?: never;
@@ -16897,8 +17013,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -16910,18 +17026,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -17195,11 +17305,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * @description Content of the message to send
+                         * @description Content of the message to send: at least 1 character, unless `attachmentIds` names a file
                          * @example Hello everyone!
                          */
                         content: string;
-                        /** @description Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped. */
+                        /** @description Files of the message, at most 10, each signed for this conversation by the caller (`POST /conversations/{conversationId}/attachments`) and sent to the storage (400 otherwise, nothing posted). A message with files may have an empty `content`. */
                         attachmentIds?: (number | string)[];
                         /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
                         mentionIds?: (number | string)[];
@@ -17278,8 +17388,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -17291,18 +17401,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -17560,7 +17664,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Invalid conversation id or body (details lists the invalid fields), or Message API refused a tag: a mention of a non-member, a group no member belongs to, an object the caller may not read, or `replyTo` a message of another conversation */
+                /** @description Invalid conversation id or body (details lists the invalid fields), or Message API refused a tag: a mention of a non-member, a group no member belongs to, an object the caller may not read, `replyTo` a message of another conversation, or a file of `attachmentIds` that is not a pending upload of the caller in this conversation or was not received */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -17710,8 +17814,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -17723,18 +17827,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -18089,8 +18187,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -18102,18 +18200,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -18799,8 +18891,8 @@ export interface paths {
                                  */
                                 attachments?: {
                                     /**
-                                     * @description Unique id, either a string or a number
-                                     * @example 12345
+                                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                                     * @example attachment-31
                                      */
                                     id: string | number;
                                     /**
@@ -18812,18 +18904,12 @@ export interface paths {
                                      * @description Size of the attachment in bytes
                                      * @example 102400
                                      */
-                                    size?: number;
+                                    size: number;
                                     /**
                                      * @description MIME type of the attachment
                                      * @example application/pdf
                                      */
-                                    type?: string;
-                                    /**
-                                     * Format: uri
-                                     * @description URL to reach the attachment
-                                     * @example https://example.com/document.pdf
-                                     */
-                                    url?: string;
+                                    type: string;
                                 }[];
                                 /**
                                  * @description Mentions in the message
@@ -28195,8 +28281,8 @@ export interface components {
              */
             attachments?: {
                 /**
-                 * @description Unique id, either a string or a number
-                 * @example 12345
+                 * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                 * @example attachment-31
                  */
                 id: string | number;
                 /**
@@ -28208,18 +28294,12 @@ export interface components {
                  * @description Size of the attachment in bytes
                  * @example 102400
                  */
-                size?: number;
+                size: number;
                 /**
                  * @description MIME type of the attachment
                  * @example application/pdf
                  */
-                type?: string;
-                /**
-                 * Format: uri
-                 * @description URL to reach the attachment
-                 * @example https://example.com/document.pdf
-                 */
-                url?: string;
+                type: string;
             }[];
             /**
              * @description Mentions in the message
@@ -28408,11 +28488,11 @@ export interface components {
                 userNames: string[];
             }[];
         };
-        /** @description An attachment */
+        /** @description A file of the message (empty list once the message is deleted) */
         AttachmentDtoSchema: {
             /**
-             * @description Unique id, either a string or a number
-             * @example 12345
+             * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+             * @example attachment-31
              */
             id: string | number;
             /**
@@ -28424,18 +28504,12 @@ export interface components {
              * @description Size of the attachment in bytes
              * @example 102400
              */
-            size?: number;
+            size: number;
             /**
              * @description MIME type of the attachment
              * @example application/pdf
              */
-            type?: string;
-            /**
-             * Format: uri
-             * @description URL to reach the attachment
-             * @example https://example.com/document.pdf
-             */
-            url?: string;
+            type: string;
         };
         /** @description A mention */
         MentionDtoSchema: {
@@ -28647,8 +28721,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -28660,18 +28734,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -28961,8 +29029,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -28974,18 +29042,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -29353,8 +29415,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -29366,18 +29428,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -29663,38 +29719,6 @@ export interface components {
              */
             unreadCount: number;
         };
-        /** @description Response holding the uploaded attachments */
-        UploadAttachmentResponse: {
-            /** @description Uploaded attachments */
-            attachments: {
-                /**
-                 * @description Unique id, either a string or a number
-                 * @example 12345
-                 */
-                id: string | number;
-                /**
-                 * @description Name of the attachment
-                 * @example document.pdf
-                 */
-                name: string;
-                /**
-                 * @description Size of the attachment in bytes
-                 * @example 102400
-                 */
-                size?: number;
-                /**
-                 * @description MIME type of the attachment
-                 * @example application/pdf
-                 */
-                type?: string;
-                /**
-                 * Format: uri
-                 * @description URL to reach the attachment
-                 * @example https://example.com/document.pdf
-                 */
-                url?: string;
-            }[];
-        };
         /** @description Response holding the base data to start the messaging module */
         MessagingBootstrapResponse: {
             contacts: {
@@ -29874,8 +29898,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -29887,18 +29911,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -30118,11 +30136,11 @@ export interface components {
         /** @description Request body to send a message */
         SendMessageBody: {
             /**
-             * @description Content of the message to send
+             * @description Content of the message to send: at least 1 character, unless `attachmentIds` names a file
              * @example Hello everyone!
              */
             content: string;
-            /** @description Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped. */
+            /** @description Files of the message, at most 10, each signed for this conversation by the caller (`POST /conversations/{conversationId}/attachments`) and sent to the storage (400 otherwise, nothing posted). A message with files may have an empty `content`. */
             attachmentIds?: (number | string)[];
             /** @description Members the message mentions (`user-<n>` or integer), at most 50: members of the conversation only (400 otherwise) */
             mentionIds?: (number | string)[];
@@ -30190,14 +30208,6 @@ export interface components {
              * @example 1001
              */
             readUntilMessageId?: number | string;
-        };
-        /** @description Request body to upload an attachment */
-        UploadAttachmentBody: {
-            /**
-             * Format: binary
-             * @description File to upload as an attachment (multipart part named `files`)
-             */
-            files: string;
         };
         /** @description Query parameters to filter and page the conversations */
         ConversationsQuery: {
@@ -30340,8 +30350,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -30353,18 +30363,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -30600,8 +30604,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -30613,18 +30617,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -30971,8 +30969,8 @@ export interface components {
                  */
                 attachments?: {
                     /**
-                     * @description Unique id, either a string or a number
-                     * @example 12345
+                     * @description Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file
+                     * @example attachment-31
                      */
                     id: string | number;
                     /**
@@ -30984,18 +30982,12 @@ export interface components {
                      * @description Size of the attachment in bytes
                      * @example 102400
                      */
-                    size?: number;
+                    size: number;
                     /**
                      * @description MIME type of the attachment
                      * @example application/pdf
                      */
-                    type?: string;
-                    /**
-                     * Format: uri
-                     * @description URL to reach the attachment
-                     * @example https://example.com/document.pdf
-                     */
-                    url?: string;
+                    type: string;
                 }[];
                 /**
                  * @description Mentions in the message
@@ -35019,6 +35011,83 @@ export interface components {
              * @example Guide_RGPD.pdf
              */
             fileName: string;
+        };
+        /** @description The file to upload */
+        SignAttachmentBody: {
+            /**
+             * @description Name of the file, kept for the download (trimmed; not part of the storage key)
+             * @example Compte rendu.pdf
+             */
+            fileName: string;
+            /**
+             * @description MIME type of the file, from the allowlist of Message API (PDF, images, office documents, text, CSV, zip); the upload must send it as `Content-Type`
+             * @example application/pdf
+             */
+            contentType: string;
+            /**
+             * @description Size of the file in bytes (25 MiB at most); the file sent must have exactly this size
+             * @example 245760
+             */
+            sizeBytes: number;
+        };
+        /** @description Where to send the file */
+        SignedAttachment: {
+            /**
+             * @description Id of the pending file, to name in `attachmentIds`
+             * @example attachment-31
+             */
+            id: string;
+            /**
+             * Format: uri
+             * @description Presigned URL the browser sends the file to, without credentials
+             * @example https://s3.fr-par.scw.cloud/mairie360-dev/messages/4/0b6c…?X-Amz-Signature=…
+             */
+            uploadUrl: string;
+            /**
+             * @description HTTP method of the upload
+             * @example PUT
+             * @enum {string}
+             */
+            method: "PUT";
+            /**
+             * @description Headers the upload must send
+             * @example {
+             *       "Content-Type": "application/pdf"
+             *     }
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * @description Lifetime of `uploadUrl`
+             * @example 900
+             */
+            expiresInSeconds: number;
+        };
+        /** @description A short-lived download of a file of a message */
+        AttachmentDownload: {
+            /** @example attachment-31 */
+            id: string;
+            /**
+             * Format: uri
+             * @description Presigned URL that downloads the file under its name (`Content-Disposition: attachment`), without credentials
+             * @example https://s3.fr-par.scw.cloud/mairie360-dev/messages/4/0b6c…?X-Amz-Signature=…
+             */
+            url: string;
+            /** @example Compte rendu.pdf */
+            fileName: string;
+            /** @example application/pdf */
+            contentType: string;
+            /**
+             * @description Size in bytes
+             * @example 245760
+             */
+            size: number;
+            /**
+             * @description Lifetime of `url`
+             * @example 900
+             */
+            expiresInSeconds: number;
         };
     };
     responses: never;

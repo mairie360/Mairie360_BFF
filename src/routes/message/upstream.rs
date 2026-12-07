@@ -273,6 +273,17 @@ pub struct MessageView {
     pub links: Option<Vec<LinkView>>,
     #[serde(default)]
     pub reactions: Option<Vec<ReactionView>>,
+    #[serde(default)]
+    pub attachments: Option<Vec<AttachmentView>>,
+}
+
+/// A file of a message (Message API `attachments`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct AttachmentView {
+    pub id: i64,
+    pub file_name: String,
+    pub content_type: String,
+    pub size_bytes: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

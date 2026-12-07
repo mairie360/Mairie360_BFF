@@ -12,10 +12,10 @@ use unicode_normalization::UnicodeNormalization;
 
 use super::references::read_link_titles;
 use super::upstream::{
-    caller_roles, list_contacts_by_ids, list_directory, AddedUsers, Call, ChatPage, ChatUser,
-    ChatView, ChatsPage, Ctx, DirectoryUser, IdView, LinkView, MentionGroup, MentionGroups,
-    MessageView, Method, PostedMessage, ReactionView, ReactionsView, SearchPage, UnreadView,
-    UsersPage, MESSAGE_API,
+    caller_roles, list_contacts_by_ids, list_directory, AddedUsers, AttachmentView, Call, ChatPage,
+    ChatUser, ChatView, ChatsPage, Ctx, DirectoryUser, IdView, LinkView, MentionGroup,
+    MentionGroups, MessageView, Method, PostedMessage, ReactionView, ReactionsView, SearchPage,
+    UnreadView, UsersPage, MESSAGE_API,
 };
 use super::validation::{numeric_id, InputId};
 
@@ -251,6 +251,21 @@ fn reactions_of(reactions: &[ReactionView], current_user_id: i64, names: &NameBo
     )
 }
 
+pub fn public_attachment_id(id: i64) -> String {
+    format!("attachment-{id}")
+}
+
+/// A file of a message of the contract: downloaded through `GET /conversations/{id}/attachments/{attachmentId}`,
+/// so it carries no URL.
+fn attachment_of(attachment: &AttachmentView) -> Value {
+    json!({
+        "id": public_attachment_id(attachment.id),
+        "name": attachment.file_name,
+        "type": attachment.content_type,
+        "size": attachment.size_bytes,
+    })
+}
+
 /// A message of the contract. The author's name is the one of a current member; a deleted quote keeps only its id.
 #[must_use]
 pub fn message_of(
@@ -275,7 +290,17 @@ pub fn message_of(
         "direction".into(),
         json!(if outgoing { "outgoing" } else { "incoming" }),
     );
-    dto.insert("attachments".into(), json!([]));
+    dto.insert(
+        "attachments".into(),
+        Value::Array(
+            message
+                .attachments
+                .iter()
+                .flatten()
+                .map(attachment_of)
+                .collect(),
+        ),
+    );
     let mentions: Vec<Value> = message
         .mentions
         .iter()
@@ -722,6 +747,7 @@ pub async fn send_message(
     conversation_id: &str,
     content: &str,
     tags: &MessageTags,
+    attachment_ids: &[InputId],
     ctx: &Ctx,
 ) -> HttpResult<Value> {
     let chat_id = require_chat_id(conversation_id)?;
@@ -736,6 +762,9 @@ pub async fn send_message(
         body.insert("citation".into(), json!(citation));
     }
     upstream_tags(tags, &mut body)?;
+    if !attachment_ids.is_empty() {
+        body.insert("attachment_ids".into(), json!(numeric_ids(attachment_ids)));
+    }
     let body = Value::Object(body);
     let path = format!("/api/v1/chats/{chat_id}/messages/");
     let header_query = [("limit", "1".to_owned())];
@@ -782,7 +811,7 @@ pub async fn create_direct_message(
         links,
         ..MessageTags::default()
     };
-    send_message(&opened.id.to_string(), message, &tags, ctx).await
+    send_message(&opened.id.to_string(), message, &tags, &[], ctx).await
 }
 
 /// Creates a group chat; the creator is a member too.
@@ -1451,4 +1480,78 @@ mod tests {
         assert_eq!(value["contactId"], "user-9");
         assert_eq!(value["lastMessage"], "hi");
     }
+}
+
+/// Signs the upload of one file to a conversation (Message API): the browser `PUT`s the file to `uploadUrl`, then
+/// names its id in `attachmentIds` when it posts the message.
+///
+/// # Errors
+/// 400 on an invalid id, or the mapped failure of the call.
+pub async fn sign_attachment(
+    conversation_id: &str,
+    file_name: &str,
+    content_type: &str,
+    size_bytes: i64,
+    ctx: &Ctx,
+) -> HttpResult<Value> {
+    let chat_id = require_chat_id(conversation_id)?;
+    let body = json!({
+        "file_name": file_name,
+        "content_type": content_type,
+        "size_bytes": size_bytes,
+    });
+    let path = format!("/api/v1/chats/{chat_id}/attachments/");
+    let signed: SignedAttachment = Call::with(Method::Post, MESSAGE_API, &path, Some(&body))
+        .json(ctx, false)
+        .await?;
+    Ok(json!({
+        "id": public_attachment_id(signed.id),
+        "uploadUrl": signed.upload_url,
+        "method": signed.method,
+        "headers": signed.headers,
+        "expiresInSeconds": signed.expires_in_seconds,
+    }))
+}
+
+/// The short-lived download URL of a file of a message of the conversation (Message API).
+///
+/// # Errors
+/// 400 on an invalid id, or the mapped failure of the call.
+pub async fn attachment_download(
+    conversation_id: &str,
+    attachment_id: &str,
+    ctx: &Ctx,
+) -> HttpResult<Value> {
+    let chat_id = require_chat_id(conversation_id)?;
+    let attachment =
+        numeric_id(attachment_id).ok_or_else(|| HttpError::bad_request("Invalid attachment id"))?;
+    let path = format!("/api/v1/chats/{chat_id}/attachments/{attachment}/");
+    let download: AttachmentDownload = Call::get(MESSAGE_API, &path, &[]).json(ctx, true).await?;
+    Ok(json!({
+        "id": public_attachment_id(download.id),
+        "url": download.url,
+        "fileName": download.file_name,
+        "contentType": download.content_type,
+        "size": download.size_bytes,
+        "expiresInSeconds": download.expires_in_seconds,
+    }))
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct SignedAttachment {
+    id: i64,
+    upload_url: String,
+    method: String,
+    headers: std::collections::BTreeMap<String, String>,
+    expires_in_seconds: u64,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct AttachmentDownload {
+    id: i64,
+    url: String,
+    file_name: String,
+    content_type: String,
+    size_bytes: i64,
+    expires_in_seconds: u64,
 }

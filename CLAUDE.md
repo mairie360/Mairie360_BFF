@@ -77,7 +77,7 @@ The aliases live in `.cargo/config.toml`. `mairie360_bffs_lib` comes from crates
 - `src/body.rs`: `express.json()` behaviour before routing. An `application/json` or `application/*+json` body is
   buffered (lib `JSON_BODY_LIMIT`, 100 KiB) and parsed once; too large is a 413, malformed a 400, on any path. Handlers
   read it with the `JsonBody` extractor (`None` when the content type is not JSON, `{}` when empty). Other bodies
-  (multipart attachments, the settings photo) are read by their handler.
+  (the settings photo) are read by their handler.
 - Each route is registered per method (`.route(path, web::<method>())`) so that a wrong method falls through to the
   JSON 404 instead of an empty 405.
 
@@ -111,7 +111,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 | user | `/me`, `/session/me`, `/auth/refresh`, `/auth/logout`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group), auth service (session renewal and end); search: the five | `tests/user_*.rs` | `load-test.js` |
 | project | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | `src/routes/project/` | Project API, Core API | `tests/project*.rs` | `perf/project.js` |
 | calendar | `/calendar/*` | `src/routes/calendar/` | Calendar API, Core directory | `tests/calendar.rs` | `perf/calendar.js` |
-| messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | `src/routes/message/` | Message API, Core, Project and Calendar API | `tests/message*.rs` | `perf/message.js` |
+| messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | `src/routes/message/` | Message API, Core, Project and Calendar API | `tests/message*.rs` | `perf/message.js` |
 | e-learning | `/elearning/*` | `src/routes/elearning/` | E-learning API, Core API | `tests/elearning.rs` | `perf/elearning.js` |
 | dashboard | `/dashboard/*` | `src/routes/dashboard/` | Core, Project, Calendar, Message and E-learning API (read-only, one parallel wave) | `tests/dashboard.rs` | `perf/dashboard.js` |
 | settings | `/settings/*` | `src/routes/settings/` | Core API | `tests/settings.rs` | `perf/settings.js` |
@@ -144,7 +144,10 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
   (`BUSINESS_REFERENCES_RATE_LIMIT_{MAX,WINDOW_MS}`, off with `RATE_LIMIT_ENABLED=false`, as the perf stack sets it;
   `TRUST_PROXY` picks the client address in `X-Forwarded-For`). Business links use `PROJECT_FRONT_URL` /
   `CALENDAR_FRONT_URL`. `tests/websocket/journey.mjs` (service `ws-journey`) runs after newman. In `init-test.sql`
-  user 6 is the contact of the messaging journeys (`jwt_third`).
+  user 6 is the contact of the messaging journeys (`jwt_third`). Files of a message are uploaded by the browser to a presigned PUT
+  URL (`POST /conversations/{id}/attachments`), then named in `attachmentIds` of the message; a message lists its
+  files without URL and `GET /conversations/{id}/attachments/{attachmentId}` hands a short-lived download URL (members
+  only). The same `s3mock` of the integration stack receives them.
 - **e-learning**: upstream calls time out after 5 s; the profile is read-only (`PATCH /elearning/profile` is the JSON
   404, checked by newman outside the contract). Course files are uploaded by the browser to a presigned PUT
   URL (`POST /elearning/admin/uploads`), then named by the new content's `uploadKey`. The integration stack points
