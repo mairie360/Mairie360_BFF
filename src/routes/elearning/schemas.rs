@@ -112,6 +112,32 @@ pub const ADMIN_AGENTS_QUERY: Rule = Rule::Obj(&[
 ]);
 pub const LEARNERS_QUERY: Rule = Rule::Obj(&[LIMIT, OFFSET]);
 
+/// `AdminUploadBody`: the file a course content is about to upload (the E-learning API checks the limits).
+pub const ADMIN_UPLOAD_BODY: Rule = Rule::Obj(&[
+    field("type", Rule::Enum(&["pdf", "video"])),
+    field(
+        "fileName",
+        Rule::Str(StrRule {
+            trim: true,
+            min: Some(1),
+            max: Some(255),
+            pattern: Some((has_no_control, "Expected no control character")),
+        }),
+    ),
+    field(
+        "contentType",
+        Rule::Str(StrRule {
+            trim: false,
+            min: Some(1),
+            max: Some(255),
+            pattern: None,
+        }),
+    ),
+    field(
+        "sizeBytes",
+        number(true, Some(1.0), Some(9_007_199_254_740_991.0)),
+    ),
+]);
 pub const SEND_REMINDERS_BODY: Rule = Rule::Obj(&[optional(
     "userIds",
     Rule::Arr {
@@ -176,6 +202,7 @@ const COURSE_CONTENT: Rule = Rule::Obj(&[
     optional("durationSeconds", number(true, Some(0.0), None)),
     optional("fileName", STRING),
     optional("href", STRING),
+    optional("uploadKey", STRING),
     optional("completed", Rule::Bool),
     optional("required", Rule::Bool),
 ]);

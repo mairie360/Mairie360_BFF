@@ -13035,6 +13035,11 @@
           "required": {
             "type": "boolean",
             "description": "`false` for an optional content (defaults to `true` in an administration body)"
+          },
+          "uploadKey": {
+            "type": "string",
+            "description": "Administration body only: key returned by `POST /elearning/admin/uploads` once the file was sent, for a new `pdf` or `video` (refused on any other content)",
+            "example": "formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/guide-rgpd.pdf"
           }
         },
         "required": [
@@ -20202,6 +20207,101 @@
         "required": [
           "refresh_token"
         ]
+      },
+      "AdminUploadBody": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "video"
+            ],
+            "description": "Type of the content the file belongs to",
+            "example": "pdf"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+            "description": "Name of the file as chosen (the stored name keeps letters, digits, `.`, `-` and `_`)",
+            "example": "Guide RGPD.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "MIME type of the file: `application/pdf` for a pdf, `video/mp4` for a video",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Size of the file in bytes: at most 50 MiB for a pdf, 500 MiB for a video",
+            "example": 482133
+          }
+        },
+        "required": [
+          "type",
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ],
+        "description": "File a new course content is about to upload"
+      },
+      "AdminUpload": {
+        "type": "object",
+        "properties": {
+          "uploadKey": {
+            "type": "string",
+            "description": "Key to give as the new content's `uploadKey` once the file was sent",
+            "example": "formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/Guide_RGPD.pdf"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned URL of the object storage the browser sends the file to, with `method` and `headers`, before `expiresInSeconds`",
+            "example": "https://mairie360-elearning.s3.fr-par.scw.cloud/formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/Guide_RGPD.pdf?X-Amz-Signature=…"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ],
+            "example": "PUT"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers the upload must carry, exactly (they are signed)",
+            "example": {
+              "Content-Type": "application/pdf"
+            }
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Validity of `uploadUrl`",
+            "example": 900
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Stored name of the file",
+            "example": "Guide_RGPD.pdf"
+          }
+        },
+        "required": [
+          "uploadKey",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds",
+          "fileName"
+        ],
+        "description": "Where to send a course file"
       }
     },
     "parameters": {}
@@ -45300,7 +45400,7 @@
           "E-learning administration"
         ],
         "summary": "Creates a course",
-        "description": "The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Every chapter and content is new: their ids are ignored, and a content can only be a `link`, a `quiz` or `other` (there is no upload).",
+        "description": "The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link, `uploadKey` for a new `pdf` or `video`). Other fields are ignored. Every chapter and content is new: their ids are ignored, and a content can only be a `pdf` or a `video` (with the `uploadKey` of its upload, see `POST /elearning/admin/uploads`), a `link`, a `quiz` or `other`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -45896,7 +45996,7 @@
           "E-learning administration"
         ],
         "summary": "Replaces a course",
-        "description": "The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Full replacement: the chapters and contents whose `id` is the decimal id of an existing row are kept (a stored file keeps its file and its type), the others are created (a new content can only be a `link`, a `quiz` or `other`), and the rows left out are deleted.",
+        "description": "The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link, `uploadKey` for a new `pdf` or `video`). Other fields are ignored. Full replacement: the chapters and contents whose `id` is the decimal id of an existing row are kept (a stored file keeps its file and its type), the others are created (a new content can only be a `pdf` or a `video` with the `uploadKey` of its upload, a `link`, a `quiz` or `other`), and the rows left out are deleted.",
         "parameters": [
           {
             "schema": {
@@ -48137,6 +48237,107 @@
           },
           "404": {
             "description": "The agent is not enrolled in the course, or the course or the agent is unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An upstream API is unreachable, failed or answered an unusable body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An upstream API is not configured (`<SERVICE>_URL` missing or invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/elearning/admin/uploads": {
+      "post": {
+        "tags": [
+          "E-learning administration"
+        ],
+        "summary": "Signs the upload of a course file",
+        "description": "Gives a presigned URL of the object storage the browser sends one pdf or video to, bound to its type and size, and the `uploadKey` the new content then names in `POST /elearning/admin/courses` or `PATCH /elearning/admin/courses/{courseId}`. Nothing is stored until the course is saved; the e-learning service checks that the file was sent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Upload signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload, or a type, MIME type or size the e-learning service refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Restricted to administrators",
             "content": {
               "application/json": {
                 "schema": {

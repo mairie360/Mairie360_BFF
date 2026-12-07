@@ -132,6 +132,13 @@ export const handlers = {
     check(response, { 'create course 201': (r) => r.status === 201 && /^[1-9][0-9]*$/.test((json(r) || {}).id) });
     deleteCourse(data, (json(response) || {}).id);
   },
+  // MAIR-1322: signing the upload of a course file writes nothing (the API only signs, locally).
+  'POST /elearning/admin/uploads': ({ request, data }) => {
+    const body = { type: 'pdf', fileName: 'k6.pdf', contentType: 'application/pdf', sizeBytes: 1024 };
+    check(request({ body, headers: data.admin }), {
+      'sign upload 201': (r) => r.status === 201 && typeof (json(r) || {}).uploadKey === 'string',
+    });
+  },
   'DELETE /elearning/admin/courses/{courseId}': ({ request, data }) => {
     const courseId = createCourse(data);
     check(request({ path: { courseId }, headers: data.admin }), {
