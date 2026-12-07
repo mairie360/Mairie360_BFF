@@ -1468,7 +1468,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 [[package]]
 name = "mairie360_bffs_lib"
 version = "4.0.0"
-source = "git+https://github.com/mairie360/bffs_lib?branch=mair-1313-admin-flag#23db9439c57e4269ef01b3e1ac777073ac9104e7"
+source = "git+https://github.com/mairie360/bffs_lib?branch=mair-1313-admin-flag#05e9fbf6ac7bc437537a5b2c6342142ea17599cf"
 dependencies = [
  "actix-web",
  "base64 0.22.1",
@@ -2153,9 +2153,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "foldhash",
  "indexmap",
