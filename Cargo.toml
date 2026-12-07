@@ -24,6 +24,9 @@ chrono-tz = "0.10"
 # Loads `.env` before the startup check, like `dotenv/config` did.
 dotenvy = "0.15"
 futures-util = "0.3"
+# Global allocator of the binary: musl's default one serialises every allocation behind one lock and
+# returns memory poorly, under the multi-threaded actix runtime of the Alpine image.
+mimalloc = "0.1"
 # Temporary git dependency until the crate is published on crates.io.
 mairie360_bffs_lib = "4.0.0"
 # The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
