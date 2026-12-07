@@ -182,6 +182,12 @@ pub struct ChatView {
     pub member_count: i64,
     #[serde(default)]
     pub unread_count: i64,
+    /// Start of the latest message that is not deleted, `None` for a chat without one.
+    #[serde(default)]
+    pub last_message: Option<String>,
+    /// Sending date (RFC 3339) of that message.
+    #[serde(default)]
+    pub last_message_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

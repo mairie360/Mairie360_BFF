@@ -1212,6 +1212,64 @@ async fn core_failures_of_the_messaging_screens_are_502_and_idempotent_reads_are
     .await;
 }
 
+/// A chat of the Message API list with its latest message, as the API now sends it.
+fn chat_with_latest(mut chat: Value, content: Option<&str>, at: Option<&str>) -> Value {
+    chat["last_message"] = json!(content);
+    chat["last_message_at"] = json!(at);
+    chat
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1375_list_and_bootstrap_carry_the_preview_without_opening_a_thread() {
+    let server = upstream(Scenario {
+        chats: vec![
+            // Opened by the bootstrap: its thread is read, so the preview of the other one is the proof.
+            chat_with_latest(chat_view(4, "Équipe communication", 2, 2), None, None),
+            chat_with_latest(
+                chat_view(5, "Conseil municipal", 0, 1),
+                Some("Le dossier est prêt"),
+                Some("2026-09-15T09:01:00Z"),
+            ),
+            // A chat without message: the keys are null upstream and absent here, never an empty preview.
+            chat_with_latest(chat_view(6, "Voirie", 0, 1), None, None),
+        ],
+        messages: HashMap::from([(
+            4,
+            vec![message_view(41, SOPHIE, &json!({ "content": "Bienvenue" }))],
+        )]),
+        members: HashMap::from([(4, vec![AGENT, SOPHIE])]),
+        ..Scenario::default()
+    })
+    .await;
+    run(&server, async {
+        let app = init_service(app()).await;
+        let answer = send(&app, get("/conversations", Some(AGENT)).to_request()).await;
+        assert_eq!(answer.status, 200, "{:#}", answer.body);
+        assert_contract("GET", "/conversations", 200, &answer.body);
+        let list = answer.body["conversations"].as_array().unwrap();
+        assert_eq!(list[1]["lastMessage"], "Le dossier est prêt");
+        assert_eq!(list[1]["lastMessageAt"], "2026-09-15T09:01:00Z");
+        assert!(list[2].get("lastMessage").is_none() && list[2].get("lastMessageAt").is_none());
+        // One call for the whole list: no thread was read to find the previews.
+        assert_eq!(
+            calls(&server).await,
+            ["GET /api/v1/chats/?limit=20&offset=0"]
+        );
+
+        let answer = send(&app, get("/messaging/bootstrap", Some(AGENT)).to_request()).await;
+        assert_eq!(answer.status, 200, "{:#}", answer.body);
+        assert_contract("GET", "/messaging/bootstrap", 200, &answer.body);
+        let listed = answer.body["conversations"].as_array().unwrap();
+        let other = listed
+            .iter()
+            .find(|conversation| conversation["id"] == "conversation-5")
+            .unwrap();
+        assert_eq!(other["lastMessage"], "Le dossier est prêt");
+    })
+    .await;
+}
+
 #[actix_web::test]
 #[serial]
 async fn bootstrap_aggregates_the_screen_and_skips_the_conversations_deleted_meanwhile() {

@@ -25310,6 +25310,54 @@
           "response": []
         },
         {
+          "name": "MAIR-1375 The list previews the latest message without opening the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search={{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{run_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The group line carries the message just posted\", function () {",
+                  "    const conversations = pm.response.json().conversations;",
+                  "    pm.expect(conversations.map((c) => c.id)).to.eql([pm.environment.get('group_id')]);",
+                  "    pm.expect(conversations[0].lastMessage).to.eql(`Hello group ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(conversations[0].lastMessageAt).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "The list is paged",
           "request": {
             "method": "GET",
