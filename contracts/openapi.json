@@ -20236,6 +20236,22 @@
         "example": {
           "current_password": "your-current-password"
         }
+      },
+      "SessionExchangeView": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "One-time code answered to the Login front by the authentication API `POST /api/v1/auth/session/handoff`, valid 60 seconds.",
+            "example": "q1Hn4k8b3C0w9yYb0w3Jt3l1eZ0bQm2r2eY6S7uQ1nI"
+          }
+        },
+        "description": "One-time session handoff code."
       }
     },
     "parameters": {}
@@ -53355,6 +53371,106 @@
           },
           "502": {
             "description": "Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance misconfigured: AUTH_API_URL is not set or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/exchange": {
+      "post": {
+        "security": [],
+        "tags": [
+          "Session"
+        ],
+        "summary": "Exchange a session handoff code",
+        "description": "Relayed to the authentication API `POST /api/v1/auth/session/exchange` with the caller's User-Agent and forwarded client address. The session cookies are host-only: the Login front trades its refresh token for a one-time code and sends the browser to the business front, whose server exchanges the code here for a session of its own. The code is spent once; the BFF reads and sets no cookie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionExchangeView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session handed over: the access JWT in the Authorization header (`Bearer <jwt>`), the refresh token in the body.",
+            "headers": {
+              "Authorization": {
+                "description": "`Bearer <jwt>`: the access JWT of the handed-over session.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or a code the authentication API refuses as malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown, expired or already exchanged code: the agent signs in again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Authentication API unavailable or invalid upstream answer",
             "content": {
               "application/json": {
                 "schema": {

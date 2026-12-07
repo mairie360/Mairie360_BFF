@@ -471,6 +471,18 @@ const userHandlers = {
       'logout 204': (r) => r.status === 204,
     });
   },
+  // The Login front trades its refresh token for a one-time code on the authentication API; the business front
+  // exchanges it through the BFF, then that session is ended.
+  'POST /auth/exchange': ({ request, data }) => {
+    const session = signIn(data.signInEmail, SIGN_IN_PASSWORD);
+    const handoff = fixture('POST', `${AUTH_URL}/api/v1/auth/session/handoff`, { refresh_token: need(session.refreshToken, 'sign-in refresh token') }, {}, [201]);
+    const exchanged = request({ body: { code: need(handoff.json('code'), 'handoff code') } });
+    check(exchanged, {
+      'exchange 200': (r) => r.status === 200,
+      'exchange hands out a JWT': (r) => r.status === 200 && /^Bearer \S+$/.test(`${r.headers.Authorization || ''}`),
+    });
+    if (exchanged.status === 200) fixture('POST', `${AUTH_URL}/api/v1/auth/logout`, { refresh_token: exchanged.json('refresh_token') }, {}, [204]);
+  },
 
   // MAIR-805: idempotent, 204 whether or not the account had a factor; a disposable account, because the
   // reset revokes the sessions of the account it targets.
