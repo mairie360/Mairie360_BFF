@@ -253,6 +253,31 @@ pub fn two_factor_disable(body: Option<&Value>) -> Parsed<Map<String, Value>> {
     done(check, output)
 }
 
+/// The proof asked before a passkey is added: exactly one of `current_password` (1 to 255 characters) or
+/// `code` (a TOTP or backup code, trimmed, 1 to 32 characters). Core checks it; a session alone starts nothing.
+pub fn passkey_reverification(body: Option<&Value>) -> Parsed<Map<String, Value>> {
+    let mut check = Check::default();
+    let mut output = Map::new();
+    if let Some(input) = check.object("", body) {
+        check.strict(input, &["current_password", "code"]);
+        match (input.get("current_password"), input.get("code")) {
+            (Some(password), None) => {
+                if let Some(password) = check.string("current_password", Some(password)) {
+                    check.length("current_password", &password, 1, 255);
+                    output.insert("current_password".into(), Value::String(password));
+                }
+            }
+            (None, Some(code)) => {
+                if let Some(code) = trimmed(&mut check, "code", Some(code), 1, 32) {
+                    output.insert("code".into(), Value::String(code));
+                }
+            }
+            _ => check.issue("", "Give exactly one of current_password or code"),
+        }
+    }
+    done(check, output)
+}
+
 /// `{ label, credential }` of a passkey registration; the credential is forwarded as is (Core verifies it).
 pub fn passkey_register(body: Option<&Value>) -> Parsed<Map<String, Value>> {
     let mut check = Check::default();

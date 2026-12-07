@@ -17,7 +17,7 @@ use mairie360_bffs_lib::session::require_session;
 use mairie360_bffs_lib::upstream::{
     as_caller, call_upstream, upstream_error, CallOptions, UpstreamError,
 };
-use mairie360_bffs_lib::validation::RequestLocation;
+use mairie360_bffs_lib::validation::{validation_error, RequestLocation};
 use serde_json::{json, Map, Value};
 
 use super::answer::{axios_data, ok_whitelisted, truthy};
@@ -122,13 +122,17 @@ async fn about(req: HttpRequest) -> HttpResult<HttpResponse> {
     Ok(HttpResponse::Ok().json(card))
 }
 
-async fn passkey_options(req: HttpRequest) -> HttpResult<HttpResponse> {
+async fn passkey_options(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {
+    // The proof that the agent owns the account (current password or second-factor code), as Settings asks it.
+    let proof = crate::routes::settings::schemas::passkey_reverification(body.as_ref())
+        .map_err(|check| validation_error(RequestLocation::Body, &check.issues))?;
     let core = as_caller(CORE_API, req.headers())?;
     let answer = core
         .post("/api/v1/user/me/passkeys/options/")
+        .json(&Value::Object(proof))
         .send_bytes()
         .await
-        .map_err(|error| passkeys_unavailable(&error, &[401, 403, 429]))?;
+        .map_err(|error| passkeys_unavailable(&error, &[400, 401, 403, 422, 429]))?;
     // A Core answer without `options` is a 502, not an empty 200 the Login screen cannot use.
     ok_whitelisted(
         component("PasskeyRegisterOptionsResponse"),

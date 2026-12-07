@@ -225,7 +225,7 @@ export const handlers = {
       'passkeys 200': (r) => r.status === 200 && Array.isArray(json(r)) && json(r).length === 0,
     }),
   'POST /settings/passkeys/options': ({ request }) =>
-    check(request({ body: {}, headers: writer().headers, params: { responseCallback: http.expectedStatuses(403) } }), {
+    check(request({ body: { current_password: 'not-checked-before-the-policy' }, headers: writer().headers, params: { responseCallback: http.expectedStatuses(403) } }), {
       'passkey options refused by the policy 403': (r) => r.status === 403,
     }),
   'POST /settings/passkeys': ({ request }) =>
