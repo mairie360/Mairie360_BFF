@@ -1,5 +1,5 @@
 //! Messaging module: conversations, messages, members, contacts, the messaging profile and bootstrap, the business
-//! references of the `#` links, attachments (not available yet) and the real-time WebSocket, upstream Message API (with
+//! references of the `#` links, attachments (presigned upload and download) and the real-time WebSocket, upstream Message API (with
 //! Core API for the directory, Project API and Calendar API for the business objects).
 //!
 //! Mounted last, at the root: its paths share no prefix. Every one of them is session-bound (`no-store`, and a 401
@@ -37,11 +37,15 @@ const MAX_LIMIT: i64 = 100;
 const MAX_CONVERSATIONS_LIMIT: i64 = 30;
 const MAX_GROUP_MEMBERS: usize = 100;
 const MAX_MESSAGE_TAGS: usize = 50;
+const MAX_MESSAGE_ATTACHMENTS: usize = 10;
+const MAX_ATTACHMENT_NAME_LENGTH: usize = 255;
+const MAX_ATTACHMENT_TYPE_LENGTH: usize = 100;
+/// 25 MiB, the limit of Message API.
+const MAX_ATTACHMENT_SIZE: i64 = 25 * 1024 * 1024;
 const SEARCH_TYPES: [&str; 3] = ["messages", "files", "people"];
 
 /// The session-bound prefixes of the module.
-pub const SESSION_BOUND_PATHS: [&str; 9] = [
-    "/attachments",
+pub const SESSION_BOUND_PATHS: [&str; 8] = [
     "/business-references",
     "/contacts",
     "/conversations",
@@ -56,12 +60,6 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/business-references")
             .route("", web::get().to(business_references))
-            .wrap(from_fn(require_session))
-            .wrap(from_fn(no_store)),
-    )
-    .service(
-        web::scope("/attachments")
-            .route("", web::post().to(upload_attachments))
             .wrap(from_fn(require_session))
             .wrap(from_fn(no_store)),
     )
@@ -95,6 +93,14 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route(
                 "/{conversationId}/mention-suggestions",
                 web::get().to(mention_suggestions),
+            )
+            .route(
+                "/{conversationId}/attachments",
+                web::post().to(sign_attachment),
+            )
+            .route(
+                "/{conversationId}/attachments/{attachmentId}",
+                web::get().to(attachment_download),
             )
             .route("/{conversationId}/messages", web::get().to(list_messages))
             .route("/{conversationId}/messages", web::post().to(send_message))
@@ -432,20 +438,28 @@ async fn send_message(
         <[String; 1]>::try_from(params(&req, &[("conversationId", "conversation")])?)
             .unwrap_or_default();
     let body = object(body.0.as_ref(), RequestLocation::Body)?;
-    let mut issues = Issues::default();
-    let content = issues.take(
-        "content",
-        Text::written(MAX_MESSAGE_LENGTH).required(body.get("content")),
-    );
-    if let Some(attachments) = body.get("attachmentIds") {
-        ids(
-            &mut issues,
+    // `attachmentIds` is read first (it decides whether `content` may be empty) but reported after it, in the
+    // order of the schema.
+    let mut attachment_issues = Issues::default();
+    let attachments = match body.get("attachmentIds") {
+        Some(value) => ids(
+            &mut attachment_issues,
             "attachmentIds",
-            Some(attachments),
+            Some(value),
             "attachment",
-            (None, 0, Some("Attachments are not supported yet")),
-        );
-    }
+            (None, MAX_MESSAGE_ATTACHMENTS, None),
+        ),
+        None => Some(Vec::new()),
+    };
+    // A message that carries files may have no text.
+    let with_files = attachments.as_ref().is_some_and(|ids| !ids.is_empty());
+    let content_rule = Text {
+        min: (!with_files).then_some(1),
+        ..Text::written(MAX_MESSAGE_LENGTH)
+    };
+    let mut issues = Issues::default();
+    let content = issues.take("content", content_rule.required(body.get("content")));
+    issues.append(attachment_issues);
     let mut tags = message_tags(&mut issues, body);
     tags.reply_to = issues
         .take("replyTo", optional_id("message", body.get("replyTo")))
@@ -456,6 +470,7 @@ async fn send_message(
         &conversation_id,
         &content,
         &tags,
+        &attachments.unwrap_or_default(),
         &ctx(&session, &[400, 401, 403, 404]),
     )
     .await?;
@@ -752,14 +767,99 @@ async fn bootstrap(session: Session) -> HttpResult<HttpResponse> {
     json_ok(200, &answer)
 }
 
-/// The session is resolved in Core API's directory first; no upstream stores attachments yet, so the upload is
-/// refused instead of answering made-up ids. The multipart payload is never read.
-async fn upload_attachments(session: Session) -> HttpResult<HttpResponse> {
-    helpers::fetch_current_user(&ctx(&session, &[401])).await?;
-    Err(HttpError::with_message(
-        503,
-        "Attachment upload is not available yet",
-    ))
+/// `POST /conversations/{conversationId}/attachments`: a presigned `PUT` for one file of the conversation. The
+/// type allowlist and the storage belong to Message API (its 400 is relayed).
+async fn sign_attachment(
+    req: HttpRequest,
+    session: Session,
+    body: JsonBody,
+) -> HttpResult<HttpResponse> {
+    let [conversation_id] =
+        <[String; 1]>::try_from(params(&req, &[("conversationId", "conversation")])?)
+            .unwrap_or_default();
+    let body = object(body.0.as_ref(), RequestLocation::Body)?;
+    let mut issues = Issues::default();
+    let file_name = issues.take(
+        "fileName",
+        Text {
+            min: Some(1),
+            no_control: true,
+            not_blank: true,
+            ..Text::max(MAX_ATTACHMENT_NAME_LENGTH)
+        }
+        .required(body.get("fileName")),
+    );
+    let content_type = issues.take(
+        "contentType",
+        Text {
+            min: Some(1),
+            no_control: true,
+            not_blank: true,
+            ..Text::max(MAX_ATTACHMENT_TYPE_LENGTH)
+        }
+        .required(body.get("contentType")),
+    );
+    let size = issues
+        .take(
+            "sizeBytes",
+            strict_int(body.get("sizeBytes"), 1, MAX_ATTACHMENT_SIZE),
+        )
+        .flatten();
+    issues.finish(RequestLocation::Body)?;
+    let (Some(file_name), Some(content_type), Some(size)) = (file_name, content_type, size) else {
+        return Err(HttpError::bad_request("Validation failed"));
+    };
+    let answer = helpers::sign_attachment(
+        &conversation_id,
+        file_name.trim(),
+        &content_type,
+        size,
+        &ctx(&session, &[400, 401, 403, 404]),
+    )
+    .await?;
+    json_ok(201, &answer)
+}
+
+/// `GET /conversations/{conversationId}/attachments/{attachmentId}`: a short-lived URL that downloads the file
+/// under its name. Members only (Message API's 403 / 404 relayed).
+async fn attachment_download(req: HttpRequest, session: Session) -> HttpResult<HttpResponse> {
+    let [conversation_id, attachment_id] = <[String; 2]>::try_from(params(
+        &req,
+        &[
+            ("conversationId", "conversation"),
+            ("attachmentId", "attachment"),
+        ],
+    )?)
+    .unwrap_or_default();
+    let answer = helpers::attachment_download(
+        &conversation_id,
+        &attachment_id,
+        &ctx(&session, &[400, 401, 403, 404]),
+    )
+    .await?;
+    json_ok(200, &answer)
+}
+
+/// A required JSON integer in `min..=max` (no string, no fraction).
+fn strict_int(value: Option<&Value>, min: i64, max: i64) -> Result<Option<i64>, Vec<String>> {
+    let Some(Value::Number(number)) = value else {
+        return Err(vec![format!(
+            "Invalid input: expected int, received {}",
+            value.map_or("undefined", received_name)
+        )]);
+    };
+    let Some(int) = number.as_i64() else {
+        return Err(vec![
+            "Invalid input: expected int, received number".to_owned()
+        ]);
+    };
+    if int < min {
+        return Err(vec![format!("Too small: expected int to be >={min}")]);
+    }
+    if int > max {
+        return Err(vec![format!("Too big: expected int to be <={max}")]);
+    }
+    Ok(Some(int))
 }
 
 // --- Business references and link suggestions ---

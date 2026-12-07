@@ -6673,8 +6673,8 @@
                       "type": "number"
                     }
                   ],
-                  "description": "Unique id, either a string or a number",
-                  "example": "12345"
+                  "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                  "example": "attachment-31"
                 },
                 "name": {
                   "type": "string",
@@ -6690,19 +6690,15 @@
                   "type": "string",
                   "description": "MIME type of the attachment",
                   "example": "application/pdf"
-                },
-                "url": {
-                  "type": "string",
-                  "format": "uri",
-                  "description": "URL to reach the attachment",
-                  "example": "https://example.com/document.pdf"
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "type",
+                "size"
               ],
-              "description": "An attachment"
+              "description": "A file of the message (empty list once the message is deleted)"
             },
             "description": "Attachments of the message",
             "example": []
@@ -7054,8 +7050,8 @@
                 "type": "number"
               }
             ],
-            "description": "Unique id, either a string or a number",
-            "example": "12345"
+            "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+            "example": "attachment-31"
           },
           "name": {
             "type": "string",
@@ -7071,19 +7067,15 @@
             "type": "string",
             "description": "MIME type of the attachment",
             "example": "application/pdf"
-          },
-          "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "URL to reach the attachment",
-            "example": "https://example.com/document.pdf"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "type",
+          "size"
         ],
-        "description": "An attachment"
+        "description": "A file of the message (empty list once the message is deleted)"
       },
       "MentionDtoSchema": {
         "type": "object",
@@ -7414,8 +7406,8 @@
                             "type": "number"
                           }
                         ],
-                        "description": "Unique id, either a string or a number",
-                        "example": "12345"
+                        "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                        "example": "attachment-31"
                       },
                       "name": {
                         "type": "string",
@@ -7431,19 +7423,15 @@
                         "type": "string",
                         "description": "MIME type of the attachment",
                         "example": "application/pdf"
-                      },
-                      "url": {
-                        "type": "string",
-                        "format": "uri",
-                        "description": "URL to reach the attachment",
-                        "example": "https://example.com/document.pdf"
                       }
                     },
                     "required": [
                       "id",
-                      "name"
+                      "name",
+                      "type",
+                      "size"
                     ],
-                    "description": "An attachment"
+                    "description": "A file of the message (empty list once the message is deleted)"
                   },
                   "description": "Attachments of the message",
                   "example": []
@@ -7954,8 +7942,8 @@
                           "type": "number"
                         }
                       ],
-                      "description": "Unique id, either a string or a number",
-                      "example": "12345"
+                      "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                      "example": "attachment-31"
                     },
                     "name": {
                       "type": "string",
@@ -7971,19 +7959,15 @@
                       "type": "string",
                       "description": "MIME type of the attachment",
                       "example": "application/pdf"
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "URL to reach the attachment",
-                      "example": "https://example.com/document.pdf"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "type",
+                    "size"
                   ],
-                  "description": "An attachment"
+                  "description": "A file of the message (empty list once the message is deleted)"
                 },
                 "description": "Attachments of the message",
                 "example": []
@@ -8597,8 +8581,8 @@
                           "type": "number"
                         }
                       ],
-                      "description": "Unique id, either a string or a number",
-                      "example": "12345"
+                      "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                      "example": "attachment-31"
                     },
                     "name": {
                       "type": "string",
@@ -8614,19 +8598,15 @@
                       "type": "string",
                       "description": "MIME type of the attachment",
                       "example": "application/pdf"
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "URL to reach the attachment",
-                      "example": "https://example.com/document.pdf"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "type",
+                    "size"
                   ],
-                  "description": "An attachment"
+                  "description": "A file of the message (empty list once the message is deleted)"
                 },
                 "description": "Attachments of the message",
                 "example": []
@@ -9132,62 +9112,6 @@
         ],
         "description": "Response holding the id of the conversation and the number of unread messages left after the update"
       },
-      "UploadAttachmentResponse": {
-        "type": "object",
-        "properties": {
-          "attachments": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ],
-                  "description": "Unique id, either a string or a number",
-                  "example": "12345"
-                },
-                "name": {
-                  "type": "string",
-                  "description": "Name of the attachment",
-                  "example": "document.pdf"
-                },
-                "size": {
-                  "type": "integer",
-                  "description": "Size of the attachment in bytes",
-                  "example": 102400
-                },
-                "type": {
-                  "type": "string",
-                  "description": "MIME type of the attachment",
-                  "example": "application/pdf"
-                },
-                "url": {
-                  "type": "string",
-                  "format": "uri",
-                  "description": "URL to reach the attachment",
-                  "example": "https://example.com/document.pdf"
-                }
-              },
-              "required": [
-                "id",
-                "name"
-              ],
-              "description": "An attachment"
-            },
-            "description": "Uploaded attachments"
-          }
-        },
-        "required": [
-          "attachments"
-        ],
-        "description": "Response holding the uploaded attachments"
-      },
       "MessagingBootstrapResponse": {
         "type": "object",
         "properties": {
@@ -9498,8 +9422,8 @@
                             "type": "number"
                           }
                         ],
-                        "description": "Unique id, either a string or a number",
-                        "example": "12345"
+                        "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                        "example": "attachment-31"
                       },
                       "name": {
                         "type": "string",
@@ -9515,19 +9439,15 @@
                         "type": "string",
                         "description": "MIME type of the attachment",
                         "example": "application/pdf"
-                      },
-                      "url": {
-                        "type": "string",
-                        "format": "uri",
-                        "description": "URL to reach the attachment",
-                        "example": "https://example.com/document.pdf"
                       }
                     },
                     "required": [
                       "id",
-                      "name"
+                      "name",
+                      "type",
+                      "size"
                     ],
-                    "description": "An attachment"
+                    "description": "A file of the message (empty list once the message is deleted)"
                   },
                   "description": "Attachments of the message",
                   "example": []
@@ -9948,10 +9868,10 @@
         "properties": {
           "content": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 5000,
             "pattern": "^[^<>]*$",
-            "description": "Content of the message to send",
+            "description": "Content of the message to send: at least 1 character, unless `attachmentIds` names a file",
             "example": "Hello everyone!"
           },
           "attachmentIds": {
@@ -9970,8 +9890,8 @@
               "description": "Id (attachment-<id> or integer)",
               "example": 1
             },
-            "maxItems": 0,
-            "description": "Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped."
+            "maxItems": 10,
+            "description": "Files of the message, at most 10, each signed for this conversation by the caller (`POST /conversations/{conversationId}/attachments`) and sent to the storage (400 otherwise, nothing posted). A message with files may have an empty `content`."
           },
           "mentionIds": {
             "type": "array",
@@ -10171,20 +10091,6 @@
           }
         },
         "description": "Body of a read acknowledgement (optional)"
-      },
-      "UploadAttachmentBody": {
-        "type": "object",
-        "properties": {
-          "files": {
-            "type": "string",
-            "format": "binary",
-            "description": "File to upload as an attachment (multipart part named `files`)"
-          }
-        },
-        "required": [
-          "files"
-        ],
-        "description": "Request body to upload an attachment"
       },
       "ConversationsQuery": {
         "type": "object",
@@ -10481,8 +10387,8 @@
                           "type": "number"
                         }
                       ],
-                      "description": "Unique id, either a string or a number",
-                      "example": "12345"
+                      "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                      "example": "attachment-31"
                     },
                     "name": {
                       "type": "string",
@@ -10498,19 +10404,15 @@
                       "type": "string",
                       "description": "MIME type of the attachment",
                       "example": "application/pdf"
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "URL to reach the attachment",
-                      "example": "https://example.com/document.pdf"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "type",
+                    "size"
                   ],
-                  "description": "An attachment"
+                  "description": "A file of the message (empty list once the message is deleted)"
                 },
                 "description": "Attachments of the message",
                 "example": []
@@ -10936,8 +10838,8 @@
                           "type": "number"
                         }
                       ],
-                      "description": "Unique id, either a string or a number",
-                      "example": "12345"
+                      "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                      "example": "attachment-31"
                     },
                     "name": {
                       "type": "string",
@@ -10953,19 +10855,15 @@
                       "type": "string",
                       "description": "MIME type of the attachment",
                       "example": "application/pdf"
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "URL to reach the attachment",
-                      "example": "https://example.com/document.pdf"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "type",
+                    "size"
                   ],
-                  "description": "An attachment"
+                  "description": "A file of the message (empty list once the message is deleted)"
                 },
                 "description": "Attachments of the message",
                 "example": []
@@ -11584,8 +11482,8 @@
                           "type": "number"
                         }
                       ],
-                      "description": "Unique id, either a string or a number",
-                      "example": "12345"
+                      "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                      "example": "attachment-31"
                     },
                     "name": {
                       "type": "string",
@@ -11601,19 +11499,15 @@
                       "type": "string",
                       "description": "MIME type of the attachment",
                       "example": "application/pdf"
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "URL to reach the attachment",
-                      "example": "https://example.com/document.pdf"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "type",
+                    "size"
                   ],
-                  "description": "An attachment"
+                  "description": "A file of the message (empty list once the message is deleted)"
                 },
                 "description": "Attachments of the message",
                 "example": []
@@ -20302,6 +20196,131 @@
           "fileName"
         ],
         "description": "Where to send a course file"
+      },
+      "SignAttachmentBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Name of the file, kept for the download (trimmed; not part of the storage key)",
+            "example": "Compte rendu.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "MIME type of the file, from the allowlist of Message API (PDF, images, office documents, text, CSV, zip); the upload must send it as `Content-Type`",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26214400,
+            "description": "Size of the file in bytes (25 MiB at most); the file sent must have exactly this size",
+            "example": 245760
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ],
+        "description": "The file to upload"
+      },
+      "SignedAttachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^attachment-\\d+$",
+            "description": "Id of the pending file, to name in `attachmentIds`",
+            "example": "attachment-31"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Presigned URL the browser sends the file to, without credentials",
+            "example": "https://s3.fr-par.scw.cloud/mairie360-dev/messages/4/0b6c…?X-Amz-Signature=…"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ],
+            "description": "HTTP method of the upload",
+            "example": "PUT"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers the upload must send",
+            "example": {
+              "Content-Type": "application/pdf"
+            }
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Lifetime of `uploadUrl`",
+            "example": 900
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds"
+        ],
+        "description": "Where to send the file"
+      },
+      "AttachmentDownload": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^attachment-\\d+$",
+            "example": "attachment-31"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Presigned URL that downloads the file under its name (`Content-Disposition: attachment`), without credentials",
+            "example": "https://s3.fr-par.scw.cloud/mairie360-dev/messages/4/0b6c…?X-Amz-Signature=…"
+          },
+          "fileName": {
+            "type": "string",
+            "example": "Compte rendu.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Size in bytes",
+            "example": 245760
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Lifetime of `url`",
+            "example": 900
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "fileName",
+          "contentType",
+          "size",
+          "expiresInSeconds"
+        ],
+        "description": "A short-lived download of a file of a message"
       }
     },
     "parameters": {}
@@ -36745,78 +36764,6 @@
         }
       }
     },
-    "/attachments": {
-      "post": {
-        "tags": [
-          "Attachments"
-        ],
-        "summary": "Upload an attachment (not available yet: no attachment storage exists upstream)",
-        "description": "Message API has no attachment storage yet. Rather than answering ids of files that are stored nowhere, the operation answers 503 to an authenticated caller; `attachmentIds` is likewise refused on `POST /conversations/{conversationId}/messages`.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "files": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "File to upload as an attachment (multipart part named `files`)"
-                  }
-                },
-                "required": [
-                  "files"
-                ],
-                "description": "Request body to upload an attachment"
-              }
-            }
-          }
-        },
-        "responses": {
-          "401": {
-            "description": "Missing or invalid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Core API is unavailable or failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Attachment upload is not available yet: nothing was stored (also when Core API is not configured)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/messaging/bootstrap": {
       "get": {
         "tags": [
@@ -37138,8 +37085,8 @@
                                       "type": "number"
                                     }
                                   ],
-                                  "description": "Unique id, either a string or a number",
-                                  "example": "12345"
+                                  "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                  "example": "attachment-31"
                                 },
                                 "name": {
                                   "type": "string",
@@ -37155,19 +37102,15 @@
                                   "type": "string",
                                   "description": "MIME type of the attachment",
                                   "example": "application/pdf"
-                                },
-                                "url": {
-                                  "type": "string",
-                                  "format": "uri",
-                                  "description": "URL to reach the attachment",
-                                  "example": "https://example.com/document.pdf"
                                 }
                               },
                               "required": [
                                 "id",
-                                "name"
+                                "name",
+                                "type",
+                                "size"
                               ],
-                              "description": "An attachment"
+                              "description": "A file of the message (empty list once the message is deleted)"
                             },
                             "description": "Attachments of the message",
                             "example": []
@@ -38247,8 +38190,8 @@
                                       "type": "number"
                                     }
                                   ],
-                                  "description": "Unique id, either a string or a number",
-                                  "example": "12345"
+                                  "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                  "example": "attachment-31"
                                 },
                                 "name": {
                                   "type": "string",
@@ -38264,19 +38207,15 @@
                                   "type": "string",
                                   "description": "MIME type of the attachment",
                                   "example": "application/pdf"
-                                },
-                                "url": {
-                                  "type": "string",
-                                  "format": "uri",
-                                  "description": "URL to reach the attachment",
-                                  "example": "https://example.com/document.pdf"
                                 }
                               },
                               "required": [
                                 "id",
-                                "name"
+                                "name",
+                                "type",
+                                "size"
                               ],
-                              "description": "An attachment"
+                              "description": "A file of the message (empty list once the message is deleted)"
                             },
                             "description": "Attachments of the message",
                             "example": []
@@ -39842,8 +39781,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -39859,19 +39798,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []
@@ -40485,8 +40420,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -40502,19 +40437,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []
@@ -41529,6 +41460,262 @@
         }
       }
     },
+    "/conversations/{conversationId}/attachments": {
+      "post": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Sign the upload of a file to a conversation",
+        "description": "Members only. Message API checks the name, the MIME type (allowlist) and the size (25 MiB), records a pending file and signs a `PUT` to the object storage. The browser sends the file there, then names `id` in `attachmentIds` of `POST /conversations/{conversationId}/messages`. A file never posted is never shown.",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:conversation-)?\\d+$"
+                }
+              ],
+              "description": "Id (conversation-<id> or integer)",
+              "example": 201
+            },
+            "required": true,
+            "description": "Id (conversation-<id> or integer)",
+            "name": "conversationId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignAttachmentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Upload signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid conversation id or body, or a type, name or size Message API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An administrator who is not a member of the conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown conversation, or the caller is not one of its members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Message API is unavailable, failed, or has no file storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Message API is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{conversationId}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "Attachments"
+        ],
+        "summary": "Download a file of a message",
+        "description": "Current members only. Answers a short-lived URL that downloads the file under its name. A file not posted yet, or one of a deleted message, is unknown (404).",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:conversation-)?\\d+$"
+                }
+              ],
+              "description": "Id (conversation-<id> or integer)",
+              "example": 201
+            },
+            "required": true,
+            "description": "Id (conversation-<id> or integer)",
+            "name": "conversationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:attachment-)?\\d+$"
+                }
+              ],
+              "description": "Id (attachment-<id> or integer)",
+              "example": "attachment-31"
+            },
+            "required": true,
+            "description": "Id (attachment-<id> or integer)",
+            "name": "attachmentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Download URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid conversation or attachment id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An administrator who is not a member of the conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown conversation or file, the caller is not one of its members, or the message was deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Message API is unavailable, failed, or has no file storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Message API is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{conversationId}/messages": {
       "get": {
         "tags": [
@@ -41765,8 +41952,8 @@
                                       "type": "number"
                                     }
                                   ],
-                                  "description": "Unique id, either a string or a number",
-                                  "example": "12345"
+                                  "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                  "example": "attachment-31"
                                 },
                                 "name": {
                                   "type": "string",
@@ -41782,19 +41969,15 @@
                                   "type": "string",
                                   "description": "MIME type of the attachment",
                                   "example": "application/pdf"
-                                },
-                                "url": {
-                                  "type": "string",
-                                  "format": "uri",
-                                  "description": "URL to reach the attachment",
-                                  "example": "https://example.com/document.pdf"
                                 }
                               },
                               "required": [
                                 "id",
-                                "name"
+                                "name",
+                                "type",
+                                "size"
                               ],
-                              "description": "An attachment"
+                              "description": "A file of the message (empty list once the message is deleted)"
                             },
                             "description": "Attachments of the message",
                             "example": []
@@ -42254,10 +42437,10 @@
                 "properties": {
                   "content": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 5000,
                     "pattern": "^[^<>]*$",
-                    "description": "Content of the message to send",
+                    "description": "Content of the message to send: at least 1 character, unless `attachmentIds` names a file",
                     "example": "Hello everyone!"
                   },
                   "attachmentIds": {
@@ -42276,8 +42459,8 @@
                       "description": "Id (attachment-<id> or integer)",
                       "example": 1
                     },
-                    "maxItems": 0,
-                    "description": "Attachment ids. Attachments are not supported yet (`POST /attachments` answers 503): only an empty list is accepted, anything else is refused with 400 instead of being silently dropped."
+                    "maxItems": 10,
+                    "description": "Files of the message, at most 10, each signed for this conversation by the caller (`POST /conversations/{conversationId}/attachments`) and sent to the storage (400 otherwise, nothing posted). A message with files may have an empty `content`."
                   },
                   "mentionIds": {
                     "type": "array",
@@ -42450,8 +42633,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -42467,19 +42650,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []
@@ -42923,7 +43102,7 @@
             }
           },
           "400": {
-            "description": "Invalid conversation id or body (details lists the invalid fields), or Message API refused a tag: a mention of a non-member, a group no member belongs to, an object the caller may not read, or `replyTo` a message of another conversation",
+            "description": "Invalid conversation id or body (details lists the invalid fields), or Message API refused a tag: a mention of a non-member, a group no member belongs to, an object the caller may not read, `replyTo` a message of another conversation, or a file of `attachmentIds` that is not a pending upload of the caller in this conversation or was not received",
             "content": {
               "application/json": {
                 "schema": {
@@ -43216,8 +43395,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -43233,19 +43412,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []
@@ -43799,8 +43974,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -43816,19 +43991,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []
@@ -44891,8 +45062,8 @@
                                     "type": "number"
                                   }
                                 ],
-                                "description": "Unique id, either a string or a number",
-                                "example": "12345"
+                                "description": "Id (`attachment-<n>`): pass it to `GET /conversations/{conversationId}/attachments/{attachmentId}` to download the file",
+                                "example": "attachment-31"
                               },
                               "name": {
                                 "type": "string",
@@ -44908,19 +45079,15 @@
                                 "type": "string",
                                 "description": "MIME type of the attachment",
                                 "example": "application/pdf"
-                              },
-                              "url": {
-                                "type": "string",
-                                "format": "uri",
-                                "description": "URL to reach the attachment",
-                                "example": "https://example.com/document.pdf"
                               }
                             },
                             "required": [
                               "id",
-                              "name"
+                              "name",
+                              "type",
+                              "size"
                             ],
-                            "description": "An attachment"
+                            "description": "A file of the message (empty list once the message is deleted)"
                           },
                           "description": "Attachments of the message",
                           "example": []

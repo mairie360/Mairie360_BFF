@@ -240,7 +240,7 @@ async fn every_session_bound_route_answers_401_without_a_bearer_before_any_upstr
     let server = upstream(Scenario::default()).await;
     run(&server, async {
         let app = init_service(app()).await;
-        let operations: [(&str, &str, &str); 25] = [
+        let operations: [(&str, &str, &str); 26] = [
             ("GET", "/conversations", "/conversations"),
             (
                 "GET",
@@ -322,7 +322,16 @@ async fn every_session_bound_route_answers_401_without_a_bearer_before_any_upstr
             ("GET", "/messaging/me", "/messaging/me"),
             ("GET", "/contacts", "/contacts"),
             ("GET", "/messaging/bootstrap", "/messaging/bootstrap"),
-            ("POST", "/attachments", "/attachments"),
+            (
+                "POST",
+                "/conversations/4/attachments",
+                "/conversations/{conversationId}/attachments",
+            ),
+            (
+                "GET",
+                "/conversations/4/attachments/attachment-31",
+                "/conversations/{conversationId}/attachments/{attachmentId}",
+            ),
             ("GET", "/business-references", "/business-references"),
             ("GET", "/link-suggestions", "/link-suggestions"),
             ("GET", "/ws", "/ws"),
@@ -915,8 +924,19 @@ async fn post_message_validates_its_body_issue_by_issue() {
                 ]),
             ),
             (
-                json!({ "content": "Avec pièce jointe", "attachmentIds": ["attachment-1"] }),
-                json!([{ "path": "body.attachmentIds", "message": "Attachments are not supported yet" }]),
+                json!({ "content": "Onze fichiers", "attachmentIds": (1..=11).collect::<Vec<_>>() }),
+                json!([{ "path": "body.attachmentIds", "message": "Too big: expected array to have <=10 items" }]),
+            ),
+            (
+                json!({ "content": "", "attachmentIds": [] }),
+                json!([{ "path": "body.content", "message": "Too small: expected string to have >=1 characters" }]),
+            ),
+            (
+                json!({ "content": "", "attachmentIds": ["fichier-1"] }),
+                json!([
+                    { "path": "body.content", "message": "Too small: expected string to have >=1 characters" },
+                    { "path": "body.attachmentIds.0", "message": "Expected a attachment identifier" },
+                ]),
             ),
             (
                 json!({ "content": "x", "mentionIds": ["user-8", "inconnu"], "links": [{ "id": "folder-1" }, 3], "replyTo": 0 }),
@@ -1327,26 +1347,228 @@ async fn bootstrap_relays_a_persistent_429_with_its_retry_after_and_a_500_as_502
 
 #[actix_web::test]
 #[serial]
-async fn attachments_resolve_the_caller_then_answer_503() {
-    let server = upstream(Scenario::default()).await;
+async fn mair_1321_a_member_signs_a_file_posts_it_and_downloads_it() {
+    let server = upstream(Scenario {
+        chats: vec![chat_view(4, "Équipe communication", 0, 2)],
+        messages: HashMap::from([(4, Vec::new())]),
+        members: HashMap::from([(4, vec![AGENT, SOPHIE])]),
+        ..Scenario::default()
+    })
+    .await;
+    let file = json!({ "id": 31, "file_name": "Compte rendu été.pdf", "content_type": "application/pdf", "size_bytes": 2048 });
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chats/4/attachments/"))
+        .respond_with(reply(
+            200,
+            &json!({
+                "id": 31, "upload_url": "https://storage.test/messages/4/0b6c?sig", "method": "PUT",
+                "headers": { "Content-Type": "application/pdf" }, "expires_in_seconds": 900,
+            }),
+        ))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chats/4/messages/"))
+        .respond_with(reply(
+            200,
+            &json!({ "id": 50, "message": message_view(50, AGENT, &json!({ "content": "", "attachments": [file] })) }),
+        ))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/chats/4/attachments/31/"))
+        .respond_with(reply(
+            200,
+            &json!({
+                "id": 31, "url": "https://storage.test/messages/4/0b6c?download", "file_name": "Compte rendu été.pdf",
+                "content_type": "application/pdf", "size_bytes": 2048, "expires_in_seconds": 900,
+            }),
+        ))
+        .mount(&server)
+        .await;
     run(&server, async {
         let app = init_service(app()).await;
-        let multipart = |user| {
-            with_user(
-                TestRequest::post()
-                    .uri("/attachments")
-                    .insert_header((header::CONTENT_TYPE, "multipart/form-data; boundary=x"))
-                    .set_payload("--x\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.pdf\"\r\n\r\n%PDF\r\n--x--\r\n"),
-                user,
+        let signed = send(
+            &app,
+            post(
+                "/conversations/conversation-4/attachments",
+                Some(AGENT),
+                &json!({ "fileName": "  Compte rendu été.pdf ", "contentType": "application/pdf", "sizeBytes": 2048 }),
             )
-        };
-        let answer = send(&app, multipart(Some(AGENT)).to_request()).await;
-        assert_error(&answer, 503, "SERVICE_UNAVAILABLE");
-        assert_eq!(answer.body["error"]["message"], "Attachment upload is not available yet");
-        assert_contract("POST", "/attachments", 503, &answer.body);
-        let unknown = send(&app, multipart(Some(404)).to_request()).await;
-        assert_error(&unknown, 401, "UNAUTHORIZED");
-        assert_eq!(calls(&server).await, ["GET /api/v1/user/?ids=7", "GET /api/v1/user/?ids=404"]);
+            .to_request(),
+        )
+        .await;
+        assert_eq!(signed.status, 201, "{:#}", signed.body);
+        assert_contract("POST", "/conversations/{conversationId}/attachments", 201, &signed.body);
+        assert_eq!(
+            signed.body,
+            json!({
+                "id": "attachment-31", "uploadUrl": "https://storage.test/messages/4/0b6c?sig", "method": "PUT",
+                "headers": { "Content-Type": "application/pdf" }, "expiresInSeconds": 900,
+            })
+        );
+        assert_eq!(
+            bodies(&server, "POST", "/api/v1/chats/4/attachments/").await,
+            [json!({ "file_name": "Compte rendu été.pdf", "content_type": "application/pdf", "size_bytes": 2048 })]
+        );
+
+        let posted = send(
+            &app,
+            post(
+                "/conversations/4/messages",
+                Some(AGENT),
+                &json!({ "content": "", "attachmentIds": ["attachment-31"] }),
+            )
+            .to_request(),
+        )
+        .await;
+        assert_eq!(posted.status, 201, "{:#}", posted.body);
+        assert_contract("POST", "/conversations/{conversationId}/messages", 201, &posted.body);
+        assert_eq!(
+            bodies(&server, "POST", "/api/v1/chats/4/messages/").await,
+            [json!({ "content": "", "attachment_ids": [31] })]
+        );
+        assert_eq!(
+            posted.body["message"]["attachments"],
+            json!([{ "id": "attachment-31", "name": "Compte rendu été.pdf", "type": "application/pdf", "size": 2048 }])
+        );
+
+        let download = send(
+            &app,
+            get("/conversations/4/attachments/attachment-31", Some(AGENT)).to_request(),
+        )
+        .await;
+        assert_eq!(download.status, 200, "{:#}", download.body);
+        assert_contract(
+            "GET",
+            "/conversations/{conversationId}/attachments/{attachmentId}",
+            200,
+            &download.body,
+        );
+        assert_eq!(download.body["url"], "https://storage.test/messages/4/0b6c?download");
+        assert_eq!(download.body["fileName"], "Compte rendu été.pdf");
+        assert_eq!(download.body["size"], 2048);
+        assert_eq!(
+            download.headers.get(header::CACHE_CONTROL).unwrap(),
+            "no-store"
+        );
+    })
+    .await;
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1321_a_file_read_with_its_message_is_listed_without_url() {
+    let server = upstream(Scenario {
+        chats: vec![chat_view(4, "Équipe communication", 0, 2)],
+        messages: HashMap::from([(
+            4,
+            vec![
+                message_view(40, SOPHIE, &json!({
+                    "content": "Voici le plan",
+                    "attachments": [{ "id": 7, "file_name": "plan.png", "content_type": "image/png", "size_bytes": 512 }],
+                })),
+                message_view(41, SOPHIE, &json!({ "content": "", "deleted": true, "attachments": [] })),
+            ],
+        )]),
+        members: HashMap::from([(4, vec![AGENT, SOPHIE])]),
+        ..Scenario::default()
+    })
+    .await;
+    run(&server, async {
+        let app = init_service(app()).await;
+        let answer = send(
+            &app,
+            get("/conversations/4/messages", Some(AGENT)).to_request(),
+        )
+        .await;
+        assert_eq!(answer.status, 200, "{:#}", answer.body);
+        assert_contract(
+            "GET",
+            "/conversations/{conversationId}/messages",
+            200,
+            &answer.body,
+        );
+        let messages = answer.body["messages"].as_array().unwrap();
+        let with_file = messages.iter().find(|m| m["id"] == "message-40").unwrap();
+        assert_eq!(
+            with_file["attachments"],
+            json!([{ "id": "attachment-7", "name": "plan.png", "type": "image/png", "size": 512 }])
+        );
+    })
+    .await;
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1321_attachments_validate_their_input_and_relay_the_refusals() {
+    let server = upstream(Scenario::default()).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chats/4/attachments/"))
+        .respond_with(
+            ResponseTemplate::new(400)
+                .set_body_string("content_type: this file type cannot be attached"),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chats/5/attachments/"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("Unknown chat."))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/chats/4/attachments/32/"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("Unknown attachment."))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/chats/6/attachments/31/"))
+        .respond_with(ResponseTemplate::new(403).set_body_string("Members only."))
+        .mount(&server)
+        .await;
+    run(&server, async {
+        let app = init_service(app()).await;
+        let sign = |chat: &str, body: Value| post(&format!("/conversations/{chat}/attachments"), Some(AGENT), &body).to_request();
+        for (body, issue) in [
+            (json!({ "contentType": "application/pdf", "sizeBytes": 10 }), "body.fileName"),
+            (json!({ "fileName": "   ", "contentType": "application/pdf", "sizeBytes": 10 }), "body.fileName"),
+            (json!({ "fileName": "a.pdf", "sizeBytes": 10 }), "body.contentType"),
+            (json!({ "fileName": "a.pdf", "contentType": "application/pdf", "sizeBytes": 0 }), "body.sizeBytes"),
+            (json!({ "fileName": "a.pdf", "contentType": "application/pdf", "sizeBytes": 26_214_401 }), "body.sizeBytes"),
+            (json!({ "fileName": "a.pdf", "contentType": "application/pdf", "sizeBytes": "10" }), "body.sizeBytes"),
+        ] {
+            let answer = send(&app, sign("4", body.clone())).await;
+            assert_error(&answer, 400, "BAD_REQUEST");
+            assert_eq!(answer.body["error"]["details"][0]["path"], issue, "{body}");
+            assert_contract("POST", "/conversations/{conversationId}/attachments", 400, &answer.body);
+        }
+        let pdf = json!({ "fileName": "page.html", "contentType": "text/html", "sizeBytes": 10 });
+        let refused = send(&app, sign("4", pdf.clone())).await;
+        assert_error(&refused, 400, "BAD_REQUEST");
+        assert_contract("POST", "/conversations/{conversationId}/attachments", 400, &refused.body);
+        let not_member = send(&app, sign("5", pdf.clone())).await;
+        assert_error(&not_member, 404, "NOT_FOUND");
+        let bad_id = send(&app, sign("salon-4", pdf)).await;
+        assert_error(&bad_id, 400, "BAD_REQUEST");
+
+        let gone = send(&app, get("/conversations/4/attachments/32", Some(AGENT)).to_request()).await;
+        assert_error(&gone, 404, "NOT_FOUND");
+        assert_contract("GET", "/conversations/{conversationId}/attachments/{attachmentId}", 404, &gone.body);
+        let admin = send(&app, get("/conversations/6/attachments/31", Some(AGENT)).to_request()).await;
+        assert_error(&admin, 403, "FORBIDDEN");
+        let bad_file = send(&app, get("/conversations/4/attachments/fichier-31", Some(AGENT)).to_request()).await;
+        assert_error(&bad_file, 400, "BAD_REQUEST");
+        let mut sequence = calls(&server).await;
+        sequence.sort();
+        assert_eq!(
+            sequence,
+            [
+                "GET /api/v1/chats/4/attachments/32/",
+                "GET /api/v1/chats/6/attachments/31/",
+                "POST /api/v1/chats/4/attachments/",
+                "POST /api/v1/chats/5/attachments/",
+            ]
+        );
     })
     .await;
 }
@@ -1392,7 +1614,7 @@ async fn a_dropped_message_api_connection_is_a_502() {
 #[actix_web::test]
 #[serial]
 async fn without_its_service_url_each_route_answers_a_declared_503_and_calls_no_default_host() {
-    let table: [(&str, &str, &str, &str, Option<Value>); 11] = [
+    let table: [(&str, &str, &str, &str, Option<Value>); 12] = [
         (
             "MESSAGE_API",
             "GET",
@@ -1452,11 +1674,20 @@ async fn without_its_service_url_each_route_answers_a_declared_503_and_calls_no_
             Some(json!({ "readUntilMessageId": "message-42" })),
         ),
         (
-            "CORE_API",
+            "MESSAGE_API",
             "POST",
-            "/attachments",
-            "/attachments",
-            Some(json!({ "files": [{ "name": "note.pdf" }] })),
+            "/conversations/conversation-4/attachments",
+            "/conversations/{conversationId}/attachments",
+            Some(
+                json!({ "fileName": "note.pdf", "contentType": "application/pdf", "sizeBytes": 10 }),
+            ),
+        ),
+        (
+            "MESSAGE_API",
+            "GET",
+            "/conversations/conversation-4/attachments/attachment-31",
+            "/conversations/{conversationId}/attachments/{attachmentId}",
+            None,
         ),
     ];
     for (service, verb, uri, template, body) in table {

@@ -17,6 +17,11 @@ pub const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
 pub struct Issues(Vec<ValidationIssue>);
 
 impl Issues {
+    /// Appends the issues of `other`, after the ones already recorded.
+    pub fn append(&mut self, other: Self) {
+        self.0.extend(other.0);
+    }
+
     pub fn push(&mut self, path: &str, message: impl Into<String>) {
         self.0.push(ValidationIssue::new(path, message));
     }
