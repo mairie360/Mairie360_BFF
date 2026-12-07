@@ -22023,8 +22023,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Marks a content as completed
-         * @description Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter. Returns the updated progress, chapters, chapter and content. `completed: false` answers 501 (the E-learning API cannot undo a completion).
+         * Marks a content as completed, or as not completed
+         * @description Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter, and `completed: false` marks its whole chapter as not completed (only that chapter: the following ones keep their state; a completed course goes back in progress and its certificate is no longer available). Returns the updated progress, chapters, chapter and content.
          */
         post: {
             parameters: {
@@ -22047,7 +22047,7 @@ export interface paths {
                          */
                         chapterId: string;
                         /**
-                         * @description Only `true` is supported: the E-learning API cannot mark a module as not completed (501).
+                         * @description `true` completes the chapter of the content, `false` marks it as not completed.
                          * @example true
                          */
                         completed: boolean;
@@ -22257,15 +22257,6 @@ export interface paths {
                 };
                 /** @description Unexpected server error */
                 500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Not available: no upstream service stores this data yet */
-                501: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24791,6 +24782,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew a session
+         * @description Relayed to the authentication API `POST /api/v1/sessions/refresh` with the caller's User-Agent and forwarded client address. The front that owns the session cookies calls it with the refresh token; the BFF reads and sets no cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionRefreshView"];
+                };
+            };
+            responses: {
+                /** @description Session renewed: the new access JWT in the Authorization header (`Bearer <jwt>`), the rotated refresh token in the body. */
+                200: {
+                    headers: {
+                        /** @description `Bearer <jwt>`: the new access JWT. */
+                        Authorization?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionRefreshResponse"];
+                    };
+                };
+                /** @description Invalid body, or a refresh token the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown, expired, revoked or reused refresh token: the agent signs in again. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The session was renewed a moment ago with this token (another tab): replay with the cookies of that renewal. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable or invalid upstream answer */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a session
+         * @description Relayed to the authentication API `POST /api/v1/auth/logout` with the caller's User-Agent and forwarded client address. Ends the session of the refresh token, even when its access JWT has expired; the answer is the same whether or not a session matched.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionLogoutView"];
+                };
+            };
+            responses: {
+                /** @description The session of this refresh token, if any was still active, is revoked. Empty body. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid body, or a refresh token the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -24930,6 +25115,8 @@ export interface components {
             message_api: "Connected" | "Unreachable";
             /** @enum {string} */
             elearning_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            auth_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -34643,6 +34830,23 @@ export interface components {
                  */
                 type: string;
             }[];
+        };
+        /** @description Refresh token of the session to renew. */
+        SessionRefreshView: {
+            /** @description Refresh token of the session, as the authentication API issued it. */
+            refresh_token: string;
+            /** @description User agent of the browser that renews the session, recorded when the token turns out to be reused. The request's User-Agent when absent. */
+            device_info?: string;
+        };
+        /** @description The rotated refresh token; the new access JWT is in the Authorization header. */
+        SessionRefreshResponse: {
+            /** @description Rotated refresh token: the one sent is no longer valid. */
+            refresh_token: string;
+        };
+        /** @description Refresh token of the session to end. */
+        SessionLogoutView: {
+            /** @description Refresh token of the session to end. */
+            refresh_token: string;
         };
     };
     responses: never;

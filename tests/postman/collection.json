@@ -32181,7 +32181,7 @@
           "response": []
         },
         {
-          "name": "Un-completing a content is not supported upstream",
+          "name": "MAIR-1323 Un-completing a content not completed yet changes nothing",
           "request": {
             "method": "POST",
             "header": [
@@ -32226,8 +32226,189 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 501\", function () {",
-                  "    pm.response.to.have.status(501);",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nothing is completed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.completed).to.eql(false);",
+                  "    pm.expect(body.completedChapters).to.eql(0);",
+                  "    pm.expect(body.content.completed).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Complete the content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/courses/{{course_id}}/contents/{{content_id}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "courses",
+                "{{course_id}}",
+                "contents",
+                "{{content_id}}",
+                "complete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterId\": \"11\",\n  \"completed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Answer is not cacheable\", function () {",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "pm.test(\"The chapter and the course are completed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.progress).to.eql(100);",
+                  "    pm.expect(body.completed).to.eql(true);",
+                  "    pm.expect(body.completedChapters).to.eql(1);",
+                  "    pm.expect(body.totalChapters).to.eql(1);",
+                  "    pm.expect(body.completedRequiredContents).to.eql(body.totalRequiredContents);",
+                  "    pm.expect(body.chapter.id).to.eql(pm.environment.get('chapter_id'));",
+                  "    pm.expect(body.chapter.completed).to.eql(true);",
+                  "    pm.expect(body.content.id).to.eql(pm.environment.get('content_id'));",
+                  "    pm.expect(body.content.completed).to.eql(true);",
+                  "    pm.expect(body.chapters.map((c) => c.id)).to.include(pm.environment.get('chapter_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1323 Untick the content ticked by mistake",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/courses/{{course_id}}/contents/{{content_id}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "courses",
+                "{{course_id}}",
+                "contents",
+                "{{content_id}}",
+                "complete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterId\": \"11\",\n  \"completed\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The chapter and the course are no longer completed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.completed).to.eql(false);",
+                  "    pm.expect(body.completedChapters).to.eql(0);",
+                  "    pm.expect(body.progress).to.be.below(100);",
+                  "    pm.expect(body.chapter.id).to.eql(pm.environment.get('chapter_id'));",
+                  "    pm.expect(body.chapter.completed).to.eql(false);",
+                  "    pm.expect(body.content.id).to.eql(pm.environment.get('content_id'));",
+                  "    pm.expect(body.content.completed).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1323 The attestation is refused while the course is reopened",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/courses/{{course_id}}/certificate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
                   "});",
                   "pm.test(\"Body is the error envelope\", function () {",
                   "    const body = pm.response.json();",
@@ -32242,7 +32423,7 @@
           "response": []
         },
         {
-          "name": "Complete the content",
+          "name": "MAIR-1323 Complete the content again",
           "request": {
             "method": "POST",
             "header": [

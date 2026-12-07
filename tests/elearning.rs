@@ -787,7 +787,100 @@ async fn completing_a_content_completes_its_chapter_and_reads_the_progress_again
 
 #[actix_web::test]
 #[serial]
-async fn completing_a_content_answers_404_501_and_400_without_writing() {
+async fn mair_1323_unticking_a_content_uncompletes_its_chapter_and_reads_the_progress_again() {
+    let server = MockServer::start().await;
+    on(&server, "GET", CATALOG, ok(enrolments(false))).await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/11/",
+        ok(json!({"files": [{"id": 27}, {"id": 28}]})),
+    )
+    .await;
+    Mock::given(method("PATCH"))
+        .and(path("/api/v1/formations/4/11/"))
+        .and(body_json(json!({"completed": false})))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/contents/27/complete"))
+            .set_json(json!({"chapterId": "11", "completed": false})),
+    )
+    .await;
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/contents/{contentId}/complete",
+        200,
+        &answer.body,
+    );
+    assert_eq!(
+        (&answer.body["chapter"]["id"], &answer.body["content"]["id"]),
+        (&json!("11"), &json!("27"))
+    );
+    // The completion side is unchanged: `completed: true` still sends `{ "completed": true }`.
+    let server = MockServer::start().await;
+    on(&server, "GET", CATALOG, ok(enrolments(true))).await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/12/",
+        ok(json!({"files": [{"id": 29}]})),
+    )
+    .await;
+    Mock::given(method("PATCH"))
+        .and(path("/api/v1/formations/4/12/"))
+        .and(body_json(json!({"completed": true})))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/contents/29/complete"))
+            .set_json(json!({"chapterId": "12", "completed": true})),
+    )
+    .await;
+    assert_eq!(answer.status, 200, "{}", answer.body);
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1323_unticking_a_content_keeps_the_404_of_a_course_the_caller_is_not_enrolled_in() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/11/",
+        ok(json!({"files": [{"id": 27}]})),
+    )
+    .await;
+    on(&server, "PATCH", "/api/v1/formations/4/11/", refused(403)).await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/contents/27/complete"))
+            .set_json(json!({"chapterId": "11", "completed": false})),
+    )
+    .await;
+    assert_eq!(
+        (answer.status, &answer.body["error"]["message"]),
+        (404, &json!("Course not found."))
+    );
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/contents/{contentId}/complete",
+        404,
+        &answer.body,
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn completing_a_content_answers_404_and_400_without_writing() {
     let server = MockServer::start().await;
     on(
         &server,
@@ -842,23 +935,6 @@ async fn completing_a_content_answers_404_501_and_400_without_writing() {
         .is_empty());
 
     let server = MockServer::start().await;
-    let undo = send(
-        &server,
-        agent(TestRequest::post().uri("/elearning/courses/4/contents/27/complete"))
-            .set_json(json!({"chapterId": "11", "completed": false})),
-    )
-    .await;
-    assert_eq!(undo.status, 501);
-    assert_eq!(
-        undo.body["error"]["message"],
-        "The e-learning service cannot mark a chapter as not completed."
-    );
-    assert_contract(
-        "POST",
-        "/elearning/courses/{courseId}/contents/{contentId}/complete",
-        501,
-        &undo.body,
-    );
     let invalid = send(
         &server,
         agent(TestRequest::post().uri("/elearning/courses/accueil-agents/contents/27/complete"))
