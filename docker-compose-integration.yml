@@ -180,6 +180,8 @@ services:
         condition: service_healthy
       fake-resend:
         condition: service_started
+      s3mock:
+        condition: service_started
     dns:
       - 8.8.8.8
       - 1.1.1.1
@@ -207,7 +209,8 @@ services:
       EMAIL_SENDER_NAME: "Mairie 360 (test)"
       S3_BUCKET: mairie360-elearning
       S3_REGION: fr-par
-      S3_ENDPOINT: https://s3.fr-par.scw.cloud
+      # The fake S3 below: the course files journey sends a PDF to the URL the API signs, then opens it.
+      S3_ENDPOINT: http://s3mock:9090
       S3_ACCESS_KEY: stack-access-key
       S3_SECRET_KEY: stack-secret-key
       S3_PRESIGN_TTL_SECS: 900
@@ -216,6 +219,19 @@ services:
       RATE_LIMIT_PER_SECOND: "0"
     expose:
       - "3000"
+    networks:
+      - backend
+
+  # Fake S3 (Adobe S3Mock) holding the bucket of the course files. It does not check the signatures:
+  # the journey proves the upload flow through the BFF, not the signing.
+  s3mock:
+    image: adobe/s3mock:5.0.0@sha256:c461c8f4234bd63540d2f3a3cabce69d814c78dc890a5af08727525a028e23da
+    container_name: bff-mairie360-int-s3mock
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: mairie360-elearning
+      initialBuckets: mairie360-elearning
+    expose:
+      - "9090"
     networks:
       - backend
 

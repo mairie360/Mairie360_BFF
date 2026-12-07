@@ -19167,7 +19167,7 @@ export interface paths {
         put?: never;
         /**
          * Creates a course
-         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Every chapter and content is new: their ids are ignored, and a content can only be a `link`, a `quiz` or `other` (there is no upload).
+         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link, `uploadKey` for a new `pdf` or `video`). Other fields are ignored. Every chapter and content is new: their ids are ignored, and a content can only be a `pdf` or a `video` (with the `uploadKey` of its upload, see `POST /elearning/admin/uploads`), a `link`, a `quiz` or `other`.
          */
         post: {
             parameters: {
@@ -19614,7 +19614,7 @@ export interface paths {
         head?: never;
         /**
          * Replaces a course
-         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link). Other fields are ignored. Full replacement: the chapters and contents whose `id` is the decimal id of an existing row are kept (a stored file keeps its file and its type), the others are created (a new content can only be a `link`, a `quiz` or `other`), and the rows left out are deleted.
+         * @description The course as the front edits it. Sent to the e-learning service: `title`, `description`, `category`, `level` (else read from `levelBadge`), `mandatory` (else `titleBadge.variant` = `mandatory`), `deadline`, `source` (default `internal`), `instructor` (else `details.instructor`) and `details.chapters[].contents[]` (`type`, `title`, `description`, `durationSeconds` or `duration`, `required` (default `true`), `href` for a link, `uploadKey` for a new `pdf` or `video`). Other fields are ignored. Full replacement: the chapters and contents whose `id` is the decimal id of an existing row are kept (a stored file keeps its file and its type), the others are created (a new content can only be a `pdf` or a `video` with the `uploadKey` of its upload, a `link`, a `quiz` or `other`), and the rows left out are deleted.
          */
         patch: {
             parameters: {
@@ -20965,6 +20965,112 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elearning/admin/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signs the upload of a course file
+         * @description Gives a presigned URL of the object storage the browser sends one pdf or video to, bound to its type and size, and the `uploadKey` the new content then names in `POST /elearning/admin/courses` or `PATCH /elearning/admin/courses/{courseId}`. Nothing is stored until the course is saved; the e-learning service checks that the file was sent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminUploadBody"];
+                };
+            };
+            responses: {
+                /** @description Upload signed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUpload"];
+                    };
+                };
+                /** @description Invalid request payload, or a type, MIME type or size the e-learning service refuses */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, expired or invalid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Restricted to administrators */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is unreachable, failed or answered an unusable body */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description An upstream API is not configured (`<SERVICE>_URL` missing or invalid) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -31599,6 +31705,11 @@ export interface components {
             completed?: boolean;
             /** @description `false` for an optional content (defaults to `true` in an administration body) */
             required?: boolean;
+            /**
+             * @description Administration body only: key returned by `POST /elearning/admin/uploads` once the file was sent, for a new `pdf` or `video` (refused on any other content)
+             * @example formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/guide-rgpd.pdf
+             */
+            uploadKey?: string;
         };
         /** @description Chapter of a formation */
         CourseChapter: {
@@ -34847,6 +34958,67 @@ export interface components {
         SessionLogoutView: {
             /** @description Refresh token of the session to end. */
             refresh_token: string;
+        };
+        /** @description File a new course content is about to upload */
+        AdminUploadBody: {
+            /**
+             * @description Type of the content the file belongs to
+             * @example pdf
+             * @enum {string}
+             */
+            type: "pdf" | "video";
+            /**
+             * @description Name of the file as chosen (the stored name keeps letters, digits, `.`, `-` and `_`)
+             * @example Guide RGPD.pdf
+             */
+            fileName: string;
+            /**
+             * @description MIME type of the file: `application/pdf` for a pdf, `video/mp4` for a video
+             * @example application/pdf
+             */
+            contentType: string;
+            /**
+             * @description Size of the file in bytes: at most 50 MiB for a pdf, 500 MiB for a video
+             * @example 482133
+             */
+            sizeBytes: number;
+        };
+        /** @description Where to send a course file */
+        AdminUpload: {
+            /**
+             * @description Key to give as the new content's `uploadKey` once the file was sent
+             * @example formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/Guide_RGPD.pdf
+             */
+            uploadKey: string;
+            /**
+             * @description Presigned URL of the object storage the browser sends the file to, with `method` and `headers`, before `expiresInSeconds`
+             * @example https://mairie360-elearning.s3.fr-par.scw.cloud/formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/Guide_RGPD.pdf?X-Amz-Signature=…
+             */
+            uploadUrl: string;
+            /**
+             * @example PUT
+             * @enum {string}
+             */
+            method: "PUT";
+            /**
+             * @description Headers the upload must carry, exactly (they are signed)
+             * @example {
+             *       "Content-Type": "application/pdf"
+             *     }
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * @description Validity of `uploadUrl`
+             * @example 900
+             */
+            expiresInSeconds: number;
+            /**
+             * @description Stored name of the file
+             * @example Guide_RGPD.pdf
+             */
+            fileName: string;
         };
     };
     responses: never;

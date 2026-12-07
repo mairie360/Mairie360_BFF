@@ -146,8 +146,10 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
   `CALENDAR_FRONT_URL`. `tests/websocket/journey.mjs` (service `ws-journey`) runs after newman. In `init-test.sql`
   user 6 is the contact of the messaging journeys (`jwt_third`).
 - **e-learning**: upstream calls time out after 5 s; the profile is read-only (`PATCH /elearning/profile` is the JSON
-  404, checked by newman outside the contract). The stacks give E-learning API placeholder S3 settings: presigning
-  the course files is a local computation.
+  404, checked by newman outside the contract). Course files are uploaded by the browser to a presigned PUT
+  URL (`POST /elearning/admin/uploads`), then named by the new content's `uploadKey`. The integration stack points
+  the API at a fake S3 (`s3mock`) so newman sends and reads a real file; the other stacks keep placeholder S3
+  settings (presigning is a local computation).
 - **dashboard**: a read-only aggregation in one parallel wave; an upstream that fails marks its section unavailable.
   `occurrences.rs` computes the next occurrence of recurring events and the month's count (Europe/Paris).
   `MAIRIE_NAME` (optional) is the `communeName` of the bootstrap.

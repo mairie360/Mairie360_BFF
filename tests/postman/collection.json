@@ -29396,7 +29396,7 @@
           "response": []
         },
         {
-          "name": "A new content cannot be an uploaded file",
+          "name": "MAIR-1322 A new video needs the uploadKey of its upload",
           "request": {
             "method": "POST",
             "header": [
@@ -29448,7 +29448,7 @@
                   "    pm.expect(body.error.message).to.be.a('string');",
                   "});",
                   "pm.test(\"The refused field is named\", function () {",
-                  "    pm.expect(pm.response.json().error.details.map((d) => d.path)).to.include('body.details.chapters.0.contents.0.type');",
+                  "    pm.expect(pm.response.json().error.details.map((d) => d.path)).to.include('body.details.chapters.0.contents.0.uploadKey');",
                   "});"
                 ]
               }
@@ -31452,6 +31452,627 @@
       "description": "Only an administrator enrols agents: the administrator creates a course of its own, picks the seeded agent among the agents, enrols it (an unknown account fails, a second enrolment is reported), reads the learners, unenrols it (404 the second time) and deletes the course; a plain user is refused every step."
     },
     {
+      "name": "MAIR-1322 Course files",
+      "item": [
+        {
+          "name": "MAIR-1322 A plain user cannot sign an upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "uploads"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pdf\",\n  \"fileName\": \"Guide newman.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 29\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 An audio cannot be uploaded",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "uploads"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"audio\",\n  \"fileName\": \"Guide newman.pdf\",\n  \"contentType\": \"audio/mpeg\",\n  \"sizeBytes\": 29\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"The refused field is named\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((d) => d.path)).to.include('body.type');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 A PDF above 50 MiB is refused by the e-learning service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "uploads"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pdf\",\n  \"fileName\": \"Guide newman.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 52428801\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"The refused field is named\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((d) => d.path)).to.include('body.sizeBytes');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 Sign the upload of a PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "uploads"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pdf\",\n  \"fileName\": \"Guide newman.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 29\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"A PUT URL bound to the PDF type, and its key\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.method).to.eql('PUT');",
+                  "    pm.expect(body.headers['Content-Type']).to.eql('application/pdf');",
+                  "    pm.expect(body.uploadKey).to.match(/^formations\\/pdf\\/[0-9a-f-]{36}\\/Guide_newman\\.pdf$/);",
+                  "    pm.expect(body.fileName).to.eql('Guide_newman.pdf');",
+                  "    pm.expect(body.expiresInSeconds).to.be.above(0);",
+                  "    pm.environment.set('mair_1322_upload_key', body.uploadKey);",
+                  "    pm.environment.set('mair_1322_upload_url', body.uploadUrl);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 A course naming a file not sent yet is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a('string');",
+                  "    pm.expect(body.error.message).to.be.a('string');",
+                  "});",
+                  "pm.test(\"The refused field is named\", function () {",
+                  "    pm.expect(pm.response.json().error.details.map((d) => d.path)).to.include('body.uploadKey');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 The browser sends the PDF to the signed URL",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/pdf",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{mair_1322_upload_url}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "%PDF-1.4 mairie360 bff newman"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 Create a course with the uploaded PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Its id is returned\", function () {",
+                  "    const id = pm.response.json().id;",
+                  "    pm.expect(id).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.environment.set('mair_1322_course_id', id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 Enrol the agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1322_course_id}}/learners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1322_course_id}}",
+                "learners"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIds\": [\n    \"{{agent_user_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 The agent sees the PDF in the course",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/catalog?search=course%20files%20{{run_id}}&status=all&page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "catalog"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "course%20files%20{{run_id}}"
+                },
+                {
+                  "key": "status",
+                  "value": "all"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The PDF is a content of the course, with its stored name\", function () {",
+                  "    const course = pm.response.json().catalog.courses.find((c) => c.id === pm.environment.get('mair_1322_course_id'));",
+                  "    pm.expect(course, 'course').to.be.an('object');",
+                  "    const chapter = course.details.chapters[0];",
+                  "    const content = chapter.contents[0];",
+                  "    pm.expect(content.type).to.eql('pdf');",
+                  "    pm.expect(content.fileName).to.eql('Guide_newman.pdf');",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('mair_1322_upload_key'));",
+                  "    pm.environment.set('mair_1322_chapter_id', chapter.id);",
+                  "    pm.environment.set('mair_1322_content_id', content.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 The agent gets the signed URL of the PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/courses/{{mair_1322_course_id}}/chapters/{{mair_1322_chapter_id}}/contents/{{mair_1322_content_id}}/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "courses",
+                "{{mair_1322_course_id}}",
+                "chapters",
+                "{{mair_1322_chapter_id}}",
+                "contents",
+                "{{mair_1322_content_id}}",
+                "file"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"A signed URL of the stored file\", function () {",
+                  "    const url = pm.response.json().url;",
+                  "    pm.expect(url).to.include('X-Amz-Signature');",
+                  "    pm.environment.set('mair_1322_view_url', url);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 The agent opens the PDF the admin sent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{mair_1322_view_url}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Same bytes as uploaded\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql('%PDF-1.4 mairie360 bff newman');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MAIR-1322 Delete the course with the PDF",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1322_course_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1322_course_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Enrolment: catalogue and start",
       "item": [
         {
@@ -31989,7 +32610,8 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "pm.test(\"A signed URL of the stored file\", function () {",
-                  "    pm.expect(pm.response.json().url).to.match(/^https:\\/\\//);",
+                  "    // http in this stack: the API signs for the fake S3 (s3mock); https on a real bucket.",
+                  "    pm.expect(pm.response.json().url).to.match(/^https?:\\/\\/.+X-Amz-Signature=/);",
                   "});",
                   "pm.test(\"Answer is not cacheable\", function () {",
                   "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",

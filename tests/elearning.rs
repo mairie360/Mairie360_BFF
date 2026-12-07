@@ -295,6 +295,11 @@ async fn every_route_answers_401_without_a_session_before_any_upstream_call() {
             "/elearning/admin/courses/4",
             "/elearning/admin/courses/{courseId}",
         ),
+        (
+            "POST",
+            "/elearning/admin/uploads",
+            "/elearning/admin/uploads",
+        ),
         ("GET", "/elearning/admin/agents", "/elearning/admin/agents"),
         ("GET", "/elearning/admin/stats", "/elearning/admin/stats"),
     ] {
@@ -1631,6 +1636,7 @@ async fn post_sends_no_id_and_refused_values_are_400s_naming_each_field() {
     invalid["deadline"] = json!("bientôt");
     invalid["details"]["chapters"] = json!([{"id": "n", "title": "Nouveau", "contents": [
         {"id": "n1", "title": "Vidéo", "type": "video"},
+        {"id": "n4", "title": "Audio", "type": "audio", "uploadKey": "formations/pdf/x/a.pdf"},
         {"id": "n2", "title": "Lien", "type": "link", "href": "http://insecure.example"},
         {"id": "n3", "title": "Quiz", "type": "quiz", "duration": "deux heures"},
     ]}]);
@@ -1657,9 +1663,10 @@ async fn post_sends_no_id_and_refused_values_are_400s_naming_each_field() {
         [
             "body.title",
             "body.deadline",
-            "body.details.chapters.0.contents.0.type",
-            "body.details.chapters.0.contents.1.href",
-            "body.details.chapters.0.contents.2.duration",
+            "body.details.chapters.0.contents.0.uploadKey",
+            "body.details.chapters.0.contents.1.type",
+            "body.details.chapters.0.contents.2.href",
+            "body.details.chapters.0.contents.3.duration",
         ]
     );
     assert!(requests(&server).await.is_empty());
@@ -2676,5 +2683,228 @@ async fn an_unconfigured_e_learning_api_is_a_503() {
         "/elearning/courses/{courseId}/rating",
         503,
         &answers.0 .1,
+    );
+}
+
+const UPLOADS: &str = "/api/v1/admin/elearning/uploads/";
+const UPLOAD_KEY: &str = "formations/pdf/0f8fad5b-d9cb-469f-a165-70867728950e/Guide_RGPD.pdf";
+
+fn upload_body() -> Value {
+    json!({"type": "pdf", "fileName": " Guide RGPD.pdf ", "contentType": "application/pdf", "sizeBytes": 482_133})
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1322_an_admin_signs_the_upload_of_a_course_file() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        UPLOADS,
+        ResponseTemplate::new(201).set_body_json(json!({
+            "upload_key": UPLOAD_KEY,
+            "upload_url": "https://storage.test/upload?X-Amz-Signature=abc",
+            "method": "PUT",
+            "headers": {"Content-Type": "application/pdf", "Content-Length": "482133"},
+            "expires_in_seconds": 900,
+            "file_name": "Guide_RGPD.pdf",
+        })),
+    )
+    .await;
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/uploads")).set_json(upload_body()),
+    )
+    .await;
+    assert_eq!(answer.status, 201, "{}", answer.body);
+    assert_contract("POST", "/elearning/admin/uploads", 201, &answer.body);
+    assert_eq!(
+        answer.body,
+        json!({
+            "uploadKey": UPLOAD_KEY,
+            "uploadUrl": "https://storage.test/upload?X-Amz-Signature=abc",
+            "method": "PUT",
+            "headers": {"Content-Type": "application/pdf", "Content-Length": "482133"},
+            "expiresInSeconds": 900,
+            "fileName": "Guide_RGPD.pdf",
+        })
+    );
+    let sent: Value =
+        serde_json::from_slice(&calls(&server, "POST", UPLOADS).await[0].body).unwrap();
+    assert_eq!(
+        sent,
+        json!({"file_type": "pdf", "file_name": "Guide RGPD.pdf", "content_type": "application/pdf", "size_bytes": 482_133})
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1322_the_upload_is_admin_only_validated_and_its_refusals_name_the_field() {
+    // An agent, and invalid bodies, never reach the e-learning service.
+    let server = MockServer::start().await;
+    let answer = send(
+        &server,
+        as_user(
+            TestRequest::post().uri("/elearning/admin/uploads"),
+            2,
+            "User",
+        )
+        .set_json(upload_body()),
+    )
+    .await;
+    assert_eq!(answer.status, 403);
+    assert_contract("POST", "/elearning/admin/uploads", 403, &answer.body);
+    for (body, at) in [
+        (
+            json!({"type": "audio", "fileName": "a", "contentType": "audio/mpeg", "sizeBytes": 1}),
+            "body.type",
+        ),
+        (
+            json!({"type": "pdf", "fileName": " ", "contentType": "application/pdf", "sizeBytes": 1}),
+            "body.fileName",
+        ),
+        (
+            json!({"type": "pdf", "fileName": "a.pdf", "contentType": "application/pdf", "sizeBytes": 0}),
+            "body.sizeBytes",
+        ),
+        (
+            json!({"type": "pdf", "fileName": "a.pdf", "sizeBytes": 1}),
+            "body.contentType",
+        ),
+    ] {
+        let answer = send(
+            &server,
+            admin(TestRequest::post().uri("/elearning/admin/uploads")).set_json(body.clone()),
+        )
+        .await;
+        assert_eq!(answer.status, 400, "{body}");
+        assert_contract("POST", "/elearning/admin/uploads", 400, &answer.body);
+        assert_eq!(answer.body["error"]["details"][0]["path"], at, "{body}");
+    }
+    assert!(requests(&server).await.is_empty());
+
+    // The service's 400 names a field, its text is never relayed; 403 and 5xx are mapped.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        UPLOADS,
+        ResponseTemplate::new(400)
+            .set_body_string("`size_bytes` is above the limit of a pdf (52428800 bytes)"),
+    )
+    .await;
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/uploads")).set_json(upload_body()),
+    )
+    .await;
+    assert_eq!(answer.status, 400);
+    assert_contract("POST", "/elearning/admin/uploads", 400, &answer.body);
+    assert_eq!(
+        answer.body["error"]["details"],
+        json!([{"path": "body.sizeBytes", "message": "Refused by the e-learning service."}])
+    );
+    assert!(!answer.body.to_string().contains("52428800"));
+    for (upstream, expected) in [(403, 403), (502, 502)] {
+        let server = MockServer::start().await;
+        on(&server, "POST", UPLOADS, refused(upstream)).await;
+        let answer = send(
+            &server,
+            admin(TestRequest::post().uri("/elearning/admin/uploads")).set_json(upload_body()),
+        )
+        .await;
+        assert_eq!(answer.status, expected, "{upstream}");
+        assert_contract("POST", "/elearning/admin/uploads", expected, &answer.body);
+    }
+    // An answer without its key is a 502, not a half-shaped upload.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        UPLOADS,
+        ResponseTemplate::new(201).set_body_json(json!({"upload_url": "x"})),
+    )
+    .await;
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/uploads")).set_json(upload_body()),
+    )
+    .await;
+    assert_eq!(answer.status, 502);
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1322_a_new_pdf_or_video_is_sent_with_its_upload_key() {
+    let server = MockServer::start().await;
+    on(&server, "POST", FORMATIONS, ok(json!({"id": 44}))).await;
+    let mut course = simple_course();
+    course["details"] = json!({"title": "Cours", "description": "", "chapters": [{"id": "n", "title": "Chapitre", "contents": [
+        {"id": "c1", "title": "Guide", "type": "pdf", "uploadKey": UPLOAD_KEY, "duration": "10 min"},
+        {"id": "c2", "title": "Introduction", "type": "video", "uploadKey": "formations/video/1/intro.mp4"},
+    ]}]});
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/courses")).set_json(course),
+    )
+    .await;
+    assert_eq!(answer.status, 201, "{}", answer.body);
+    assert_contract("POST", "/elearning/admin/courses", 201, &answer.body);
+    let sent: Value =
+        serde_json::from_slice(&calls(&server, "POST", FORMATIONS).await[0].body).unwrap();
+    let files = &sent["modules"][0]["files"];
+    assert_eq!(files[0]["file_type"], "pdf");
+    assert_eq!(files[0]["upload_key"], UPLOAD_KEY);
+    assert_eq!(files[0]["duration_seconds"], 600);
+    assert!(files[0].get("url").is_none());
+    assert_eq!(files[1]["upload_key"], "formations/video/1/intro.mp4");
+
+    // A key on a link, or on a kept content, is refused before any call.
+    let server = MockServer::start().await;
+    let mut course = edited_course();
+    course["details"]["chapters"] = json!([{"id": "11", "title": "Chapitre", "contents": [
+        {"id": "27", "title": "Gardé", "type": "pdf", "uploadKey": UPLOAD_KEY},
+        {"id": "n", "title": "Lien", "type": "link", "href": "https://example.org", "uploadKey": UPLOAD_KEY},
+    ]}]);
+    let answer = send(
+        &server,
+        admin(TestRequest::patch().uri("/elearning/admin/courses/4")).set_json(course),
+    )
+    .await;
+    assert_eq!(answer.status, 400);
+    let paths: Vec<&str> = answer.body["error"]["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "body.details.chapters.0.contents.0.uploadKey",
+            "body.details.chapters.0.contents.1.uploadKey",
+        ]
+    );
+    assert!(requests(&server).await.is_empty());
+
+    // The service's refusal of the key (file not sent, wrong type) names `uploadKey`.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        FORMATIONS,
+        ResponseTemplate::new(400)
+            .set_body_string("`modules[0].files[0].upload_key`: the file was not uploaded"),
+    )
+    .await;
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/courses")).set_json(simple_course()),
+    )
+    .await;
+    assert_eq!(answer.status, 400);
+    assert_eq!(
+        answer.body["error"]["details"],
+        json!([{"path": "body.uploadKey", "message": "Refused by the e-learning service."}])
     );
 }

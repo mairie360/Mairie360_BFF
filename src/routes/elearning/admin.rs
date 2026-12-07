@@ -13,8 +13,8 @@ use serde_json::{json, Value};
 use super::admin_body::{field_of_upstream_error, saved_course, to_course_body};
 use super::js;
 use super::schemas::{
-    ADMIN_AGENTS_QUERY, ADMIN_COURSE_CREATE_BODY, ADMIN_LEARNER_PARAMS, COURSE_ID_PARAMS,
-    ELEARNING_COURSE, ENROL_LEARNERS_BODY, LEARNERS_QUERY, SEND_REMINDERS_BODY,
+    ADMIN_AGENTS_QUERY, ADMIN_COURSE_CREATE_BODY, ADMIN_LEARNER_PARAMS, ADMIN_UPLOAD_BODY,
+    COURSE_ID_PARAMS, ELEARNING_COURSE, ENROL_LEARNERS_BODY, LEARNERS_QUERY, SEND_REMINDERS_BODY,
 };
 use super::shape::{admin_stats, agent_identity, course_learner};
 use super::upstream::{
@@ -25,6 +25,7 @@ use super::validate::{integer, params_of, parse, query_of, text};
 use crate::body::JsonBody;
 
 const FORMATIONS: &str = "/api/v1/admin/elearning/formations/";
+const UPLOADS: &str = "/api/v1/admin/elearning/uploads/";
 
 /// An E-learning API 400 on a course body: the BFF field it names when it can be read safely, never its text.
 fn refused_course(error: &UpstreamError) -> HttpError {
@@ -133,6 +134,73 @@ pub async fn delete_course(session: Session, req: HttpRequest) -> HttpResult<Htt
         .send_empty(&elearning(&req)?)
         .await?;
     Ok(HttpResponse::Ok().json(json!({ "deleted": true, "courseId": course_id })))
+}
+
+/// An E-learning API 400 on an upload: the BFF field it names (`file_type` -> `type`, ...), never its text.
+fn refused_upload(error: &UpstreamError) -> HttpError {
+    const WORDS: [(&str, &str); 4] = [
+        ("file_type", "type"),
+        ("file_name", "fileName"),
+        ("content_type", "contentType"),
+        ("size_bytes", "sizeBytes"),
+    ];
+    let text = error_text(error).unwrap_or_default();
+    let details = WORDS
+        .iter()
+        .filter(|(word, _)| text.contains(&format!("`{word}`")))
+        .map(|(_, field)| {
+            ErrorDetail::at(
+                format!("body.{field}"),
+                "Refused by the e-learning service.",
+            )
+        })
+        .collect();
+    HttpError::bad_request("The e-learning service refused the file.").details(details)
+}
+
+fn upload_answer(answer: &Value) -> Option<Value> {
+    let text = |key: &str| answer.get(key).and_then(Value::as_str);
+    let headers = answer.get("headers").and_then(Value::as_object)?;
+    let headers: serde_json::Map<String, Value> = headers
+        .iter()
+        .filter(|(_, value)| value.is_string())
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    Some(json!({
+        "uploadKey": text("upload_key")?,
+        "uploadUrl": text("upload_url")?,
+        "method": text("method")?,
+        "headers": headers,
+        "expiresInSeconds": answer.get("expires_in_seconds").filter(|s| s.is_u64())?,
+        "fileName": text("file_name")?,
+    }))
+}
+
+/// `POST /elearning/admin/uploads`: a presigned URL the browser sends one course file to, and the `uploadKey` the
+/// new content then names. Nothing is stored until the course is saved.
+pub async fn sign_upload(
+    session: Session,
+    req: HttpRequest,
+    body: JsonBody,
+) -> HttpResult<HttpResponse> {
+    let upload = parse(&ADMIN_UPLOAD_BODY, body.0.as_ref(), RequestLocation::Body)?;
+    ensure_admin(&req, &session).await?;
+
+    let errors = |status: u16, error: &UpstreamError| match status {
+        400 => Some(refused_upload(error)),
+        403 => Some(forbidden()),
+        _ => None,
+    };
+    let answer = Call::write(Method::POST, UPLOADS.into(), &errors)
+        .json(json!({
+            "file_type": upload["type"],
+            "file_name": js::trim(text(&upload, "fileName")),
+            "content_type": upload["contentType"],
+            "size_bytes": upload["sizeBytes"],
+        }))
+        .send(&elearning(&req)?)
+        .await?;
+    Ok(HttpResponse::Created().json(upload_answer(&answer).ok_or_else(invalid_answer)?))
 }
 
 /// `POST /elearning/admin/courses/{courseId}/reminders`: the given agents, or every late agent of the course.
