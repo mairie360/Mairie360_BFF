@@ -72,8 +72,8 @@ fn not_found_at(path: &str, message: &str, detail: String) -> HttpError {
     HttpError::not_found(message).details(vec![ErrorDetail::at(path, detail)])
 }
 
-/// `POST /elearning/courses/{courseId}/contents/{contentId}/complete`: completes the chapter (E-learning API
-/// module) holding the content, then reads the course again.
+/// `POST /elearning/courses/{courseId}/contents/{contentId}/complete`: completes (or, with `completed: false`,
+/// un-completes) the chapter (E-learning API module) holding the content, then reads the course again.
 pub async fn complete_content(
     _session: Session,
     req: HttpRequest,
@@ -95,12 +95,8 @@ pub async fn complete_content(
         text(&body, "chapterId"),
     );
     // No profile read: the session was verified and the E-learning API checks it again.
-    if body["completed"] != Value::Bool(true) {
-        return Err(HttpError::with_message(
-            501,
-            "The e-learning service cannot mark a chapter as not completed.",
-        ));
-    }
+    // `completed: false` un-completes the chapter (only that one, the following chapters keep their state).
+    let completed = body["completed"] == Value::Bool(true);
 
     let upstream = elearning(&req)?;
     let module_path = format!("/api/v1/formations/{course_id}/{chapter_id}/");
@@ -133,6 +129,7 @@ pub async fn complete_content(
         matches!(status, 403 | 404).then(|| course_not_found(course_id))
     };
     Call::write(Method::PATCH, module_path, &not_enrolled)
+        .json(json!({ "completed": completed }))
         .send_empty(&upstream)
         .await?;
 

@@ -49864,8 +49864,8 @@
         "tags": [
           "E-learning"
         ],
-        "summary": "Marks a content as completed",
-        "description": "Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter. Returns the updated progress, chapters, chapter and content. `completed: false` answers 501 (the E-learning API cannot undo a completion).",
+        "summary": "Marks a content as completed, or as not completed",
+        "description": "Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter, and `completed: false` marks its whole chapter as not completed (only that chapter: the following ones keep their state; a completed course goes back in progress and its certificate is no longer available). Returns the updated progress, chapters, chapter and content.",
         "parameters": [
           {
             "schema": {
@@ -49907,7 +49907,7 @@
                   },
                   "completed": {
                     "type": "boolean",
-                    "description": "Only `true` is supported: the E-learning API cannot mark a module as not completed (501).",
+                    "description": "`true` completes the chapter of the content, `false` marks it as not completed.",
                     "example": true
                   }
                 },
@@ -49915,7 +49915,7 @@
                   "chapterId",
                   "completed"
                 ],
-                "description": "Content completion. Progress is tracked per chapter by the E-learning API: completing a content completes its whole chapter."
+                "description": "Content completion. Progress is tracked per chapter by the E-learning API: completing (or un-completing) a content completes (or un-completes) its whole chapter."
               }
             }
           }
@@ -50288,16 +50288,6 @@
           },
           "500": {
             "description": "Unexpected server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Not available: no upstream service stores this data yet",
             "content": {
               "application/json": {
                 "schema": {
