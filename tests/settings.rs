@@ -1473,7 +1473,7 @@ async fn mair_1286_a_passkey_registration_needs_exactly_one_proof() {
 
 #[actix_web::test]
 #[serial]
-async fn mair_1286_the_proof_is_forwarded_and_a_wrong_one_is_a_403() {
+async fn mair_1286_the_proof_is_forwarded_and_a_wrong_one_is_a_422() {
     let server = MockServer::start().await;
     mock_core(&server).await;
     with_vars(&server.uri(), &[], async {
@@ -1497,7 +1497,7 @@ async fn mair_1286_the_proof_is_forwarded_and_a_wrong_one_is_a_403() {
         &server,
         "POST",
         PASSKEY_OPTIONS,
-        text_error(403, "The current password or the code is incorrect."),
+        text_error(422, "The current password or the code is incorrect."),
     )
     .await;
     mock_core(&server).await;
@@ -1509,7 +1509,7 @@ async fn mair_1286_the_proof_is_forwarded_and_a_wrong_one_is_a_403() {
             Some(json!({ "current_password": "wrong" })),
         )
         .await;
-        assert_eq!(status, 403);
+        assert_eq!(status, 422);
         assert_contract("POST", "/settings/passkeys/options", status, &body);
     })
     .await;

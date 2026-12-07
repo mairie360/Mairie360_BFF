@@ -132,7 +132,7 @@ async fn passkey_options(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResu
         .json(&Value::Object(proof))
         .send_bytes()
         .await
-        .map_err(|error| passkeys_unavailable(&error, &[400, 401, 403, 429]))?;
+        .map_err(|error| passkeys_unavailable(&error, &[400, 401, 403, 422, 429]))?;
     // A Core answer without `options` is a 502, not an empty 200 the Login screen cannot use.
     ok_whitelisted(
         component("PasskeyRegisterOptionsResponse"),

@@ -20440,7 +20440,17 @@
             }
           },
           "403": {
-            "description": "The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor)",
+            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The current password or the code is wrong (also when the account has no second factor, or when the code was already spent)",
             "content": {
               "application/json": {
                 "schema": {
@@ -52771,7 +52781,17 @@
             }
           },
           "403": {
-            "description": "The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor)",
+            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The current password or the code is wrong (also when the account has no second factor, or when the code was already spent)",
             "content": {
               "application/json": {
                 "schema": {

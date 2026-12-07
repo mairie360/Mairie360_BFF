@@ -241,8 +241,17 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor) */
+                /** @description The administrator does not accept passkeys (two-factor policy) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The current password or the code is wrong (also when the account has no second factor, or when the code was already spent) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24408,8 +24417,17 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor) */
+                /** @description The administrator does not accept passkeys (two-factor policy) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The current password or the code is wrong (also when the account has no second factor, or when the code was already spent) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };

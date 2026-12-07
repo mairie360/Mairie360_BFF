@@ -197,7 +197,7 @@ async function registerAndUse(authenticator, agent, agentId) {
   const bare = await bff('POST', '/user/me/passkeys/options', { token: agent, body: {} });
   check('a session alone does not start a passkey registration (400)', bare.status === 400, `${bare.status} ${bare.text}`);
   const wrong = await bff('POST', '/user/me/passkeys/options', { token: agent, body: { current_password: 'Wrong!Pass123' } });
-  check('a wrong current password does not start a passkey registration (403)', wrong.status === 403, `${wrong.status} ${wrong.text}`);
+  check('a wrong current password does not start a passkey registration (422)', wrong.status === 422, `${wrong.status} ${wrong.text}`);
 
   const creation = await bff('POST', '/user/me/passkeys/options', { token: agent, body: { current_password: PASSWORD } });
   check('the creation challenge asks for a discoverable credential with user verification', creation.status === 200

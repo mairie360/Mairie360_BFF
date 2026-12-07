@@ -661,7 +661,7 @@ async fn mair_1286_passkey_options_need_one_proof_and_forward_it() {
         &core,
         "POST",
         "/api/v1/user/me/passkeys/options/",
-        403,
+        422,
         "wrong",
     )
     .await;
@@ -673,7 +673,7 @@ async fn mair_1286_passkey_options_need_one_proof_and_forward_it() {
             Some(json!({"code": "123456"})),
         )
         .await;
-        assert_eq!(status, 403);
+        assert_eq!(status, 422);
         assert_contract("POST", "/user/me/passkeys/options", status, &body);
     })
     .await;

@@ -516,7 +516,7 @@ async fn passkey_options(
     let path = "/api/v1/user/me/passkeys/options/";
     let options = core_json(
         &session,
-        CallOptions::declared(&[400, 401, 403]),
+        CallOptions::declared(&[400, 401, 403, 422]),
         path,
         |api| api.post(path).json(&proof),
         schemas::passkey_options,
