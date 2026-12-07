@@ -150,7 +150,7 @@ async fn passkey_options_answer_the_options_only() {
             Method::POST,
             "/user/me/passkeys/options",
             Some(&bearer(1, "Admin")),
-            None,
+            Some(json!({"current_password": "pw"})),
         )
         .await;
         assert_eq!((status, &body), (200, &json!({"options": creation})));
@@ -171,7 +171,7 @@ async fn passkey_options_answer_the_options_only() {
             Method::POST,
             "/user/me/passkeys/options",
             Some(&bearer(1, "Admin")),
-            None,
+            Some(json!({"current_password": "pw"})),
         )
         .await;
         assert_eq!(status, 502);
@@ -257,7 +257,7 @@ async fn passkey_creation_keeps_declared_core_errors_and_the_503() {
             Method::POST,
             "/user/me/passkeys/options",
             Some(&admin),
-            None,
+            Some(json!({"current_password": "pw"})),
         )
         .await;
         assert_eq!(body["error"]["message"], "Passkeys are not configured");
@@ -610,4 +610,71 @@ async fn login_routes_are_not_served() {
         .keys()
         .filter(|route| route.starts_with("/auth"))
         .all(|route| route == "/auth/refresh" || route == "/auth/logout"));
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1286_passkey_options_need_one_proof_and_forward_it() {
+    let core = MockServer::start().await;
+    mount(
+        &core,
+        "POST",
+        "/api/v1/user/me/passkeys/options/",
+        200,
+        json!({"options": {"publicKey": {"challenge": "q1w2e3"}}}),
+    )
+    .await;
+    with_env(Some(&core.uri()), async {
+        for body in [
+            None,
+            Some(json!({})),
+            Some(json!({"current_password": "pw", "code": "123456"})),
+        ] {
+            let (status, answer, _) = send(
+                Method::POST,
+                "/user/me/passkeys/options",
+                Some(&bearer(1, "Admin")),
+                body.clone(),
+            )
+            .await;
+            assert_eq!(status, 400, "{body:?}");
+            assert_contract("POST", "/user/me/passkeys/options", status, &answer);
+        }
+        assert!(received(&core).await.is_empty(), "nothing reaches Core");
+        let (status, _, _) = send(
+            Method::POST,
+            "/user/me/passkeys/options",
+            Some(&bearer(1, "Admin")),
+            Some(json!({"current_password": "pw"})),
+        )
+        .await;
+        assert_eq!(status, 200);
+    })
+    .await;
+    assert_eq!(
+        last_body(&core, "/api/v1/user/me/passkeys/options/").await,
+        json!({"current_password": "pw"})
+    );
+
+    let core = MockServer::start().await;
+    mount_text_error(
+        &core,
+        "POST",
+        "/api/v1/user/me/passkeys/options/",
+        403,
+        "wrong",
+    )
+    .await;
+    with_env(Some(&core.uri()), async {
+        let (status, body, _) = send(
+            Method::POST,
+            "/user/me/passkeys/options",
+            Some(&bearer(1, "Admin")),
+            Some(json!({"code": "123456"})),
+        )
+        .await;
+        assert_eq!(status, 403);
+        assert_contract("POST", "/user/me/passkeys/options", status, &body);
+    })
+    .await;
 }

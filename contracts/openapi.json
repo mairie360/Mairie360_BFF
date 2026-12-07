@@ -20202,6 +20202,40 @@
         "required": [
           "refresh_token"
         ]
+      },
+      "PasskeyReverification": {
+        "type": "object",
+        "description": "Proof that the agent at the keyboard owns the account, asked before a passkey is added: exactly one of the current password or a second-factor code. A session alone never adds a passkey.",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Current password of the account."
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Current code of the authenticator app (6 digits) or an unused backup code; trimmed."
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "current_password"
+            ]
+          },
+          {
+            "required": [
+              "code"
+            ]
+          }
+        ],
+        "example": {
+          "current_password": "your-current-password"
+        }
       }
     },
     "parameters": {}
@@ -20363,7 +20397,17 @@
           "Users"
         ],
         "summary": "Passkey creation by a signed-in agent: gets the challenge",
-        "description": "Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'.",
+        "description": "Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'. The body carries exactly one proof that the agent owns the account (`current_password` or a second-factor `code`), checked by Core: the session alone never starts a registration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Challenge created.",
@@ -20371,6 +20415,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PasskeyRegisterOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `current_password` and `code`, an unknown key, or a value that is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -20386,7 +20440,7 @@
             }
           },
           "403": {
-            "description": "The administrator does not accept passkeys (two-factor policy).",
+            "description": "The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor)",
             "content": {
               "application/json": {
                 "schema": {
@@ -52675,6 +52729,16 @@
     "/settings/passkeys/options": {
       "post": {
         "summary": "Register a passkey: get the challenge",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The WebAuthn creation options; the ceremony lasts two minutes and is read once",
@@ -52682,6 +52746,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SettingsPasskeyRegisterOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `current_password` and `code`, an unknown key, or a value that is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -52697,7 +52771,7 @@
             }
           },
           "403": {
-            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "description": "The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor)",
             "content": {
               "application/json": {
                 "schema": {

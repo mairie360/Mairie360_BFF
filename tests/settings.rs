@@ -377,8 +377,10 @@ async fn the_bootstrap_aggregates_the_five_core_reads() {
     )
     .await;
     mock_core(&server).await;
+    // Signed once: a second signature a second later would carry another `exp`.
+    let token = with_sid(&json!(SID));
     with_vars(&server.uri(), &[], async {
-        let (status, body, _) = send(TestRequest::get().uri("/settings/bootstrap").insert_header(("Authorization", with_sid(&json!(SID))))).await;
+        let (status, body, _) = send(TestRequest::get().uri("/settings/bootstrap").insert_header(("Authorization", token.clone()))).await;
         assert_eq!(status, 200, "{body}");
         assert_contract("GET", "/settings/bootstrap", status, &body);
         let mut stripped = session(SID);
@@ -400,7 +402,7 @@ async fn the_bootstrap_aggregates_the_five_core_reads() {
     for call in &calls {
         assert_eq!(
             call.headers.get("authorization").unwrap().to_str().unwrap(),
-            with_sid(&json!(SID))
+            token
         );
     }
 }
@@ -1133,7 +1135,7 @@ async fn relays_the_passkey_routes() {
         let (status, body, _) = call("GET", "/settings/passkeys", "/settings/passkeys", None).await;
         assert_eq!(status, 200);
         assert_eq!(body, json!([passkey(12), { "id": 14, "label": "x", "provider": null, "created_at": "t", "last_used_at": "u" }]));
-        let (status, body, _) = call("POST", "/settings/passkeys/options", "/settings/passkeys/options", None).await;
+        let (status, body, _) = call("POST", "/settings/passkeys/options", "/settings/passkeys/options", Some(json!({ "current_password": "pw" }))).await;
         assert_eq!((status, body), (200, json!({ "options": { "challenge": "abc" } })));
         let (status, body, _) = call("POST", "/settings/passkeys", "/settings/passkeys", Some(json!({ "label": "  Clé  ", "credential": credential }))).await;
         assert_eq!((status, body), (201, passkey(13)));
@@ -1257,8 +1259,11 @@ async fn validates_and_maps_the_passkey_failures() {
         answer(&server, verb, route, reply).await;
         mock_core(&server).await;
         with_vars(&server.uri(), &[], async {
-            let body = (path == "/settings/passkeys" && verb == "POST")
-                .then(|| json!({ "label": "Clé", "credential": {} }));
+            let body = match (verb, path) {
+                ("POST", "/settings/passkeys") => Some(json!({ "label": "Clé", "credential": {} })),
+                ("POST", "/settings/passkeys/options") => Some(json!({ "code": "123456" })),
+                _ => None,
+            };
             let template = if verb == "DELETE" {
                 "/settings/passkeys/{id}"
             } else {
@@ -1431,4 +1436,81 @@ async fn changes_the_password() {
         // Never retried: a retry would spend another password check.
         assert_eq!(calls_to(&server, "POST", PASSWORD).await.len(), 1);
     }
+}
+
+// --- Re-verification before a passkey is added ---
+
+#[actix_web::test]
+#[serial]
+async fn mair_1286_a_passkey_registration_needs_exactly_one_proof() {
+    let server = MockServer::start().await;
+    mock_core(&server).await;
+    with_vars(&server.uri(), &[], async {
+        for body in [
+            None,
+            Some(json!({})),
+            Some(json!({ "current_password": "pw", "code": "123456" })),
+            Some(json!({ "current_password": "" })),
+            Some(json!({ "code": "   " })),
+            Some(json!({ "current_password": "pw", "role": "Admin" })),
+        ] {
+            let (status, answer, _) = call(
+                "POST",
+                "/settings/passkeys/options",
+                "/settings/passkeys/options",
+                body.clone(),
+            )
+            .await;
+            assert_eq!(status, 400, "{body:?}: {answer}");
+        }
+    })
+    .await;
+    assert!(
+        calls_to(&server, "POST", PASSKEY_OPTIONS).await.is_empty(),
+        "nothing reaches Core"
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1286_the_proof_is_forwarded_and_a_wrong_one_is_a_403() {
+    let server = MockServer::start().await;
+    mock_core(&server).await;
+    with_vars(&server.uri(), &[], async {
+        let (status, _, _) = call(
+            "POST",
+            "/settings/passkeys/options",
+            "/settings/passkeys/options",
+            Some(json!({ "code": " 123456 " })),
+        )
+        .await;
+        assert_eq!(status, 200);
+    })
+    .await;
+    assert_eq!(
+        body_of(&calls_to(&server, "POST", PASSKEY_OPTIONS).await[0]),
+        json!({ "code": "123456" })
+    );
+
+    let server = MockServer::start().await;
+    answer(
+        &server,
+        "POST",
+        PASSKEY_OPTIONS,
+        text_error(403, "The current password or the code is incorrect."),
+    )
+    .await;
+    mock_core(&server).await;
+    with_vars(&server.uri(), &[], async {
+        let (status, body, _) = call(
+            "POST",
+            "/settings/passkeys/options",
+            "/settings/passkeys/options",
+            Some(json!({ "current_password": "wrong" })),
+        )
+        .await;
+        assert_eq!(status, 403);
+        assert_contract("POST", "/settings/passkeys/options", status, &body);
+    })
+    .await;
 }

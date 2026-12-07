@@ -9,7 +9,7 @@
 // signs in. An agent with a session creates a passkey (challenge, then label + answer), renames it, signs in with it
 // on Core, reads its public card through the BFF with that session, and is refused once the passkey is deleted.
 //
-// Environment: BFF_URL, CORE_URL (merged API), AUTH_URL (authentication API), JWT_ADMIN, JWT_AGENT (EdDSA tokens of the run), RP_ID and RP_ORIGIN (those of Core).
+// Environment: BFF_URL, CORE_URL (merged API), AUTH_URL (authentication API), JWT_ADMIN, JWT_AGENT (EdDSA tokens of the run; the journey signs its own account in), RP_ID and RP_ORIGIN (those of Core).
 
 import { Buffer } from 'node:buffer';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
@@ -20,7 +20,8 @@ for (const [name, value] of Object.entries({ BFF_URL, CORE_URL, AUTH_URL, JWT_AD
   if (!value) throw new Error(`${name} must be set`);
 }
 
-const AGENT_ID = 2; // plain agent of init-test.sql
+// Password of the journey's own account (the seeded accounts have none the journey knows).
+const PASSWORD = 'Newman!Pass123';
 const OPTIONAL_POLICY = { required: false, totp_allowed: true, passkey_allowed: false, backup_codes_allowed: true };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -171,18 +172,45 @@ async function sessionJourney() {
   console.log('\n== A signed-in agent creates a passkey, then signs in with it on Core');
   const authenticator = new SoftAuthenticator();
 
-  const creation = await bff('POST', '/user/me/passkeys/options', { token: JWT_AGENT, body: {} });
+  // Adding a passkey asks for the current password again: the journey runs on an account whose password it knows.
+  const email = `passkey.journey.${Date.now()}@mairie360.test`;
+  const account = await call('POST', `${CORE_URL}/api/v1/admin/users/`, {
+    token: JWT_ADMIN,
+    body: { first_name: 'Camille', last_name: 'Cle', email, password: 'Temp!Pass123456', phone_number: '0612345678', phone_country: 'FR' },
+  });
+  if (account.status !== 201) throw new Error(`the journey account could not be created: ${account.status} ${account.text}`);
+  const agentId = account.json.id;
+  try {
+    const reset = await call('PATCH', `${CORE_URL}/api/v1/admin/users/${agentId}/password`, { token: JWT_ADMIN, body: { new_password: PASSWORD } });
+    if (reset.status !== 204) throw new Error(`the journey password could not be set: ${reset.status} ${reset.text}`);
+    const login = await core('POST', '/api/v1/auth/login', { body: { email, password: PASSWORD, device_info: 'passkey-journey' } });
+    const agent = login.headers.get('authorization')?.replace(/^Bearer /, '');
+    if (!agent) throw new Error(`the journey account could not sign in: ${login.status} ${login.text}`);
+    await registerAndUse(authenticator, agent, agentId);
+  } finally {
+    await call('DELETE', `${CORE_URL}/api/v1/admin/users/${agentId}/`, { token: JWT_ADMIN }).catch(() => undefined);
+  }
+}
+
+async function registerAndUse(authenticator, agent, agentId) {
+  // MAIR-1286: the session alone, or a wrong password, starts no registration.
+  const bare = await bff('POST', '/user/me/passkeys/options', { token: agent, body: {} });
+  check('a session alone does not start a passkey registration (400)', bare.status === 400, `${bare.status} ${bare.text}`);
+  const wrong = await bff('POST', '/user/me/passkeys/options', { token: agent, body: { current_password: 'Wrong!Pass123' } });
+  check('a wrong current password does not start a passkey registration (403)', wrong.status === 403, `${wrong.status} ${wrong.text}`);
+
+  const creation = await bff('POST', '/user/me/passkeys/options', { token: agent, body: { current_password: PASSWORD } });
   check('the creation challenge asks for a discoverable credential with user verification', creation.status === 200
     && creation.json?.options?.publicKey?.authenticatorSelection?.residentKey === 'required'
     && creation.json.options.publicKey.authenticatorSelection.userVerification === 'required', `${creation.status} ${creation.text}`);
 
-  const created = await bff('POST', '/user/me/passkeys', { token: JWT_AGENT, body: { label: 'journey', credential: authenticator.create(creation.json.options) } });
+  const created = await bff('POST', '/user/me/passkeys', { token: agent, body: { label: 'journey', credential: authenticator.create(creation.json.options) } });
   check('the passkey is stored under its label (201), no manager name for an unknown authenticator', created.status === 201
     && created.json?.label === 'journey' && created.json.provider === null && Number.isInteger(created.json.id), `${created.status} ${created.text}`);
   const passkeyId = created.json?.id;
 
   // MAIR-811: the Login screen saves the name the agent keeps after the creation.
-  const renamed = await bff('PATCH', `/user/me/passkeys/${passkeyId}`, { token: JWT_AGENT, body: { label: 'Ordinateur de la mairie' } });
+  const renamed = await bff('PATCH', `/user/me/passkeys/${passkeyId}`, { token: agent, body: { label: 'Ordinateur de la mairie' } });
   check('the passkey takes the name the agent keeps (200), the rest unchanged', renamed.status === 200
     && renamed.json?.id === passkeyId && renamed.json.label === 'Ordinateur de la mairie' && renamed.json.provider === null, `${renamed.status} ${renamed.text}`);
   const foreign = await bff('PATCH', `/user/me/passkeys/${passkeyId}`, { token: JWT_ADMIN, body: { label: 'Volée' } });
@@ -191,10 +219,10 @@ async function sessionJourney() {
   const first = await signIn(authenticator);
   check('the passkey created through the BFF signs in on Core', first.answer.status === 200 && !!first.accessToken, `${first.answer.status} ${first.answer.text}`);
 
-  const about = await bff('GET', `/user/${AGENT_ID}/about`, { token: first.accessToken });
+  const about = await bff('GET', `/user/${agentId}/about`, { token: first.accessToken });
   check('the session opened by the passkey is the agent\'s', about.status === 200 && typeof about.json?.email === 'string', `${about.status} ${about.text}`);
 
-  const removed = await call('DELETE', `${CORE_URL}/api/v1/user/me/passkeys/${passkeyId}/`, { token: JWT_AGENT });
+  const removed = await call('DELETE', `${CORE_URL}/api/v1/user/me/passkeys/${passkeyId}/`, { token: agent });
   check('Core deletes the passkey (204)', removed.status === 204, `${removed.status} ${removed.text}`);
   const afterDelete = await signIn(authenticator);
   check('once deleted, the passkey signs in no more', afterDelete.answer.status === 401 && !afterDelete.accessToken, `${afterDelete.answer.status}`);

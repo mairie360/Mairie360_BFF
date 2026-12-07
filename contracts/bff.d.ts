@@ -199,7 +199,7 @@ export interface paths {
         put?: never;
         /**
          * Passkey creation by a signed-in agent: gets the challenge
-         * @description Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'.
+         * @description Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'. The body carries exactly one proof that the agent owns the account (`current_password` or a second-factor `code`), checked by Core: the session alone never starts a registration.
          */
         post: {
             parameters: {
@@ -208,7 +208,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyReverification"];
+                };
+            };
             responses: {
                 /** @description Challenge created. */
                 200: {
@@ -217,6 +221,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PasskeyRegisterOptionsResponse"];
+                    };
+                };
+                /** @description Neither or both of `current_password` and `code`, an unknown key, or a value that is too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Missing `Authorization: Bearer` header, or invalid or expired session */
@@ -228,7 +241,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description The administrator does not accept passkeys (two-factor policy). */
+                /** @description The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -24362,7 +24375,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyReverification"];
+                };
+            };
             responses: {
                 /** @description The WebAuthn creation options; the ceremony lasts two minutes and is read once */
                 200: {
@@ -24371,6 +24388,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SettingsPasskeyRegisterOptions"];
+                    };
+                };
+                /** @description Neither or both of `current_password` and `code`, an unknown key, or a value that is too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Missing, forged or expired session token, or a session Core refuses */
@@ -24382,7 +24408,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description The administrator does not accept passkeys (two-factor policy) */
+                /** @description The administrator does not accept passkeys (two-factor policy), or the current password or the code is wrong (also when the account has no second factor) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -24791,6 +24817,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew a session
+         * @description Relayed to the authentication API `POST /api/v1/sessions/refresh` with the caller's User-Agent and forwarded client address. The front that owns the session cookies calls it with the refresh token; the BFF reads and sets no cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionRefreshView"];
+                };
+            };
+            responses: {
+                /** @description Session renewed: the new access JWT in the Authorization header (`Bearer <jwt>`), the rotated refresh token in the body. */
+                200: {
+                    headers: {
+                        /** @description `Bearer <jwt>`: the new access JWT. */
+                        Authorization?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionRefreshResponse"];
+                    };
+                };
+                /** @description Invalid body, or a refresh token the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown, expired, revoked or reused refresh token: the agent signs in again. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The session was renewed a moment ago with this token (another tab): replay with the cookies of that renewal. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable or invalid upstream answer */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a session
+         * @description Relayed to the authentication API `POST /api/v1/auth/logout` with the caller's User-Agent and forwarded client address. Ends the session of the refresh token, even when its access JWT has expired; the answer is the same whether or not a session matched.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionLogoutView"];
+                };
+            };
+            responses: {
+                /** @description The session of this refresh token, if any was still active, is revoked. Empty body. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid body, or a refresh token the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -24930,6 +25150,8 @@ export interface components {
             message_api: "Connected" | "Unreachable";
             /** @enum {string} */
             elearning_api: "Connected" | "Unreachable";
+            /** @enum {string} */
+            auth_api: "Connected" | "Unreachable";
         };
         AdministrationRole: {
             id: number;
@@ -34644,6 +34866,35 @@ export interface components {
                 type: string;
             }[];
         };
+        /** @description Refresh token of the session to renew. */
+        SessionRefreshView: {
+            /** @description Refresh token of the session, as the authentication API issued it. */
+            refresh_token: string;
+            /** @description User agent of the browser that renews the session, recorded when the token turns out to be reused. The request's User-Agent when absent. */
+            device_info?: string;
+        };
+        /** @description The rotated refresh token; the new access JWT is in the Authorization header. */
+        SessionRefreshResponse: {
+            /** @description Rotated refresh token: the one sent is no longer valid. */
+            refresh_token: string;
+        };
+        /** @description Refresh token of the session to end. */
+        SessionLogoutView: {
+            /** @description Refresh token of the session to end. */
+            refresh_token: string;
+        };
+        /**
+         * @description Proof that the agent at the keyboard owns the account, asked before a passkey is added: exactly one of the current password or a second-factor code. A session alone never adds a passkey.
+         * @example {
+         *       "current_password": "your-current-password"
+         *     }
+         */
+        PasskeyReverification: {
+            /** @description Current password of the account. */
+            current_password?: string;
+            /** @description Current code of the authenticator app (6 digits) or an unused backup code; trimmed. */
+            code?: string;
+        } & (unknown | unknown);
     };
     responses: never;
     parameters: never;

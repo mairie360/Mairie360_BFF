@@ -200,13 +200,21 @@ const policyHandlers = {
     check(request({ body: OPTIONAL_POLICY, headers: data.admin }), {
       'policy put 200': (r) => r.status === 200 && r.json('required') === false && r.json('passkey_allowed') === false,
     }),
-  // Creation of a passkey with the session of the agent. Nothing here can create a real credential: the challenge is
-  // the success, the forged answer the refusal (Core's, and the jest mocks').
+  // Creation of a passkey with the session of the agent, once its current password is given again: a fresh account
+  // that knows it. Nothing here can create a real credential: the challenge is the success, the forged answer the
+  // refusal (Core's, and the mocks').
   'POST /user/me/passkeys/options': ({ request, data }) =>
-    withPolicy(data, PASSKEYS_ALLOWED, () =>
-      check(request({ headers: data.admin, body: {} }), {
-        'passkey creation options 200': (r) => r.status === 200 && !!r.json('options.publicKey.challenge'),
-      })),
+    withPolicy(data, PASSKEYS_ALLOWED, () => {
+      const account = freshAccount(data);
+      try {
+        const headers = bearer(signIn(account.email, `${USER_PASSWORD}-2`).jwt);
+        return check(request({ headers, body: { current_password: `${USER_PASSWORD}-2` } }), {
+          'passkey creation options 200': (r) => r.status === 200 && !!r.json('options.publicKey.challenge'),
+        });
+      } finally {
+        dropAccount(account, data);
+      }
+    }),
   // MAIR-811: k6 holds no real passkey: an unknown id answers the 404 of Core, relayed.
   'PATCH /user/me/passkeys/{passkeyId}': ({ request, data }) =>
     check(
@@ -215,11 +223,17 @@ const policyHandlers = {
     ),
   'POST /user/me/passkeys': ({ request, data }) =>
     withPolicy(data, PASSKEYS_ALLOWED, () => {
-      fixture('POST', policyCoverage.url('POST /user/me/passkeys/options'), {}, data.admin);
-      return check(
-        request({ headers: data.admin, body: { label: 'k6', credential: FORGED_REGISTRATION }, params: { responseCallback: http.expectedStatuses(400) } }),
-        { 'forged passkey creation 400': (r) => r.status === 400 },
-      );
+      const account = freshAccount(data);
+      try {
+        const headers = bearer(signIn(account.email, `${USER_PASSWORD}-2`).jwt);
+        fixture('POST', policyCoverage.url('POST /user/me/passkeys/options'), { current_password: `${USER_PASSWORD}-2` }, headers);
+        return check(
+          request({ headers, body: { label: 'k6', credential: FORGED_REGISTRATION }, params: { responseCallback: http.expectedStatuses(400) } }),
+          { 'forged passkey creation 400': (r) => r.status === 400 },
+        );
+      } finally {
+        dropAccount(account, data);
+      }
     }),
 };
 

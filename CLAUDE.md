@@ -118,7 +118,9 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 
 - **user**: `/me` and `/session/me` (`session.rs`) read Core's `/user/me/` and `/groups/` in parallel; `/user/*`
   (`account.rs`) checks the session on the whole prefix: public card, passkey creation / rename (Core's 503 without a
-  WebAuthn relying party is kept), the stolen-session report and alert. `/admin/*` (`admin.rs`) runs `admin_guard.rs`
+  WebAuthn relying party is kept; the creation options, here and in Settings, need exactly one proof in the body,
+  `current_password` or a second-factor `code`, validated by `settings::schemas::passkey_reverification` and checked
+  by Core: a session alone starts no registration), the stolen-session report and alert. `/admin/*` (`admin.rs`) runs `admin_guard.rs`
   on the whole prefix before any validation: the token is verified locally, then the roles are read from Core
   `GET /api/v1/user/me/` and one of `roles` must be an administrator (lib `is_admin_role`); Core does not check the
   role on every admin route, so the BFF does. `GET /admin/projects-without-group` (`admin_projects.rs`) is mounted
