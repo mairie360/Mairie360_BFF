@@ -2744,7 +2744,12 @@ async fn mair_1322_the_upload_is_admin_only_validated_and_its_refusals_name_the_
     let server = MockServer::start().await;
     let answer = send(
         &server,
-        agent(TestRequest::post().uri("/elearning/admin/uploads")).set_json(upload_body()),
+        as_user(
+            TestRequest::post().uri("/elearning/admin/uploads"),
+            2,
+            "User",
+        )
+        .set_json(upload_body()),
     )
     .await;
     assert_eq!(answer.status, 403);
@@ -2834,7 +2839,7 @@ async fn mair_1322_a_new_pdf_or_video_is_sent_with_its_upload_key() {
     let server = MockServer::start().await;
     on(&server, "POST", FORMATIONS, ok(json!({"id": 44}))).await;
     let mut course = simple_course();
-    course["details"] = json!({"chapters": [{"id": "n", "title": "Chapitre", "contents": [
+    course["details"] = json!({"title": "Cours", "description": "", "chapters": [{"id": "n", "title": "Chapitre", "contents": [
         {"id": "c1", "title": "Guide", "type": "pdf", "uploadKey": UPLOAD_KEY, "duration": "10 min"},
         {"id": "c2", "title": "Introduction", "type": "video", "uploadKey": "formations/video/1/intro.mp4"},
     ]}]});
