@@ -354,9 +354,9 @@ mod tests {
     fn mair_689_recognises_roles_like_every_other_module() {
         for (role, scope) in [
             ("Admin", "all"),
-            ("Administrateur", "all"),
-            ("ROLE_ADMIN", "all"),
-            (" role-admin ", "all"),
+            ("Administrateur", "groups"),
+            ("ROLE_ADMIN", "groups"),
+            (" role-admin ", "groups"),
             ("Maire", "all"),
             ("Mayor", "all"),
             ("ROLE_MAIRE", "all"),
@@ -372,7 +372,8 @@ mod tests {
             );
         }
         for (roles, primary) in [
-            (vec!["ROLE_ADMIN", "User"], "Admin"),
+            (vec!["Admin", "User"], "Admin"),
+            (vec!["ROLE_ADMIN", "User"], "User"),
             (vec!["Utilisateur", "ROLE_RESPONSABLE"], "Responsable"),
             (vec!["Mayor", "Guest"], "Maire"),
             (vec!["Stagiaire"], "Stagiaire"),

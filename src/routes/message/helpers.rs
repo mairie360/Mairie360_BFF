@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use mairie360_bffs_lib::dates::{utc_to_wall_clock, PARIS_TIME_ZONE};
-use mairie360_bffs_lib::roles::has_role;
+use mairie360_bffs_lib::roles::is_admin_role;
 use mairie360_bffs_lib::{HttpError, HttpResult};
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -1054,9 +1054,13 @@ pub async fn react(
     }))
 }
 
-/// Whether the caller is a platform administrator: the role of the token, or Core's when the token has none.
+/// Whether the caller is a platform administrator: the system role `Admin` (exact name, never a custom role named
+/// like it), from the token, or Core's when the token has none.
 async fn is_platform_admin(ctx: &Ctx) -> bool {
-    has_role(&caller_roles(ctx, &[]).await, &["Admin", "Administrateur"])
+    caller_roles(ctx, &[])
+        .await
+        .iter()
+        .any(|role| is_admin_role(role))
 }
 
 struct MembersRead {

@@ -1190,9 +1190,14 @@ async fn mair_525_business_references_offer_the_tasks_the_callers_role_lets_them
             vec!["task:task-1", "task:task-2"],
         ),
         (
-            token_with(&json!({ "role": "admin" })),
+            token_with(&json!({ "role": "Admin" })),
             vec!["User"],
             vec!["task:task-1", "task:task-2"],
+        ),
+        (
+            token_with(&json!({ "role": "Administrateur" })),
+            vec!["User"],
+            vec!["task:task-1"],
         ),
         (
             token_with(&json!({ "role": "User" })),

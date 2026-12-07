@@ -99,5 +99,5 @@ fs.writeFileSync(file, `${JSON.stringify(tokens)}\n`);
 ' "$file" "$role" "$ttl" "$@"
 }
 
-ADMIN_JWT="$(sign_jwt 1 admin 14400)" || return 1
+ADMIN_JWT="$(sign_jwt 1 Admin 14400)" || return 1
 export ADMIN_JWT

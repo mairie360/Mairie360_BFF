@@ -11,7 +11,7 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use futures_util::FutureExt;
 use mairie360_bffs_lib::auth::no_store;
 use mairie360_bffs_lib::dates::{paris_date_window, parse_instant};
-use mairie360_bffs_lib::roles::{has_role, project_task_manager_roles};
+use mairie360_bffs_lib::roles::{has_role, is_admin_role, project_task_manager_roles};
 use mairie360_bffs_lib::session::require_session;
 use mairie360_bffs_lib::upstream::{
     call_upstream, with_authorization, CallOptions, UpstreamCall, UpstreamError,
@@ -318,7 +318,9 @@ async fn read_tasks(
     user_id: i64,
 ) -> Result<TasksPage, HttpError> {
     let mut query = vec![("limit", TASKS_SHOWN.to_string())];
-    if !has_role(roles, &project_task_manager_roles()) {
+    if !(roles.iter().any(|role| is_admin_role(role))
+        || has_role(roles, &project_task_manager_roles()))
+    {
         query.push(("assigned_to", user_id.to_string()));
     }
     read(PROJECT, authorization, "/api/v1/tasks/", &query).await

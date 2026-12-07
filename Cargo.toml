@@ -25,7 +25,8 @@ chrono-tz = "0.10"
 dotenvy = "0.15"
 futures-util = "0.3"
 # Temporary git dependency until the crate is published on crates.io.
-mairie360_bffs_lib = "4.0.0"
+# The branch deciding on Core's is_admin flag, until bffs_lib releases it: then its released version.
+mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "mair-1313-admin-flag" }
 # The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
 # case-insensitive matches of the messaging module.
 regex = "1"
