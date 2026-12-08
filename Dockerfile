@@ -22,7 +22,9 @@ RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mai
 
 # --- Runtime: non-root, read-only binary.
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
-RUN apk add --no-cache curl && adduser -D -H -u 10001 bff
+# `apk upgrade` pulls the security fixes the pinned base image does not carry yet (busybox, OpenSSL), so the
+# image passes the Trivy gate of release-dev without waiting for Alpine to republish the tag.
+RUN apk upgrade --no-cache && apk add --no-cache curl && adduser -D -H -u 10001 bff
 COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
 USER 10001:10001
 EXPOSE 4000
