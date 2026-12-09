@@ -155,7 +155,7 @@ services:
 
   # The image is distroless: this sidecar polls its /ready, and the merged API waits for it.
   auth-ready:
-    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: bff-mairie360-int-auth-ready
     depends_on:
       auth:
@@ -220,7 +220,7 @@ services:
       - backend
 
   mairie360-api-ready:
-    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: bff-mairie360-int-mairie360-api-ready
     depends_on:
       mairie360-api:
