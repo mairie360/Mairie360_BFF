@@ -147,7 +147,8 @@ services:
       RESEND_BASE_URL: "http://fake-resend:8080"
       EMAIL_DOMAIN: "mairie360.local"
       EMAIL_SENDER_NAME: "Mairie 360 (test)"
-      RATE_LIMIT_PER_SECOND: "0"
+      # The authentication routes have their own limiter: the gates sign in as a few users.
+      RATE_LIMIT_ENABLED: "false"
     expose:
       - "3000"
     networks:
@@ -214,6 +215,8 @@ services:
       API_DOCS_ENABLED: "true"
       # The journeys replay hundreds of calls as a few users: no per-user quota.
       RATE_LIMIT_PER_SECOND: "0"
+      # Core has the same limiter on its password and second-factor routes.
+      RATE_LIMIT_ENABLED: "false"
     expose:
       - "3000"
     networks:

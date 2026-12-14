@@ -136,7 +136,7 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.openapi).to.be.a('string');",
                   "    pm.expect(body.paths).to.have.property('/me');",
-                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'no sign-in route').to.eql([]);",
+                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'session renewal and sign-out only, no sign-in route').to.have.members(['/auth/refresh', '/auth/logout']);",
                   "});"
                 ]
               }
