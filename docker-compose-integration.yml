@@ -215,8 +215,6 @@ services:
       API_DOCS_ENABLED: "true"
       # The journeys replay hundreds of calls as a few users: no per-user quota.
       RATE_LIMIT_PER_SECOND: "0"
-      # Core has the same limiter on its password and second-factor routes.
-      RATE_LIMIT_ENABLED: "false"
     expose:
       - "3000"
     networks:

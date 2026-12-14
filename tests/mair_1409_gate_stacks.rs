@@ -18,7 +18,6 @@ fn service(file: &str, name: &str) -> String {
 #[test]
 fn mair_1409_the_gate_stacks_switch_off_the_upstream_rate_limits() {
     for file in [
-        "docker-compose-integration.yml",
         "docker-compose-security.yml",
         "docker-compose-performance.yml",
     ] {
@@ -29,4 +28,19 @@ fn mair_1409_the_gate_stacks_switch_off_the_upstream_rate_limits() {
             );
         }
     }
+}
+
+/// The newman journey of MAIR-746 spends Core's password-check budget and expects the `429`.
+#[test]
+fn mair_1409_the_integration_stack_keeps_the_core_rate_limit_it_tests() {
+    let file = "docker-compose-integration.yml";
+    assert!(service(file, "auth").contains("RATE_LIMIT_ENABLED: \"false\""));
+    assert!(!service(file, "mairie360-api").contains("RATE_LIMIT_ENABLED"));
+}
+
+/// The process probe was measured at 49 to 61 ms under the same load on two CI runners: a 50 ms budget failed at random.
+#[test]
+fn mair_1409_the_health_probe_budget_leaves_room_for_a_shared_runner() {
+    let script = std::fs::read_to_string("load-test.js").unwrap();
+    assert!(script.contains("if (op === 'GET /health') return 100;"));
 }
