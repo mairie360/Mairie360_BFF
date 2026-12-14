@@ -41,6 +41,57 @@ pub fn sign(key: &SigningKey, header: &Value, claims: &Value) -> String {
     )
 }
 
+/// Decoded JOSE header and claims of a `Bearer <jwt>` value; panics on any other shape.
+pub fn bearer_parts(value: &str) -> (Value, Value) {
+    let token = value.strip_prefix("Bearer ").expect("a Bearer value");
+    let mut parts = token.split('.');
+    let mut decode = |what: &str| -> Value {
+        let part = parts.next().unwrap_or_else(|| panic!("a JWT {what}"));
+        serde_json::from_slice(
+            &URL_SAFE_NO_PAD
+                .decode(part)
+                .unwrap_or_else(|_| panic!("a base64url {what}")),
+        )
+        .unwrap_or_else(|_| panic!("a JSON {what}"))
+    };
+    let header = decode("header");
+    let claims = decode("payload");
+    (header, claims)
+}
+
+/// Asserts that `actual` carries the session of `expected`: the same JOSE header and claims, `exp` aside, which may
+/// differ by a few seconds when the two tokens were signed at different instants (a token whose expiry follows the
+/// clock); each `exp` must still be a timestamp within a minute of the other.
+#[allow(dead_code)]
+pub fn assert_same_session(actual: &str, expected: &str) {
+    let (actual_header, mut actual_claims) = bearer_parts(actual);
+    let (expected_header, mut expected_claims) = bearer_parts(expected);
+    assert_eq!(
+        actual_header, expected_header,
+        "JOSE header of the forwarded session"
+    );
+    let actual_exp = actual_claims
+        .as_object_mut()
+        .unwrap()
+        .remove("exp")
+        .and_then(|exp| exp.as_i64())
+        .expect("an exp");
+    let expected_exp = expected_claims
+        .as_object_mut()
+        .unwrap()
+        .remove("exp")
+        .and_then(|exp| exp.as_i64())
+        .expect("an exp");
+    assert!(
+        (actual_exp - expected_exp).abs() <= 60,
+        "exp {actual_exp} is not within a minute of {expected_exp}"
+    );
+    assert_eq!(
+        actual_claims, expected_claims,
+        "claims of the forwarded session"
+    );
+}
+
 /// Expiry of the test tokens (2100-01-01): a fixed instant, so that two tokens of the same user and role are equal and
 /// a test can compare the token an upstream received with a fresh one.
 const TOKEN_EXPIRY: u64 = 4_102_444_800;
