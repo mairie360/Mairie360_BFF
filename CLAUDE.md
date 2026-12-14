@@ -223,7 +223,7 @@ liquibase, the five per-module API images (`core-api`, `project-api`, ...), a fa
 `-security.yml`, `-performance.yml`) run `auth-api` and the single business API `mairie360-api` instead, with the five
 `<SERVICE>_URL` pointing to it. The `*_test.sh` scripts still pass `.npmrc` and `NODE_AUTH_TOKEN` as build secrets,
 which the Rust images do not use. Node is still needed on the host for `stack_secrets.sh` (`sign_jwt_file`) and
-`scripts/select-modules.sh`.
+`scripts/select-modules.sh` / `scripts/test-modules.sh`.
 
 ## Tests
 
@@ -283,8 +283,12 @@ observe the bug, and say why in the PR.
 
 `security_test.sh` / `performance_test.sh` clone `mairie360/CICD` into `cicd-repo/` (gitignored) at the pinned
 `cicd_version` (`CICD_VERSION=<branch>` overrides it). Both run **module by module** (`scripts/select-modules.sh`,
-`scripts/test-modules.mjs`: the contract cut per module; `TEST_MODULES=all` or a comma list, otherwise the modules
-changed since the last release tag). A change under `src/routes/<module>/` tests that module again (and the user
+`scripts/test-modules.mjs`: the contract cut per module; `TEST_MODULES=all` or a comma / space list, otherwise the
+modules changed since the last release tag). The choice is `select_test_modules` of `scripts/module-selection.sh`, also
+sourced by `scripts/test-modules.sh zap|k6` (MAIR-1406): it prints those modules one per line (nothing else on stdout,
+no file written, no `npm ci`), and the staging promotion of mairie360/CICD runs one ZAP and one k6 job per printed
+module with `TEST_MODULES=<module>`; an empty list skips the gate. `tests/test_modules_script.rs` holds the listing to
+the scripts' selection. A change under `src/routes/<module>/` tests that module again (and the user
 module for a project change: it reads Project API in process); any other change under `src/`, `Cargo.toml` or
 `Cargo.lock` tests every module.
 
