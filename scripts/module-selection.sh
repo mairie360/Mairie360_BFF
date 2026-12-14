@@ -31,7 +31,9 @@ select_test_modules() {
     if [ -z "$base_ref" ]; then
       # The promotion checks one commit out: fetch the tags and the history a diff needs, when the remote allows it.
       git fetch --quiet --tags --unshallow origin 2>/dev/null || git fetch --quiet --tags origin 2>/dev/null || true
-      base_ref="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
+      # `HEAD^`: a commit that carries a release tag itself (a re-promoted release) is compared with the release
+      # before it, never with itself, which would select nothing and skip the gates.
+      base_ref="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
     fi
     # Captured first: in a pipeline a failing `node` (unknown ref) would be hidden by `tr`, and no module would be tested.
     if [ -n "$base_ref" ] && changed="$(node scripts/test-modules.mjs changed "$base_ref" "$TEST_KIND" 2>/dev/null)"; then

@@ -261,6 +261,29 @@ fn mair_1406_test_modules_sh_counts_the_changes_since_the_last_release_tag() {
 }
 
 /// Sources `scripts/select-modules.sh` like the test scripts do and prints MODULES then the files of SPEC_DIR.
+#[test]
+fn mair_1406_test_modules_sh_compares_a_tagged_commit_with_the_release_before_it() {
+    // A promoted commit that carries a release tag itself must not be compared with itself: nothing would be
+    // selected and both gates would be skipped without testing anything.
+    let repo = throwaway_repo("tagged-head");
+    git(&repo.0, &["tag", "v1.0.0"]);
+    for file in ["src/routes/settings/mod.rs", "src/routes/dashboard/mod.rs"] {
+        let path = repo.0.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "change\n").unwrap();
+    }
+    git(&repo.0, &["add", "."]);
+    git(&repo.0, &["commit", "--quiet", "-m", "change"]);
+    git(&repo.0, &["tag", "v1.1.0"]);
+    let output = run(&repo.0, "bash", &["scripts/test-modules.sh", "zap"], &[]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(lines(&output), ["dashboard", "settings"]);
+}
+
 fn select(kind: &str, modules: &str, tmp: &TempDir) -> Output {
     let script = r#"source ./scripts/select-modules.sh >/dev/null
 printf 'MODULES=%s\n' "$MODULES"
