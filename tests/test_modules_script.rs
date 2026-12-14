@@ -398,3 +398,38 @@ fn mair_1406_the_scripts_and_the_listing_read_the_same_selection() {
     assert!(read("scripts/select-modules.sh").contains("source ./scripts/module-selection.sh"));
     assert!(read("scripts/test-modules.sh").contains("source ./scripts/module-selection.sh"));
 }
+
+#[test]
+fn mair_1406_test_modules_refuses_a_list_with_an_unmatched_quote() {
+    // `xargs` prints `calendar` before it rejects the quote: the run must not go on with half of the list.
+    let tmp = TempDir::new("quote");
+    let output = select("zap", "calendar,agenda'", &tmp);
+    assert!(!output.status.success(), "{}", stdout(&output));
+    assert!(
+        !stdout(&output).contains("MODULES=calendar"),
+        "{}",
+        stdout(&output)
+    );
+}
+
+#[test]
+fn mair_1406_test_modules_sh_fails_when_the_module_listing_fails() {
+    // A listing that cannot run must fail the matrix job, not print an empty list that skips the gates.
+    let repo = throwaway_repo("listing-fails");
+    let tmp = TempDir::new("listing-fails-tmpdir");
+    fs::write(
+        repo.0.join("scripts/test-modules.mjs"),
+        "process.exit(3);\n",
+    )
+    .unwrap();
+    for kind in ["zap", "k6"] {
+        let output = run(
+            &repo.0,
+            "bash",
+            &["scripts/test-modules.sh", kind],
+            &[("TMPDIR", tmp.0.to_str().unwrap())],
+        );
+        assert!(!output.status.success(), "{kind}: {}", stdout(&output));
+        assert_eq!(stdout(&output).trim(), "", "{kind}");
+    }
+}

@@ -18,10 +18,18 @@ select_test_modules() {
     zap | k6) ;;
     *) echo "TEST_KIND must be zap or k6, not '${TEST_KIND:-}'" >&2; return 1 ;;
   esac
-  ALL_MODULES="$(node scripts/test-modules.mjs list | tr '\n' ' ')" || return 1
+  # Captured before `tr`: in a pipeline a failing `node` would be hidden, leaving an empty list that skips the gates.
+  local listed
+  listed="$(node scripts/test-modules.mjs list)" || return 1
+  ALL_MODULES="$(printf '%s' "$listed" | tr '\n' ' ')"
   ALL_MODULES="${ALL_MODULES% }"
+  if [ -z "$ALL_MODULES" ]; then
+    echo "scripts/test-modules.mjs listed no module" >&2
+    return 1
+  fi
   local requested
-  requested="$(printf '%s' "${TEST_MODULES:-}" | tr ',' ' ' | xargs)"
+  # `xargs` fails on an unmatched quote after printing what came before it: refuse the list instead of half of it.
+  requested="$(printf '%s' "${TEST_MODULES:-}" | tr ',' ' ' | xargs)" || return 1
   if [ "$requested" = "all" ]; then
     MODULES="$ALL_MODULES"
   elif [ -n "$requested" ]; then
