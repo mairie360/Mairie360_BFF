@@ -9,7 +9,7 @@ use actix_web::test::TestRequest;
 use mairie360_bffs_lib::session::{thumbprint, SESSION_JWT_AUDIENCE, SESSION_JWT_ISSUER};
 use serde_json::{json, Value};
 use serial_test::serial;
-use support::{assert_contract, bearer, sign, signing_key};
+use support::{assert_contract, assert_same_session, bearer, sign, signing_key};
 use upstreams::{
     answer, calls_to, default, json, no_store, rate_limited, received, send, text_error, with_vars,
     UNREACHABLE,
@@ -398,11 +398,56 @@ async fn the_bootstrap_aggregates_the_five_core_reads() {
     let calls = received(&server).await;
     assert_eq!(calls.len(), 5);
     for call in &calls {
-        assert_eq!(
+        // The session is compared by its claims: the expected token is signed later, and its clock-based `exp` can be
+        // one second apart from the one the request carried (MAIR-1409).
+        assert_same_session(
             call.headers.get("authorization").unwrap().to_str().unwrap(),
-            with_sid(&json!(SID))
+            &with_sid(&json!(SID)),
         );
     }
+}
+
+/// `with_sid` with an explicit expiry, to build two tokens of one session signed at different instants.
+fn with_sid_expiring(sid: &Value, exp: i64) -> String {
+    let key = signing_key();
+    let token = sign(
+        &key,
+        &json!({"alg": "EdDSA", "typ": "JWT", "kid": thumbprint(&key.verifying_key())}),
+        &json!({"sub": "2", "role": "User", "sid": sid, "exp": exp, "iss": SESSION_JWT_ISSUER, "aud": SESSION_JWT_AUDIENCE}),
+    );
+    format!("Bearer {token}")
+}
+
+#[test]
+fn mair_1409_a_session_signed_a_second_later_is_the_same_session() {
+    let exp = chrono::Utc::now().timestamp() + 3600;
+    let sent = with_sid_expiring(&json!(SID), exp);
+    let expected = with_sid_expiring(&json!(SID), exp + 1);
+    assert_ne!(
+        sent, expected,
+        "the two strings differ, as when a second ticks between them"
+    );
+    assert_same_session(&sent, &expected);
+}
+
+#[test]
+#[should_panic(expected = "claims of the forwarded session")]
+fn mair_1409_another_session_is_still_told_apart() {
+    let exp = chrono::Utc::now().timestamp() + 3600;
+    assert_same_session(
+        &with_sid_expiring(&json!(OTHER), exp),
+        &with_sid_expiring(&json!(SID), exp),
+    );
+}
+
+#[test]
+#[should_panic(expected = "within a minute")]
+fn mair_1409_an_expiry_far_from_the_expected_one_is_refused() {
+    let exp = chrono::Utc::now().timestamp() + 3600;
+    assert_same_session(
+        &with_sid_expiring(&json!(SID), exp + 3600),
+        &with_sid_expiring(&json!(SID), exp),
+    );
 }
 
 #[actix_web::test]
