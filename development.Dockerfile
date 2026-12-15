@@ -1,7 +1,7 @@
 # Image of the local stacks: integration_test.sh, security_test.sh and performance_test.sh build it as
 # bff-mairie360:local when IMAGE_REF is empty, and docker-compose.yml rebuilds it when src/ changes. Same build as the
 # production `Dockerfile` (release profile: the k6 stack measures the real binary).
-FROM rust:1.100-alpine3.23@sha256:d8509021177bfdf8037cbcbfbbf18e7e99e4f0664e5a1ac66833c35fee7ac74a AS builder
+FROM rust:1.100-alpine3.23@sha256:b9b9d6f45c5f82e9e4fa064028381e9fda9092f38dd880f90d5471355b4711ee AS builder
 
 # curl: the build script of utoipa-swagger-ui downloads the Swagger UI assets.
 RUN apk add --no-cache musl-dev git curl
@@ -18,7 +18,7 @@ COPY src src
 COPY contracts contracts
 RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mairie360
 
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache curl && adduser -D -H -u 10001 bff
 COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
 USER 10001:10001
