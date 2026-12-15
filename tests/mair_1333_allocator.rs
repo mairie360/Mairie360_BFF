@@ -36,9 +36,16 @@ fn mair_1333_mimalloc_is_a_runtime_dependency() {
 #[test]
 fn mair_1333_the_image_stays_on_alpine_musl() {
     let dockerfile = include_str!("../Dockerfile");
-    assert!(
-        dockerfile.contains("FROM rust:1.100-alpine"),
-        "{dockerfile}"
-    );
+    // Any Rust version, as long as the builder is the Alpine (musl) image: Renovate moves the version.
+    let builder = dockerfile
+        .lines()
+        .find(|line| line.starts_with("FROM rust:"))
+        .expect("a rust builder stage");
+    let tag = builder
+        .trim_start_matches("FROM rust:")
+        .split(['@', ' '])
+        .next()
+        .unwrap_or_default();
+    assert!(tag.contains("-alpine"), "{builder}");
     assert!(dockerfile.contains("\nFROM alpine:"), "{dockerfile}");
 }
