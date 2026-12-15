@@ -719,6 +719,75 @@ async fn assignees_of_an_administrator_read_the_whole_directory_and_of_a_lone_us
 
 #[actix_web::test]
 #[serial]
+async fn mair_1334_the_assignable_list_is_shared_by_scope_not_kept_per_caller() {
+    with_upstream(|server| async move {
+        mount_calendar(&server, vec![], vec![], 42).await;
+        let second_admin = calendar::Person {
+            id: 10,
+            email: "admin2@mairie.test",
+            ..ADMIN
+        };
+        let other_group = calendar::Person {
+            id: 11,
+            groups: &[2],
+            ..ALICE
+        };
+        let bob = calendar::Person {
+            id: 12,
+            email: "bob@mairie.test",
+            ..ALICE
+        };
+        server
+            .register(
+                wiremock::Mock::given(wiremock::matchers::method("GET"))
+                    .and(wiremock::matchers::path("/api/v1/user/"))
+                    .respond_with(Directory {
+                        people: vec![ADMIN, ALICE, MARIE, second_admin, other_group, bob],
+                        delay: Duration::ZERO,
+                    }),
+            )
+            .await;
+        let count = |queries: &[String], wanted: &str| {
+            queries.iter().filter(|query| *query == wanted).count()
+        };
+
+        // Two administrators: one read of the whole directory.
+        let first = get("/calendar/assignees", ADMIN.id).await;
+        let second = get("/calendar/assignees", second_admin.id).await;
+        assert_eq!((first.status, second.status), (200, 200));
+        assert_eq!(first.body, second.body);
+        assert_eq!(first.body.as_array().unwrap().len(), 6);
+        assert_eq!(count(&directory_queries(&server).await, ""), 1);
+
+        // Two callers of the same role and groups: one read of that group. Another role (a
+        // Responsable) or another group: a read of its own.
+        assert_eq!(get("/calendar/assignees", ALICE.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", bob.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", MARIE.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", other_group.id).await.status, 200);
+        let queries = directory_queries(&server).await;
+        assert_eq!(
+            (
+                count(&queries, "group_ids=1"),
+                count(&queries, "group_ids=2")
+            ),
+            (2, 1),
+            "{queries:?}"
+        );
+
+        // Every calendar write clears the cache: the shared lists are read again.
+        clear_directory_cache();
+        assert_eq!(
+            get("/calendar/assignees", second_admin.id).await.status,
+            200
+        );
+        assert_eq!(count(&directory_queries(&server).await, ""), 2);
+    })
+    .await;
+}
+
+#[actix_web::test]
+#[serial]
 async fn an_unknown_caller_is_refused_with_a_401() {
     with_upstream(|server| async move {
         mount_all(&server, vec![], vec![]).await;
