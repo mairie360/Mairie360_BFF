@@ -101,7 +101,7 @@ services:
   # Fake Resend API (MAIR-552): answers the e-mails Core sends for POST /auth/forgot_password
   # (tests/fake-resend/README.md).
   fake-resend:
-    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     container_name: bff-mairie360-gdpr-fake-resend
     command: ["--port", "8080", "--global-response-templating"]
     volumes:
