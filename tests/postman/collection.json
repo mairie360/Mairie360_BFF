@@ -136,7 +136,7 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.openapi).to.be.a('string');",
                   "    pm.expect(body.paths).to.have.property('/me');",
-                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'no sign-in route').to.eql([]);",
+                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'session renewal and sign-out only, no sign-in route').to.have.members(['/auth/refresh', '/auth/logout']);",
                   "});"
                 ]
               }
@@ -25310,6 +25310,54 @@
           "response": []
         },
         {
+          "name": "MAIR-1375 The list previews the latest message without opening the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search={{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{run_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The group line carries the message just posted\", function () {",
+                  "    const conversations = pm.response.json().conversations;",
+                  "    pm.expect(conversations.map((c) => c.id)).to.eql([pm.environment.get('group_id')]);",
+                  "    pm.expect(conversations[0].lastMessage).to.eql(`Hello group ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(conversations[0].lastMessageAt).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "The list is paged",
           "request": {
             "method": "GET",
@@ -34624,6 +34672,396 @@
                   "});",
                   "pm.test(\"The count of the month is back to its value before the event\", function () {",
                   "    pm.expect(pm.response.json().metrics.eventsThisMonth).to.eql(Number(pm.environment.get('events_month_before')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MAIR-1419 ATP acceptance: dashboard deadline and participants listed once",
+      "item": [
+        {
+          "name": "MAIR-1419 Create a project with a deadline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman ATP deadline {{run_id}}\",\n  \"description\": \"\",\n  \"status\": \"todo\",\n  \"priority\": \"low\",\n  \"responsibleId\": \"\",\n  \"assigneeIds\": [],\n  \"labels\": [],\n  \"dueDate\": \"2031-09-30\",\n  \"groupId\": \"group-4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The project carries its deadline\", function () {",
+                  "    const project = pm.response.json().project;",
+                  "    pm.environment.set('atp_project_id', project.id);",
+                  "    pm.expect(project.dueDate.slice(0, 10)).to.eql('2031-09-30');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 Add a task due before the deadline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{atp_project_id}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{atp_project_id}}",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman ATP task {{run_id}}\",\n  \"status\": \"todo\",\n  \"priority\": \"low\",\n  \"responsibleId\": \"\",\n  \"assigneeIds\": [],\n  \"labels\": [],\n  \"dueDate\": \"2031-01-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 The dashboard shows the project's own deadline and status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "// MAIR-1419 (F20): the deadline used to be the earliest deadline of the tasks (2031-01-10 here), or today",
+                  "// when no task had one.",
+                  "pm.test(\"The recent project is listed with its deadline, not a task's, and still to do\", function () {",
+                  "    const title = `Newman ATP deadline ${pm.environment.get('run_id')}`;",
+                  "    const project = pm.response.json().projects.find((entry) => entry.title === title);",
+                  "    pm.expect(project, 'project').to.be.an('object');",
+                  "    pm.expect(project.dueDate).to.eql('2031-09-30');",
+                  "    pm.expect(project.status).to.eql('todo');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 Delete the project with a deadline",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{atp_project_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{atp_project_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 Create an event with guests, one of them requested twice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman ATP event {{run_id}}\",\n  \"date\": \"2030-08-20\",\n  \"startTime\": \"09:00\",\n  \"endTime\": \"10:00\",\n  \"category\": \"meeting\",\n  \"service\": \"direction\",\n  \"location\": \"Town hall\",\n  \"description\": \"Event created by the integration tests\",\n  \"assigneeIds\": [\n    \"user-{{agent_user_id}}\",\n    \"user-{{responsable_user_id}}\",\n    \"user-{{responsable_user_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Each participant is listed once\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('atp_event_id', String(body.id));",
+                  "    const ids = body.assignees.map((person) => person.id);",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    pm.expect(ids).to.have.members([`user-${pm.environment.get('agent_user_id')}`, `user-${pm.environment.get('responsable_user_id')}`]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 The calendar lists each participant of the event once",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/bootstrap?from=2030-08-01&to=2030-08-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "bootstrap"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2030-08-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2030-08-31"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "// « À venir » shows the assignees of the events of the calendar bootstrap.",
+                  "pm.test(\"The event is listed with its two participants, each once\", function () {",
+                  "    const event = pm.response.json().events.find((entry) => String(entry.id) === pm.environment.get('atp_event_id'));",
+                  "    pm.expect(event, 'event').to.be.an('object');",
+                  "    const ids = event.assignees.map((person) => person.id);",
+                  "    pm.expect(ids).to.have.members([`user-${pm.environment.get('agent_user_id')}`, `user-${pm.environment.get('responsable_user_id')}`]);",
+                  "    pm.expect(new Set(event.assigneeIds).size).to.eql(event.assigneeIds.length);",
+                  "    pm.expect(event.assigneeIds.length).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 The invited Responsable sees each participant once",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_responsable}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/events/{{atp_event_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "events",
+                "{{atp_event_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The detail lists the two participants, each once\", function () {",
+                  "    const ids = pm.response.json().assignees.map((person) => person.id);",
+                  "    pm.expect(ids.length).to.eql(2);",
+                  "    pm.expect(new Set(ids).size).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1419 Delete the event with guests",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/events/{{atp_event_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "events",
+                "{{atp_event_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
                   "});"
                 ]
               }

@@ -5,12 +5,13 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Garde cicd_version aligné avec le tag mairie360/CICD utilisé par le workflow réutilisable",
-      "fileMatch": [
-        "^\\.github/workflows/(cicd|promote-staging|promote-prod|gdpr-pr)\\.yml$"
+      "description": "Keep the cicd_version inputs and the actions checkout ref on the same mairie360/CICD commit and tag as the reusable workflow refs (bumped by the github-actions manager)",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/(cicd|promote-staging|promote-prod|gdpr-pr|auto-approve|nightly-gates)\\.yml$/"
       ],
       "matchStrings": [
-        "cicd_version:\\s*[\"']?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)[\"']?"
+        "cicd_version:\\s*\"(?<currentDigest>[a-f0-9]{40})\"\\s*#\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)",
+        "repository:\\s*mairie360/CICD\\s*\\n\\s*ref:\\s*(?<currentDigest>[a-f0-9]{40})\\s*#\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "mairie360/CICD",
       "datasourceTemplate": "github-tags"

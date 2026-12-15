@@ -107,9 +107,15 @@ fn member_count_label(count: i64) -> String {
     format!("{count} {}", if count > 1 { "membres" } else { "membre" })
 }
 
-/// A conversation as the list shows it; `last` is its latest message (content, date) when known.
+/// A conversation as the list shows it; `last` is its latest message (content, date) when the caller knows it,
+/// otherwise the one the Message API sent with the chat.
 #[must_use]
 pub fn conversation_of(chat: &ChatView, last: Option<(&str, &str)>) -> Value {
+    let last = last.or_else(|| {
+        chat.last_message
+            .as_deref()
+            .zip(chat.last_message_at.as_deref())
+    });
     let mut conversation = Map::new();
     conversation.insert("id".into(), json!(public_chat_id(chat.id)));
     if let Some((content, created_at)) = last {
@@ -804,6 +810,7 @@ pub async fn create_group(name: &str, member_ids: &[InputId], ctx: &Ctx) -> Http
         contact_id: None,
         member_count: i64::try_from(everyone.len()).unwrap_or(i64::MAX),
         unread_count: 0,
+        ..ChatView::default()
     };
     Ok(conversation_of(&chat, None))
 }
@@ -1436,6 +1443,7 @@ mod tests {
             contact_id: None,
             member_count: 8,
             unread_count: 2,
+            ..ChatView::default()
         };
         let value = conversation_of(&group, None);
         assert_eq!(value["department"], "8 membres");
@@ -1450,5 +1458,36 @@ mod tests {
         assert_eq!(value["name"], "Utilisateur 9");
         assert_eq!(value["contactId"], "user-9");
         assert_eq!(value["lastMessage"], "hi");
+    }
+
+    #[test]
+    fn mair_1375_a_chat_of_the_list_keeps_the_latest_message_the_api_sent() {
+        let chat = ChatView {
+            id: 3,
+            name: "Projet autoroute".into(),
+            kind: "group".into(),
+            member_count: 8,
+            last_message: Some("Le dossier est prêt".into()),
+            last_message_at: Some("2026-09-15T09:01:00Z".into()),
+            ..ChatView::default()
+        };
+        let value = conversation_of(&chat, None);
+        assert_eq!(value["lastMessage"], "Le dossier est prêt");
+        assert_eq!(value["lastMessageAt"], "2026-09-15T09:01:00Z");
+        // A message the caller just read or sent wins over the list's one.
+        let value = conversation_of(&chat, Some(("hi", "2026-09-16T09:00:00Z")));
+        assert_eq!(value["lastMessage"], "hi");
+    }
+
+    #[test]
+    fn mair_1375_a_chat_without_message_has_no_preview_keys() {
+        let chat = ChatView {
+            id: 3,
+            kind: "group".into(),
+            ..ChatView::default()
+        };
+        let value = conversation_of(&chat, None);
+        assert!(value.get("lastMessage").is_none());
+        assert!(value.get("lastMessageAt").is_none());
     }
 }
