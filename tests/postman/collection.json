@@ -136,7 +136,7 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.openapi).to.be.a('string');",
                   "    pm.expect(body.paths).to.have.property('/me');",
-                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'no sign-in route').to.eql([]);",
+                  "    pm.expect(Object.keys(body.paths).filter((route) => route.startsWith('/auth')), 'session renewal and sign-out only, no sign-in route').to.have.members(['/auth/refresh', '/auth/logout']);",
                   "});"
                 ]
               }
@@ -25302,6 +25302,54 @@
                   "    const conversations = pm.response.json().conversations;",
                   "    pm.expect(conversations.map((c) => c.id)).to.eql([pm.environment.get('group_id')]);",
                   "    pm.expect(conversations[0].memberCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1375 The list previews the latest message without opening the group",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations?search={{run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{run_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The group line carries the message just posted\", function () {",
+                  "    const conversations = pm.response.json().conversations;",
+                  "    pm.expect(conversations.map((c) => c.id)).to.eql([pm.environment.get('group_id')]);",
+                  "    pm.expect(conversations[0].lastMessage).to.eql(`Hello group ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(conversations[0].lastMessageAt).to.be.a(\"string\").and.not.empty;",
                   "});"
                 ]
               }
