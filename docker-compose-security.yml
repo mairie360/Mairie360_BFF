@@ -75,7 +75,7 @@ services:
       - backend
 
   seeder:
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     container_name: bff-mairie360-sec-seeder
     depends_on:
       liquibase:
@@ -110,7 +110,7 @@ services:
   # Fake Resend API (MAIR-552): answers the e-mails Core sends for POST /auth/forgot_password
   # (tests/fake-resend/README.md).
   fake-resend:
-    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     container_name: bff-mairie360-sec-fake-resend
     command: ["--port", "8080", "--global-response-templating"]
     volumes:
@@ -157,7 +157,8 @@ services:
       RESEND_BASE_URL: "http://fake-resend:8080"
       EMAIL_DOMAIN: "mairie360.local"
       EMAIL_SENDER_NAME: "Mairie 360 (test)"
-      RATE_LIMIT_PER_SECOND: "0"
+      # The authentication routes have their own limiter: the gates sign in as a few users.
+      RATE_LIMIT_ENABLED: "false"
     expose:
       - "3000"
     networks:
@@ -165,7 +166,7 @@ services:
 
   # The image is distroless: this sidecar polls its /ready, and the merged API waits for it.
   auth-ready:
-    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: bff-mairie360-sec-auth-ready
     depends_on:
       auth:
@@ -224,13 +225,15 @@ services:
       API_DOCS_ENABLED: "true"
       # The journeys replay hundreds of calls as a few users: no per-user quota.
       RATE_LIMIT_PER_SECOND: "0"
+      # Core has the same limiter on its password and second-factor routes.
+      RATE_LIMIT_ENABLED: "false"
     expose:
       - "3000"
     networks:
       - backend
 
   mairie360-api-ready:
-    image: curlimages/curl:latest@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:latest@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     container_name: bff-mairie360-sec-mairie360-api-ready
     depends_on:
       mairie360-api:
@@ -278,7 +281,7 @@ services:
       start_period: 40s
 
   security-scan:
-    image: zaproxy/zap-stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+    image: zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     container_name: bff-mairie360-sec-zap
     depends_on:
       bff-mairie360:
