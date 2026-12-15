@@ -95,6 +95,20 @@ fn relayed(body: &Map<String, Value>, fields: &[Field]) -> Map<String, Value> {
         .collect()
 }
 
+/// The parts of an answer of the authentication API that [`session_answer`] reads. A macro, not a function: the
+/// answer is a `reqwest::Response` of the lib's reqwest, which this crate cannot name while the two versions differ.
+macro_rules! session_parts {
+    ($answer:expr) => {{
+        let answer = $answer;
+        let authorization = answer
+            .headers()
+            .get(reqwest::header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        (authorization, answer.bytes().await.ok())
+    }};
+}
+
 /// 400 (invalid token), 401 (unknown, expired, revoked or reused token) and 409 (renewed a moment ago by another tab)
 /// are relayed, a 429 with its `Retry-After`; anything else is a 502.
 async fn refresh(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {
@@ -105,7 +119,7 @@ async fn refresh(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpR
         .send()
         .await
         .map_err(|error| upstream_error(AUTH_API, &error, &[400, 401, 409]))?;
-    session_answer(answer).await
+    session_answer(session_parts!(answer))
 }
 
 /// 400 (malformed code) and 401 (unknown, expired or already exchanged code) are relayed, a 429 with its
@@ -118,21 +132,19 @@ async fn exchange(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<Http
         .send()
         .await
         .map_err(|error| upstream_error(AUTH_API, &error, &[400, 401]))?;
-    session_answer(answer).await
+    session_answer(session_parts!(answer))
 }
 
 /// A session of the authentication API: the JWT in `Authorization`, a non-empty `refresh_token` in the body; anything
 /// else is a 502.
-async fn session_answer(answer: reqwest::Response) -> HttpResult<HttpResponse> {
-    let authorization = answer
-        .headers()
-        .get(reqwest::header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
+fn session_answer(
+    (authorization, body): (Option<String>, Option<impl AsRef<[u8]>>),
+) -> HttpResult<HttpResponse> {
+    let authorization = authorization
         .filter(|value| value.starts_with("Bearer ") && value.len() > "Bearer ".len())
-        .map(str::to_owned)
         .ok_or_else(invalid_answer)?;
-    let bytes = answer.bytes().await.map_err(|_| invalid_answer())?;
-    let rotated = serde_json::from_slice::<Value>(&bytes)
+    let body = body.ok_or_else(invalid_answer)?;
+    let rotated = serde_json::from_slice::<Value>(body.as_ref())
         .ok()
         .and_then(|renewed| renewed.get("refresh_token").cloned())
         .filter(|token| token.as_str().is_some_and(|token| !token.is_empty()))
