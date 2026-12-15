@@ -623,10 +623,11 @@ async fn revoke_other_sessions(
 }
 
 /// `POST /settings/password`: Core checks the current password (its 429 is relayed with `Retry-After`), stores the
-/// new one and ends every other session. Not retried: a retry would spend another password check.
+/// new one and ends every other session. Not retried: a retry would spend another password check. A new password
+/// equal to the current one or to a recent one is Core's 409 (`password_reused`, MAIR-1419), relayed as a `CONFLICT`.
 async fn change_password(session: Session, JsonBody(input): JsonBody) -> HttpResult<HttpResponse> {
     let change = Value::Object(body(schemas::password_change(input.as_ref()))?);
-    core_write(&session, &[400, 401, 403], |api| {
+    core_write(&session, &[400, 401, 403, 409], |api| {
         api.post("/api/v1/user/me/password").json(&change)
     })
     .await?;

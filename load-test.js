@@ -609,7 +609,7 @@ function findUserId(email, data) {
 
 // p(95) budget of an operation, per family.
 function budgetOf({ op, method, path }) {
-  if (op === 'GET /health') return 50; // process probe
+  if (op === 'GET /health') return 100; // process probe: 50 ms flapped from one CI runner to the next (49 to 61 ms)
   if (op === 'GET /check_apis') return 300; // -> the /health of every upstream API
   if (op === 'GET /dashboard/bootstrap') return 1000; // aggregation over the business APIs, project details included
   if (method === 'GET' && path.startsWith('/elearning')) return 600; // Core /me + E-learning reads (catalogue, PDF, stats)

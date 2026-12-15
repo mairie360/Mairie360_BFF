@@ -18492,7 +18492,8 @@
                   ]
                 },
                 "dueDate": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The project's own deadline (`YYYY-MM-DD`), an empty string when none was entered"
                 }
               },
               "required": [
@@ -18516,7 +18517,8 @@
                   "type": "string"
                 },
                 "dueDate": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The task's deadline (an instant), an empty string when it has none"
                 },
                 "priority": {
                   "type": "string",
@@ -53121,7 +53123,7 @@
             "description": "Password changed; every other session of the account is ended"
           },
           "400": {
-            "description": "Missing field, a new password outside 8-255 characters, or equal to the current one",
+            "description": "Missing field, or a new password outside 8-255 characters",
             "content": {
               "application/json": {
                 "schema": {
@@ -53142,6 +53144,16 @@
           },
           "403": {
             "description": "Wrong current password, or an account without password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`password_reused`: the new password is the current one or one of the recent ones (code `CONFLICT`); choose another",
             "content": {
               "application/json": {
                 "schema": {
