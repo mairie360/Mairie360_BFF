@@ -1,7 +1,7 @@
 # Production image of bff-mairie360 (Rust, actix-web). Images are pinned by digest (Renovate bumps tag and digest
 # together). The binary is linked against musl so the runtime is a plain Alpine with curl, which the healthchecks of
 # the compose stacks run (`curl -f http://localhost:4000/health`).
-FROM rust:1.100-alpine3.23@sha256:d8509021177bfdf8037cbcbfbbf18e7e99e4f0664e5a1ac66833c35fee7ac74a AS builder
+FROM rust:1.100-alpine3.23@sha256:b9b9d6f45c5f82e9e4fa064028381e9fda9092f38dd880f90d5471355b4711ee AS builder
 
 # curl: the build script of utoipa-swagger-ui downloads the Swagger UI assets.
 RUN apk add --no-cache musl-dev git curl
@@ -21,8 +21,10 @@ COPY contracts contracts
 RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mairie360
 
 # --- Runtime: non-root, read-only binary.
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
-RUN apk add --no-cache curl && adduser -D -H -u 10001 bff
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+# `apk upgrade` pulls the security fixes the pinned base image does not carry yet (busybox, OpenSSL), so the
+# image passes the Trivy gate of release-dev without waiting for Alpine to republish the tag.
+RUN apk upgrade --no-cache && apk add --no-cache curl && adduser -D -H -u 10001 bff
 COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
 USER 10001:10001
 EXPOSE 4000
