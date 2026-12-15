@@ -262,11 +262,13 @@ fn details_to_bff(event: &EventDetails, tz: Tz) -> BffEvent {
     }
 }
 
-/// The directory entries of `directory` that are members (`ids`), in the directory's order.
+/// The directory entries of `directory` that are members (`ids`), in the directory's order, each person once
+/// (MAIR-1419: a participant must never be listed twice, even when an upstream answer repeats them).
 fn members_of(directory: &[DirectoryUser], ids: &HashSet<i64>) -> Vec<Assignee> {
+    let mut seen = HashSet::new();
     directory
         .iter()
-        .filter(|user| ids.contains(&user.id))
+        .filter(|user| ids.contains(&user.id) && seen.insert(user.id))
         .map(to_assignee)
         .collect()
 }
@@ -870,5 +872,24 @@ mod tests {
         assert_eq!(visibility_to_api(Some("private")), "Private");
         assert_eq!(visibility_to_bff("Hidden"), None);
         assert_eq!(approval_of_validation("other"), None);
+    }
+
+    #[test]
+    fn mair_1419_lists_each_participant_once() {
+        let person = |id: i64| DirectoryUser {
+            id,
+            first_name: format!("Prénom{id}"),
+            last_name: "Nom".to_owned(),
+            email: format!("p{id}@mairie.test"),
+            roles: vec!["User".to_owned()],
+            group_ids: vec![],
+        };
+        let directory = [person(2), person(3), person(2), person(4)];
+        let ids: HashSet<i64> = [2, 3].into_iter().collect();
+        let members: Vec<String> = members_of(&directory, &ids)
+            .into_iter()
+            .map(|assignee| assignee.id)
+            .collect();
+        assert_eq!(members, ["user-2", "user-3"]);
     }
 }
