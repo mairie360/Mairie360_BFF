@@ -719,6 +719,75 @@ async fn assignees_of_an_administrator_read_the_whole_directory_and_of_a_lone_us
 
 #[actix_web::test]
 #[serial]
+async fn mair_1334_the_assignable_list_is_shared_by_scope_not_kept_per_caller() {
+    with_upstream(|server| async move {
+        mount_calendar(&server, vec![], vec![], 42).await;
+        let second_admin = calendar::Person {
+            id: 10,
+            email: "admin2@mairie.test",
+            ..ADMIN
+        };
+        let other_group = calendar::Person {
+            id: 11,
+            groups: &[2],
+            ..ALICE
+        };
+        let bob = calendar::Person {
+            id: 12,
+            email: "bob@mairie.test",
+            ..ALICE
+        };
+        server
+            .register(
+                wiremock::Mock::given(wiremock::matchers::method("GET"))
+                    .and(wiremock::matchers::path("/api/v1/user/"))
+                    .respond_with(Directory {
+                        people: vec![ADMIN, ALICE, MARIE, second_admin, other_group, bob],
+                        delay: Duration::ZERO,
+                    }),
+            )
+            .await;
+        let count = |queries: &[String], wanted: &str| {
+            queries.iter().filter(|query| *query == wanted).count()
+        };
+
+        // Two administrators: one read of the whole directory.
+        let first = get("/calendar/assignees", ADMIN.id).await;
+        let second = get("/calendar/assignees", second_admin.id).await;
+        assert_eq!((first.status, second.status), (200, 200));
+        assert_eq!(first.body, second.body);
+        assert_eq!(first.body.as_array().unwrap().len(), 6);
+        assert_eq!(count(&directory_queries(&server).await, ""), 1);
+
+        // Two callers of the same role and groups: one read of that group. Another role (a
+        // Responsable) or another group: a read of its own.
+        assert_eq!(get("/calendar/assignees", ALICE.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", bob.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", MARIE.id).await.status, 200);
+        assert_eq!(get("/calendar/assignees", other_group.id).await.status, 200);
+        let queries = directory_queries(&server).await;
+        assert_eq!(
+            (
+                count(&queries, "group_ids=1"),
+                count(&queries, "group_ids=2")
+            ),
+            (2, 1),
+            "{queries:?}"
+        );
+
+        // Every calendar write clears the cache: the shared lists are read again.
+        clear_directory_cache();
+        assert_eq!(
+            get("/calendar/assignees", second_admin.id).await.status,
+            200
+        );
+        assert_eq!(count(&directory_queries(&server).await, ""), 2);
+    })
+    .await;
+}
+
+#[actix_web::test]
+#[serial]
 async fn an_unknown_caller_is_refused_with_a_401() {
     with_upstream(|server| async move {
         mount_all(&server, vec![], vec![]).await;
@@ -1946,6 +2015,63 @@ async fn mair_1203_resolves_the_members_of_a_busy_month_in_several_core_calls() 
             ids,
             (0..120).map(|index| 300_001 + index).collect::<Vec<_>>()
         );
+    })
+    .await;
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1419_lists_each_participant_once_even_when_an_upstream_repeats_them() {
+    with_upstream(|server| async move {
+        // Calendar API repeats Alice among the members and Core's directory repeats her entry: she is still listed
+        // once, in « À venir » (bootstrap and period) as in the detail.
+        override_with(
+            &server,
+            "GET",
+            r"^/api/v1/user/$",
+            Directory {
+                people: vec![ADMIN, ALICE, ALICE, MARIE],
+                delay: Duration::ZERO,
+            },
+        )
+        .await;
+        let members = json!([
+            member(ADMIN.id, "validated", "accepted"),
+            member(ALICE.id, "validated", "pending"),
+            member(ALICE.id, "validated", "pending"),
+        ]);
+        mount_all(
+            &server,
+            vec![event_view(5, json!({ "members": members }))],
+            vec![event_details(5, json!({ "members": members }))],
+        )
+        .await;
+        let expected = json!(["user-1", "user-7"]);
+        let ids_of = |event: &Value| -> Value {
+            json!(event["assignees"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|person| person["id"].clone())
+                .collect::<Vec<_>>())
+        };
+        let bootstrap = get(
+            "/calendar/bootstrap?from=2026-09-01&to=2026-09-30",
+            ADMIN.id,
+        )
+        .await;
+        assert_eq!(bootstrap.status, 200);
+        contract("GET", "/calendar/bootstrap", &bootstrap);
+        assert_eq!(ids_of(&bootstrap.body["events"][0]), expected);
+        assert_eq!(bootstrap.body["events"][0]["assigneeIds"], expected);
+        let period = get("/calendar/period?from=2026-09-01&to=2026-09-30", ADMIN.id).await;
+        assert_eq!(period.status, 200);
+        assert_eq!(period.body["events"][0]["assigneeIds"], expected);
+        let detail = get("/calendar/events/5", ADMIN.id).await;
+        assert_eq!(detail.status, 200);
+        contract("GET", "/calendar/events/5", &detail);
+        assert_eq!(ids_of(&detail.body), expected);
+        assert_eq!(detail.body["assigneeIds"], expected);
     })
     .await;
 }

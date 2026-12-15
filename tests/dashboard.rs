@@ -62,7 +62,7 @@ fn project(id: i64, extra: &Value) -> Value {
     let mut project = json!({
         "id": id, "name": format!("Projet {id}"), "description": "", "status": "Active", "tasks_total": 0,
         "tasks_completed": 0, "priority": "Medium", "due_date": null, "members": [], "members_total": 0,
-        "can_manage": false,
+        "can_manage": false, "deadline": null,
     });
     merge(&mut project, extra);
     project
@@ -277,7 +277,7 @@ async fn maps_the_api_answers_to_the_contract() {
     let start = in_hours(26);
     let end = in_hours(27);
     mock_upstreams(&server, Scenario {
-        projects: vec![project(42, &json!({ "name": "Budget participatif", "status": "Suspended", "tasks_total": 4, "tasks_completed": 2, "due_date": "2026-12-01T00:00:00Z" }))],
+        projects: vec![project(42, &json!({ "name": "Budget participatif", "status": "Suspended", "tasks_total": 4, "tasks_completed": 2, "due_date": "2026-12-01T00:00:00Z", "deadline": "2027-03-31" }))],
         total_projects: Some(17),
         tasks: vec![task(2, &json!({ "project_id": 7, "title": "Validation", "due_date": "2026-11-01T00:00:00Z", "priority": "Urgent", "assigned_to": 2 }))],
         events: vec![event(9, &start, &end, &json!({ "name": "Conseil", "location": "Mairie" }))],
@@ -292,7 +292,7 @@ async fn maps_the_api_answers_to_the_contract() {
         assert!(no_store(&headers));
         let (date, time) = utc_to_wall_clock(&start, PARIS_TIME_ZONE);
         assert_eq!(body["userFirstName"], "Alice");
-        assert_eq!(body["projects"], json!([{ "id": "project-42", "title": "Budget participatif", "progress": 50, "status": "review", "dueDate": "2026-12-01T00:00:00Z" }]));
+        assert_eq!(body["projects"], json!([{ "id": "project-42", "title": "Budget participatif", "progress": 50, "status": "review", "dueDate": "2027-03-31" }]));
         assert_eq!(body["tasks"], json!([{ "id": "task-2", "title": "Validation", "dueDate": "2026-11-01T00:00:00Z", "priority": "high", "completed": false, "projectId": "project-7" }]));
         assert_eq!(body["events"], json!([{ "id": 9, "title": "Conseil", "date": date, "startTime": time, "location": "Mairie" }]));
         assert_eq!(body["metrics"]["totalProjects"], 17);
@@ -1143,4 +1143,43 @@ async fn retries_a_transient_failure_of_a_read_once() {
     })
     .await;
     assert_eq!(calls_to(&server, "GET", CATALOG).await.len(), 2);
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1419_shows_the_projects_own_deadline_and_status() {
+    let server = MockServer::start().await;
+    mock_upstreams(&server, Scenario {
+        projects: vec![
+            // The list's `due_date` is the earliest deadline of the tasks: never the project's deadline.
+            project(1, &json!({ "status": "Todo", "due_date": "2026-12-14T00:00:00Z", "deadline": "2027-09-30" })),
+            // No deadline entered and no task deadline: no date is invented (it used to be the current instant).
+            project(2, &json!({ "status": "Review", "due_date": null, "deadline": null })),
+            project(3, &json!({ "status": "Active", "due_date": "2026-12-20T00:00:00Z", "deadline": null })),
+        ],
+        tasks: vec![task(4, &json!({ "assigned_to": 2, "due_date": null }))],
+        ..Scenario::default()
+    })
+    .await;
+    with_vars(&server.uri(), &[], async {
+        let (status, body, _) = bootstrap(Some(&session())).await;
+        assert_eq!(status, 200, "{body}");
+        let rows: Vec<(Value, Value)> = body["projects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| (row["status"].clone(), row["dueDate"].clone()))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (json!("todo"), json!("2027-09-30")),
+                (json!("review"), json!("")),
+                (json!("in-progress"), json!("")),
+            ]
+        );
+        // A task without deadline is not due now: the front reads « Sans échéance ».
+        assert_eq!(body["tasks"][0]["dueDate"], "");
+    })
+    .await;
 }

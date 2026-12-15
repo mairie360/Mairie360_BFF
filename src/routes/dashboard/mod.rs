@@ -7,7 +7,7 @@ use std::cmp::Ordering;
 
 use actix_web::middleware::from_fn;
 use actix_web::{web, HttpResponse};
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Utc};
 use futures_util::FutureExt;
 use mairie360_bffs_lib::auth::no_store;
 use mairie360_bffs_lib::dates::{paris_date_window, parse_instant};
@@ -67,7 +67,10 @@ struct ProjectItem {
     status: String,
     tasks_total: f64,
     tasks_completed: f64,
-    due_date: Option<String>,
+    /// The project's own deadline (`YYYY-MM-DD`, `projects.due_date`), `null` when none was entered. The list's
+    /// `due_date` is the earliest deadline of its tasks, not the project's: never read it as the project's deadline.
+    #[serde(default)]
+    deadline: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -248,11 +251,12 @@ fn calendar_date(value: Option<&str>) -> Option<String> {
     (shape && date.format("%Y-%m-%d").to_string() == value).then(|| value.to_owned())
 }
 
-/// Same vocabulary as the project module, so both pages show the same words.
+/// Same vocabulary as the project module, so both pages show the same words. The dashboard has no `on-hold`: a
+/// suspended project shows as `review`, as in the Express BFF. `Review` used to fall to `todo` (MAIR-1419).
 fn project_status(status: &str) -> &'static str {
     match status {
         "Active" => "in-progress",
-        "Suspended" => "review",
+        "Review" | "Suspended" => "review",
         "Completed" => "done",
         _ => "todo",
     }
@@ -293,10 +297,6 @@ fn commune_name() -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
-fn iso_now(now: DateTime<Utc>) -> String {
-    now.to_rfc3339_opts(SecondsFormat::Millis, true)
-}
-
 /// The caller's events of `period` (Paris days).
 async fn read_events(authorization: &str, period: &Period) -> Result<CalendarPage, HttpError> {
     let (start, end) = calendar_query(period).unwrap_or_default();
@@ -326,7 +326,14 @@ async fn read_tasks(
     read(PROJECT, authorization, "/api/v1/tasks/", &query).await
 }
 
-fn project_rows(page: Option<&ProjectsPage>, now: DateTime<Utc>) -> Vec<Value> {
+/// The deadline of a project row: the project's own deadline, an empty string when none was entered (MAIR-1419). It
+/// used to be the earliest deadline of the project's tasks, and the current instant when no task had one, so the
+/// dashboard showed a date that was not the project's.
+fn project_due_date(project: &ProjectItem) -> String {
+    calendar_date(project.deadline.as_deref()).unwrap_or_default()
+}
+
+fn project_rows(page: Option<&ProjectsPage>) -> Vec<Value> {
     page.map(|page| {
         page.projects
             .iter()
@@ -341,7 +348,7 @@ fn project_rows(page: Option<&ProjectsPage>, now: DateTime<Utc>) -> Vec<Value> {
                     "title": project.name,
                     "progress": number(progress),
                     "status": project_status(&project.status),
-                    "dueDate": project.due_date.clone().unwrap_or_else(|| iso_now(now)),
+                    "dueDate": project_due_date(project),
                 })
             })
             .collect()
@@ -349,7 +356,7 @@ fn project_rows(page: Option<&ProjectsPage>, now: DateTime<Utc>) -> Vec<Value> {
     .unwrap_or_default()
 }
 
-fn task_rows(page: Option<TasksPage>, now: DateTime<Utc>) -> Vec<Value> {
+fn task_rows(page: Option<TasksPage>) -> Vec<Value> {
     let Some(page) = page else {
         return Vec::new();
     };
@@ -368,7 +375,8 @@ fn task_rows(page: Option<TasksPage>, now: DateTime<Utc>) -> Vec<Value> {
             json!({
                 "id": format!("task-{}", js_number(&task.id)),
                 "title": task.title,
-                "dueDate": task.due_date.clone().unwrap_or_else(|| iso_now(now)),
+                // No deadline is an empty string (the front reads « Sans échéance »), never the current instant.
+                "dueDate": task.due_date.clone().unwrap_or_default(),
                 "priority": task_priority(&task.priority),
                 "completed": false,
                 "projectId": format!("project-{}", js_number(&task.project_id)),
@@ -578,8 +586,8 @@ async fn bootstrap(session: Session) -> HttpResult<HttpResponse> {
     let page = projects.as_ref().ok();
     let body = json!({
         "userFirstName": profile.first_name,
-        "projects": project_rows(page, now),
-        "tasks": task_rows(tasks.ok(), now),
+        "projects": project_rows(page),
+        "tasks": task_rows(tasks.ok()),
         "events": event_rows(calendar.as_ref().ok(), &window.to, now),
         "metrics": {
             "totalProjects": page.map(|page| page.total.clone()),
@@ -647,6 +655,26 @@ mod tests {
             assert_eq!(calendar_date(Some(deadline)), None, "{deadline}");
         }
         assert_eq!(calendar_date(None), None);
+    }
+
+    #[test]
+    fn mair_1419_maps_every_project_status_and_reads_the_projects_own_deadline() {
+        assert_eq!(project_status("Todo"), "todo");
+        assert_eq!(project_status("Active"), "in-progress");
+        assert_eq!(project_status("Review"), "review");
+        assert_eq!(project_status("Suspended"), "review");
+        assert_eq!(project_status("Completed"), "done");
+        let project = |deadline: Option<&str>| ProjectItem {
+            id: Number::from(1),
+            name: "Projet".to_owned(),
+            status: "Todo".to_owned(),
+            tasks_total: 0.0,
+            tasks_completed: 0.0,
+            deadline: deadline.map(str::to_owned),
+        };
+        assert_eq!(project_due_date(&project(Some("2027-09-30"))), "2027-09-30");
+        assert_eq!(project_due_date(&project(None)), "");
+        assert_eq!(project_due_date(&project(Some("2027-02-30"))), "");
     }
 
     #[test]
