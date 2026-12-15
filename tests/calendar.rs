@@ -1949,3 +1949,60 @@ async fn mair_1203_resolves_the_members_of_a_busy_month_in_several_core_calls() 
     })
     .await;
 }
+
+#[actix_web::test]
+#[serial]
+async fn mair_1419_lists_each_participant_once_even_when_an_upstream_repeats_them() {
+    with_upstream(|server| async move {
+        // Calendar API repeats Alice among the members and Core's directory repeats her entry: she is still listed
+        // once, in « À venir » (bootstrap and period) as in the detail.
+        override_with(
+            &server,
+            "GET",
+            r"^/api/v1/user/$",
+            Directory {
+                people: vec![ADMIN, ALICE, ALICE, MARIE],
+                delay: Duration::ZERO,
+            },
+        )
+        .await;
+        let members = json!([
+            member(ADMIN.id, "validated", "accepted"),
+            member(ALICE.id, "validated", "pending"),
+            member(ALICE.id, "validated", "pending"),
+        ]);
+        mount_all(
+            &server,
+            vec![event_view(5, json!({ "members": members }))],
+            vec![event_details(5, json!({ "members": members }))],
+        )
+        .await;
+        let expected = json!(["user-1", "user-7"]);
+        let ids_of = |event: &Value| -> Value {
+            json!(event["assignees"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|person| person["id"].clone())
+                .collect::<Vec<_>>())
+        };
+        let bootstrap = get(
+            "/calendar/bootstrap?from=2026-09-01&to=2026-09-30",
+            ADMIN.id,
+        )
+        .await;
+        assert_eq!(bootstrap.status, 200);
+        contract("GET", "/calendar/bootstrap", &bootstrap);
+        assert_eq!(ids_of(&bootstrap.body["events"][0]), expected);
+        assert_eq!(bootstrap.body["events"][0]["assigneeIds"], expected);
+        let period = get("/calendar/period?from=2026-09-01&to=2026-09-30", ADMIN.id).await;
+        assert_eq!(period.status, 200);
+        assert_eq!(period.body["events"][0]["assigneeIds"], expected);
+        let detail = get("/calendar/events/5", ADMIN.id).await;
+        assert_eq!(detail.status, 200);
+        contract("GET", "/calendar/events/5", &detail);
+        assert_eq!(ids_of(&detail.body), expected);
+        assert_eq!(detail.body["assigneeIds"], expected);
+    })
+    .await;
+}

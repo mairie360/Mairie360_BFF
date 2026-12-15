@@ -1477,3 +1477,37 @@ async fn changes_the_password() {
         assert_eq!(calls_to(&server, "POST", PASSWORD).await.len(), 1);
     }
 }
+
+#[actix_web::test]
+#[serial]
+async fn mair_1419_relays_a_reused_password_as_a_conflict() {
+    let server = MockServer::start().await;
+    answer(
+        &server,
+        "POST",
+        PASSWORD,
+        text_error(
+            409,
+            "password_reused: this password was used recently, choose a new one.",
+        ),
+    )
+    .await;
+    mock_core(&server).await;
+    with_vars(&server.uri(), &[], async {
+        let change = json!({ "current_password": "old", "new_password": "a reused password" });
+        let (status, body, _) = call(
+            "POST",
+            "/settings/password",
+            "/settings/password",
+            Some(change),
+        )
+        .await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["code"], "CONFLICT");
+        // A generic message: Core's body is never relayed.
+        assert!(!body.to_string().contains("password_reused"), "{body}");
+    })
+    .await;
+    // Not retried: the agent chooses another password.
+    assert_eq!(calls_to(&server, "POST", PASSWORD).await.len(), 1);
+}
