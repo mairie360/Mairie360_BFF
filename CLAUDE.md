@@ -121,8 +121,10 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
   WebAuthn relying party is kept; the creation options, here and in Settings, need exactly one proof in the body,
   `current_password` or a second-factor `code`, validated by `settings::schemas::passkey_reverification` and checked
   by Core: a session alone starts no registration), the stolen-session report and alert. `/admin/*` (`admin.rs`) runs `admin_guard.rs`
-  on the whole prefix before any validation: the token is verified locally, then the roles are read from Core
-  `GET /api/v1/user/me/` and one of `roles` must be an administrator (lib `is_admin_role`); Core does not check the
+  on the whole prefix before any validation: the token is verified locally, then the profile is read from Core
+  `GET /api/v1/user/me/` and its `is_admin` flag must be true (lib `profile_is_admin`, never a role name: a custom role
+  named "Administrateur" is not an administrator; elsewhere only the exact system role `Admin` counts, lib
+  `is_admin_role`); Core does not check the
   role on every admin route, so the BFF does. `GET /admin/projects-without-group` (`admin_projects.rs`) is mounted
   before that scope: Admin **or** Maire, it repeats in process the Project API read of
   `GET /project-groups/projects-without-group` (no BFF calls another BFF). Core's paginated lists take `limit` 1-500

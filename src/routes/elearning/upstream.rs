@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use actix_web::HttpRequest;
 use mairie360_bffs_lib::auth::INVALID_SESSION_MESSAGE;
-use mairie360_bffs_lib::roles::is_admin_role;
+use mairie360_bffs_lib::roles::{is_admin_role, profile_is_admin};
 use mairie360_bffs_lib::upstream::{
     as_caller, upstream_error, with_retry, RetryOptions, Upstream, UpstreamBytes, UpstreamError,
 };
@@ -285,6 +285,11 @@ fn text(value: Option<&Value>) -> String {
         .unwrap_or_default()
 }
 
+/// Core's `is_admin` flag of the profile (the lib's `profile_is_admin` on the object read).
+fn is_admin_profile(me: &Map<String, Value>) -> bool {
+    profile_is_admin(&Value::Object(me.clone()))
+}
+
 /// Names of the roles Core lists (`roles`, or the `role` of an older Core), blank ones dropped.
 fn core_roles(me: &Map<String, Value>) -> Vec<String> {
     let roles: Vec<Option<&Value>> = match me.get("roles") {
@@ -362,11 +367,8 @@ fn current_user(me: &Map<String, Value>, id: i64) -> Value {
         "role".into(),
         Value::String(roles.first().cloned().unwrap_or_else(|| "Guest".to_owned())),
     );
-    // Like Core's own admin guard: any `admin` role grants the access.
-    user.insert(
-        "isAdmin".into(),
-        Value::Bool(roles.iter().any(|role| is_admin_role(role))),
-    );
+    // Core's own decision (`is_admin()`), never the name of a role.
+    user.insert("isAdmin".into(), Value::Bool(is_admin_profile(me)));
     Value::Object(user)
 }
 
@@ -378,7 +380,8 @@ pub async fn authenticated_user(req: &HttpRequest, session: &Session) -> HttpRes
     Ok(current_user(&read_core_me(req).await?, session.user_id))
 }
 
-/// Whether the caller holds an `admin` role: the verified `role` claim, else Core's profile.
+/// Whether the caller is an administrator: the verified `role` claim when there is one (the system role `Admin`, by
+/// its exact name), else Core's `is_admin` flag.
 ///
 /// # Errors
 /// Those of the Core read.
@@ -386,9 +389,7 @@ pub async fn is_caller_admin(req: &HttpRequest, session: &Session) -> HttpResult
     if let Some(role) = &session.role {
         return Ok(is_admin_role(role));
     }
-    Ok(core_roles(&read_core_me(req).await?)
-        .iter()
-        .any(|role| is_admin_role(role)))
+    Ok(is_admin_profile(&read_core_me(req).await?))
 }
 
 /// 403 unless the caller holds an `admin` role.
@@ -436,12 +437,14 @@ mod tests {
 
     #[test]
     fn maps_the_core_profile() {
-        let me = json!({"first_name": " ", "last_name": "", "email": "a@b", "roles": ["", "Administrateur"], "groups": [null, {"name": " G "}]});
+        let me = json!({"first_name": " ", "last_name": "", "email": "a@b", "roles": ["", "Administrateur"], "is_admin": false, "groups": [null, {"name": " G "}]});
         let user = current_user(me.as_object().unwrap(), 3);
         assert_eq!(
             user,
-            json!({"id": "3", "name": "Utilisateur", "initials": "U", "email": "a@b", "service": "G", "role": "Administrateur", "isAdmin": true})
+            json!({"id": "3", "name": "Utilisateur", "initials": "U", "email": "a@b", "service": "G", "role": "Administrateur", "isAdmin": false})
         );
+        let me = json!({"email": "a@b", "roles": ["Admin"], "is_admin": true});
+        assert_eq!(current_user(me.as_object().unwrap(), 3)["isAdmin"], true);
         let me = json!({"first_name": "élise", "email": "a@b", "role": "User", "roles": "x"});
         assert_eq!(current_user(me.as_object().unwrap(), 3)["role"], "User");
         assert_eq!(current_user(me.as_object().unwrap(), 3)["initials"], "É");

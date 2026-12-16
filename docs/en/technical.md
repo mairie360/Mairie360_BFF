@@ -72,7 +72,7 @@ Notable behaviours:
 
 - `GET /me` and `GET /session/me` return the identity, groups, roles and modules of the session; `GET /messaging/me` is the messaging profile.
 - `GET /search?q=&limit=` asks each business API on its own search path in parallel (1.5 s at most) and answers `{ groups: [{ module, items }], unavailable }`: a module that fails, times out or answers out of contract is listed in `unavailable`; a 401 from any of them is a 401. The search term is never logged.
-- `/admin/*` requires an administrator role, read from Core API after the token check; `GET /admin/projects-without-group` also accepts the mayor. `GET /admin/groups` and `/admin/sessions/history` forward `limit` (1 to 500) and `offset` (0 to 1 000 000).
+- `/admin/*` requires an administrator: the `is_admin` flag of the caller's Core API profile, read after the token check (a custom role named "Administrateur" or "admin" is never one); `GET /admin/projects-without-group` also accepts the mayor. `GET /admin/groups` and `/admin/sessions/history` forward `limit` (1 to 500) and `offset` (0 to 1 000 000).
 - `GET /ws` relays the real-time WebSocket of Message API: server to client only, pings every 15 s, closed with `1001` after 45 s without a pong, at the end of its lifetime and on shutdown.
 - `PATCH /elearning/profile` is not served (JSON 404): the profile is edited in the settings.
 - `contracts/bff.d.ts` (TypeScript types) is still committed for the front but nothing in this repository regenerates or checks it; after a contract change regenerate it with `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.
@@ -122,7 +122,7 @@ Every log is one JSON object per line on stdout (or coloured text on a terminal)
 
 - The BFF exits at startup: the error line names the missing upstream address or the invalid `JWT_PUBLIC_KEY`.
 - Every route answers 401 with a valid session: `JWT_PUBLIC_KEY` is not the key that signs the tokens.
-- `/admin/*` answers 403: the caller has no administrator role in Core API.
+- `/admin/*` answers 403: Core API does not flag the caller as an administrator (`is_admin` false: only the system role `Admin` on an active account is one).
 - `/check_apis` answers 502: one upstream does not answer its `/health` (the log line names it).
 
 ## Repository reference

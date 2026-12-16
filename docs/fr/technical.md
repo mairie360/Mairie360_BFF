@@ -72,7 +72,7 @@ Comportements notables :
 
 - `GET /me` et `GET /session/me` renvoient l’identité, les groupes, les rôles et les modules de la session ; `GET /messaging/me` est le profil de messagerie.
 - `GET /search?q=&limit=` interroge en parallèle chaque API métier sur son propre chemin de recherche (1,5 s au plus) et répond `{ groups: [{ module, items }], unavailable }` : un module en échec, hors délai ou hors contrat est listé dans `unavailable` ; un 401 de l’un d’eux est un 401. Le terme recherché n’est jamais journalisé.
-- `/admin/*` exige un rôle administrateur, lu dans Core API après le contrôle du jeton ; `GET /admin/projects-without-group` accepte aussi le maire. `GET /admin/groups` et `/admin/sessions/history` transmettent `limit` (1 à 500) et `offset` (0 à 1 000 000).
+- `/admin/*` exige un administrateur : l’indicateur `is_admin` du profil Core API de l’appelant, lu après le contrôle du jeton (un rôle personnalisé nommé « Administrateur » ou « admin » n’en est jamais un) ; `GET /admin/projects-without-group` accepte aussi le maire. `GET /admin/groups` et `/admin/sessions/history` transmettent `limit` (1 à 500) et `offset` (0 à 1 000 000).
 - `GET /ws` relaie le WebSocket temps réel de Message API : du serveur vers le client uniquement, ping toutes les 15 s, fermeture en `1001` après 45 s sans pong, à la fin de sa durée de vie et à l’arrêt.
 - `PATCH /elearning/profile` n’est pas servi (404 JSON) : le profil se modifie dans les paramètres.
 - `contracts/bff.d.ts` (types TypeScript) reste versionné pour le front, mais plus rien dans ce dépôt ne le régénère ni ne le vérifie ; après une modification du contrat, le régénérer avec `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.
@@ -122,7 +122,7 @@ Chaque journal est un objet JSON par ligne sur la sortie standard (ou du texte c
 
 - Le BFF s’arrête au démarrage : la ligne d’erreur nomme l’adresse amont manquante ou la `JWT_PUBLIC_KEY` invalide.
 - Toutes les routes répondent 401 avec une session valide : `JWT_PUBLIC_KEY` n’est pas la clé qui signe les jetons.
-- `/admin/*` répond 403 : l’appelant n’a pas de rôle administrateur dans Core API.
+- `/admin/*` répond 403 : Core API n’indique pas l’appelant comme administrateur (`is_admin` faux : seul le rôle système `Admin` d’un compte actif en est un).
 - `/check_apis` répond 502 : un service amont ne répond pas sur son `/health` (la ligne de journal le nomme).
 
 ## Références du dépôt
