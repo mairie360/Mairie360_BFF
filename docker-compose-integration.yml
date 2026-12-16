@@ -226,7 +226,7 @@ services:
   # Fake S3 (Adobe S3Mock) holding the bucket of the course files. It does not check the signatures:
   # the journey proves the upload flow through the BFF, not the signing.
   s3mock:
-    image: adobe/s3mock:5.0.0@sha256:c461c8f4234bd63540d2f3a3cabce69d814c78dc890a5af08727525a028e23da
+    image: adobe/s3mock:5.2.3@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92
     container_name: bff-mairie360-int-s3mock
     environment:
       COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: mairie360-elearning
