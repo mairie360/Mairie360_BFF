@@ -501,18 +501,24 @@ async fn list_passkeys(session: Session) -> HttpResult<HttpResponse> {
     Ok(HttpResponse::Ok().json(passkeys))
 }
 
-/// `POST /settings/passkeys/options`: the WebAuthn creation options. Any other `POST /settings/passkeys/{id}` is
+/// `POST /settings/passkeys/options`: the WebAuthn creation options, once the body proves the agent owns the account
+/// (current password or second-factor code, checked by Core). Any other `POST /settings/passkeys/{id}` is
 /// unknown.
-async fn passkey_options(session: Session, id: web::Path<String>) -> HttpResult<HttpResponse> {
+async fn passkey_options(
+    session: Session,
+    id: web::Path<String>,
+    JsonBody(input): JsonBody,
+) -> HttpResult<HttpResponse> {
     if id.as_str() != "options" {
         return Ok(not_found_handler().await);
     }
+    let proof = Value::Object(body(schemas::passkey_reverification(input.as_ref()))?);
     let path = "/api/v1/user/me/passkeys/options/";
     let options = core_json(
         &session,
-        CallOptions::declared(&[401, 403]),
+        CallOptions::declared(&[400, 401, 403, 422]),
         path,
-        |api| api.post(path),
+        |api| api.post(path).json(&proof),
         schemas::passkey_options,
     )
     .await?;

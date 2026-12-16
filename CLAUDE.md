@@ -17,7 +17,10 @@ session are relayed, for the single front, which owns the session cookies (`src/
 `tests/user_session_owner.rs`): `POST /auth/refresh` and `POST /auth/logout` are public (the refresh token is the proof)
 and keep the auth service's protocol as is (body `{ refresh_token }`; refresh: 200, new JWT in `Authorization`, rotated
 `refresh_token` in the body, 400/401/409/429 relayed; logout: an empty 204), with the caller's `User-Agent`,
-`X-Forwarded-For` and `X-Real-IP` (the auth service limits renewals per client address). The app still parses no cookie
+`X-Forwarded-For` and `X-Real-IP` (the auth service limits renewals per client address). `POST /auth/exchange` (public,
+body `{ code }`) relays the session handoff: the session cookies are host-only, so the Login front trades its refresh
+token for a one-time code on the auth service and the business front's server exchanges it here for a session of its
+own, answered like the refresh (400/401/429 relayed). The app still parses no cookie
 and sets none. Tests and stacks that need a real session sign in
 **on the auth service** (`{{authUrl}}/api/v1/auth/login` in newman, `AUTH_URL` in `load-test.js` and `perf/settings.js`,
 `target: auth` in `gdpr-marker.yaml`).
@@ -108,7 +111,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 
 | Module | Paths | Code | Upstreams | Tests | k6 |
 | --- | --- | --- | --- | --- | --- |
-| user | `/me`, `/session/me`, `/auth/refresh`, `/auth/logout`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group), auth service (session renewal and end); search: the five | `tests/user_*.rs` | `load-test.js` |
+| user | `/me`, `/session/me`, `/auth/refresh`, `/auth/logout`, `/auth/exchange`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group), auth service (session renewal and end); search: the five | `tests/user_*.rs` | `load-test.js` |
 | project | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | `src/routes/project/` | Project API, Core API | `tests/project*.rs` | `perf/project.js` |
 | calendar | `/calendar/*` | `src/routes/calendar/` | Calendar API, Core directory | `tests/calendar.rs` | `perf/calendar.js` |
 | messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | `src/routes/message/` | Message API, Core, Project and Calendar API | `tests/message*.rs` | `perf/message.js` |
@@ -118,9 +121,13 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 
 - **user**: `/me` and `/session/me` (`session.rs`) read Core's `/user/me/` and `/groups/` in parallel; `/user/*`
   (`account.rs`) checks the session on the whole prefix: public card, passkey creation / rename (Core's 503 without a
-  WebAuthn relying party is kept), the stolen-session report and alert. `/admin/*` (`admin.rs`) runs `admin_guard.rs`
-  on the whole prefix before any validation: the token is verified locally, then the roles are read from Core
-  `GET /api/v1/user/me/` and one of `roles` must be an administrator (lib `is_admin_role`); Core does not check the
+  WebAuthn relying party is kept; the creation options, here and in Settings, need exactly one proof in the body,
+  `current_password` or a second-factor `code`, validated by `settings::schemas::passkey_reverification` and checked
+  by Core: a session alone starts no registration), the stolen-session report and alert. `/admin/*` (`admin.rs`) runs `admin_guard.rs`
+  on the whole prefix before any validation: the token is verified locally, then the profile is read from Core
+  `GET /api/v1/user/me/` and its `is_admin` flag must be true (lib `profile_is_admin`, never a role name: a custom role
+  named "Administrateur" is not an administrator; elsewhere only the exact system role `Admin` counts, lib
+  `is_admin_role`); Core does not check the
   role on every admin route, so the BFF does. `GET /admin/projects-without-group` (`admin_projects.rs`) is mounted
   before that scope: Admin **or** Maire, it repeats in process the Project API read of
   `GET /project-groups/projects-without-group` (no BFF calls another BFF). Core's paginated lists take `limit` 1-500

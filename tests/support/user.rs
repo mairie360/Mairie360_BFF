@@ -18,7 +18,8 @@ pub fn role(id: i64, name: &str) -> Value {
     json!({"id": id, "name": name, "description": "Role", "can_be_deleted": true, "modules": ["dashboard"]})
 }
 
-/// Core's `GET /api/v1/user/me/` of a user with `role`.
+/// Core's `GET /api/v1/user/me/` of a user with `role`; `is_admin` is Core's `is_admin()`, true for the system role
+/// `Admin` only.
 pub fn me(role: &str) -> Value {
     let modules = if role == "Admin" {
         json!([
@@ -40,6 +41,7 @@ pub fn me(role: &str) -> Value {
         "phone": "+33123456789",
         "role": role,
         "roles": [role],
+        "is_admin": role == "Admin",
         "status": "active",
         "groups": [group(1)],
         "has_photo": false,
