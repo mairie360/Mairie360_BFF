@@ -29499,7 +29499,10 @@
               }
             ],
             "url": {
-              "raw": "{{mair_1321_upload_url}}"
+              "raw": "{{mair_1321_upload_url}}",
+              "host": [
+                "{{mair_1321_upload_url}}"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -29732,7 +29735,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{mair_1321_download_url}}"
+              "raw": "{{mair_1321_download_url}}",
+              "host": [
+                "{{mair_1321_download_url}}"
+              ]
             }
           },
           "event": [
@@ -33626,7 +33632,10 @@
               }
             ],
             "url": {
-              "raw": "{{mair_1322_upload_url}}"
+              "raw": "{{mair_1322_upload_url}}",
+              "host": [
+                "{{mair_1322_upload_url}}"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -33874,7 +33883,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{mair_1322_view_url}}"
+              "raw": "{{mair_1322_view_url}}",
+              "host": [
+                "{{mair_1322_view_url}}"
+              ]
             }
           },
           "event": [
