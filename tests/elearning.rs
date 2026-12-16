@@ -57,7 +57,7 @@ fn agent(request: TestRequest) -> TestRequest {
 }
 
 fn admin(request: TestRequest) -> TestRequest {
-    as_user(request, 1, "admin")
+    as_user(request, 1, "Admin")
 }
 
 /// A token signed like Core with the given claims besides `sub`, `exp`, `iss` and `aud`.
@@ -247,7 +247,9 @@ async fn a_user_without_role_is_a_guest_and_an_admin_role_anywhere_makes_an_admi
         &server,
         "GET",
         ME,
-        ok(core_me(json!({"roles": ["User", "admin"]}))),
+        ok(core_me(
+            json!({"roles": ["User", "Admin"], "is_admin": true}),
+        )),
     )
     .await;
     let admin = send(&server, agent(TestRequest::get().uri("/elearning/profile"))).await;
@@ -1378,13 +1380,13 @@ fn simple_course() -> Value {
 #[actix_web::test]
 #[serial]
 async fn a_core_admin_role_creates_updates_and_deletes_courses() {
-    for role in ["Admin", "admin", "ADMIN"] {
+    for roles in [json!(["Admin"]), json!(["User", "Admin"])] {
         let server = MockServer::start().await;
         on(
             &server,
             "GET",
             ME,
-            ok(core_me(json!({"roles": ["User", role]}))),
+            ok(core_me(json!({"roles": roles, "is_admin": true}))),
         )
         .await;
         on(&server, "POST", FORMATIONS, ok(json!({"id": 42}))).await;
@@ -1408,7 +1410,7 @@ async fn a_core_admin_role_creates_updates_and_deletes_courses() {
             agent(TestRequest::post().uri("/elearning/admin/courses")).set_json(simple_course()),
         )
         .await;
-        assert_eq!(created.status, 201, "{role}");
+        assert_eq!(created.status, 201, "{roles}");
         assert_contract("POST", "/elearning/admin/courses", 201, &created.body);
         assert_eq!(created.body["id"], "42");
         assert_eq!(created.body["course"]["id"], "42");
@@ -2410,7 +2412,9 @@ async fn mair_529_an_empty_role_or_a_roles_claim_reads_the_role_from_core() {
         &server,
         "GET",
         ME,
-        ok(core_me(json!({"role": "admin", "roles": ["admin"]}))),
+        ok(core_me(
+            json!({"role": "Admin", "roles": ["Admin"], "is_admin": true}),
+        )),
     )
     .await;
     on(
@@ -2492,14 +2496,14 @@ async fn mair_529_an_empty_role_or_a_roles_claim_reads_the_role_from_core() {
 
 #[actix_web::test]
 #[serial]
-async fn mair_689_every_admin_role_name_is_recognised() {
+async fn mair_1313_only_core_administrator_flag_opens_the_administration() {
     for (role, admin) in [
-        ("admin", true),
         ("Admin", true),
-        ("Administrateur", true),
-        ("administrator", true),
-        ("ROLE_ADMIN", true),
-        (" role-admin ", true),
+        ("admin", false),
+        ("Administrateur", false),
+        ("administrator", false),
+        ("ROLE_ADMIN", false),
+        (" role-admin ", false),
         ("Maire", false),
         ("Responsable", false),
         ("User", false),
@@ -2512,7 +2516,9 @@ async fn mair_689_every_admin_role_name_is_recognised() {
             &server,
             "GET",
             ME,
-            ok(core_me(json!({"role": role, "roles": [role]}))),
+            ok(core_me(
+                json!({"role": role, "roles": [role], "is_admin": role == "Admin"}),
+            )),
         )
         .await;
         on(
