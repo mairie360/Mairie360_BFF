@@ -116,19 +116,10 @@ function groupBody(name) {
   return { name, description: 'k6 group', memberIds: [CONTACT_ID] };
 }
 
-// Operations that are not available yet answer 503 by design: not counted in http_req_failed.
-const UNAVAILABLE_IS_EXPECTED = http.expectedStatuses(503);
-// GET /ws without Upgrade answers 400 by design (MAIR-658): created here, in the init context, like the one above.
+// GET /ws without Upgrade answers 400 by design (MAIR-658): created here, in the init context.
 const NOT_A_HANDSHAKE_IS_EXPECTED = http.expectedStatuses(400);
-
-// POST /attachments takes multipart/form-data: the string body is sent as is by coverage.js.
-const BOUNDARY = 'k6-attachment-boundary';
-const ATTACHMENT_BODY =
-  `--${BOUNDARY}\r\n` +
-  'Content-Disposition: form-data; name="files"; filename="k6.txt"\r\n' +
-  'Content-Type: text/plain\r\n\r\n' +
-  'k6 attachment\r\n' +
-  `--${BOUNDARY}--\r\n`;
+// The download of a file never sent answers 404 by design (the stack's storage receives nothing from k6).
+const PENDING_FILE_IS_UNKNOWN = http.expectedStatuses(404);
 
 export const handlers = {
   // --- Reads ---
@@ -214,15 +205,34 @@ export const handlers = {
   },
 
   // --- Writes ---
-  'POST /attachments': ({ request }) =>
-    // No attachment storage exists upstream yet: the BFF answers 503 instead of made-up ids (MAIR-400).
+  // Signing writes a pending file the agent never sends (no inverse route).
+  'POST /conversations/{conversationId}/attachments': ({ request }) => {
+    const agent = randomAgent();
     check(request({
-      body: ATTACHMENT_BODY,
-      headers: { 'Content-Type': `multipart/form-data; boundary=${BOUNDARY}` },
-      params: { responseCallback: UNAVAILABLE_IS_EXPECTED },
+      path: { conversationId: agent.chat },
+      body: { fileName: 'k6 compte rendu.pdf', contentType: 'application/pdf', sizeBytes: 2048 },
+      headers: agent.headers,
     }), {
-      'attachments 503': (r) => r.status === 503,
-    }),
+      'sign attachment 201': (r) => r.status === 201,
+      'sign attachment gives a PUT': (r) => r.status === 201 && (body(r) || {}).method === 'PUT',
+    });
+  },
+  // A file signed but never sent is nobody's download: 404, the answer the coverage counts.
+  'GET /conversations/{conversationId}/attachments/{attachmentId}': ({ request }) => {
+    const agent = randomAgent();
+    const signed = http.post(
+      coverage.url('POST /conversations/{conversationId}/attachments', { conversationId: agent.chat }),
+      JSON.stringify({ fileName: 'k6.pdf', contentType: 'application/pdf', sizeBytes: 10 }),
+      { headers: Object.assign({ 'Content-Type': 'application/json' }, agent.headers), tags: { op: 'fixture' } },
+    );
+    check(request({
+      path: { conversationId: agent.chat, attachmentId: need((json(signed) || {}).id, 'signed attachment') },
+      headers: agent.headers,
+      params: { responseCallback: PENDING_FILE_IS_UNKNOWN },
+    }), {
+      'a pending attachment is unknown': (r) => r.status === 404,
+    });
+  },
   // Runs before POST /groups: creates the group it deletes.
   'DELETE /conversations/{conversationId}': ({ request, data }) => {
     const created = http.post(coverage.url('POST /groups'), JSON.stringify(groupBody(unique('k6 deleted group'))), {
