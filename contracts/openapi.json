@@ -20204,6 +20204,56 @@
         "required": [
           "refresh_token"
         ]
+      },
+      "PasskeyReverification": {
+        "type": "object",
+        "description": "Proof that the agent at the keyboard owns the account, asked before a passkey is added: exactly one of the current password or a second-factor code. A session alone never adds a passkey.",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Current password of the account."
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Current code of the authenticator app (6 digits) or an unused backup code; trimmed."
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "current_password"
+            ]
+          },
+          {
+            "required": [
+              "code"
+            ]
+          }
+        ],
+        "example": {
+          "current_password": "your-current-password"
+        }
+      },
+      "SessionExchangeView": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "One-time code answered to the Login front by the authentication API `POST /api/v1/auth/session/handoff`, valid 60 seconds.",
+            "example": "q1Hn4k8b3C0w9yYb0w3Jt3l1eZ0bQm2r2eY6S7uQ1nI"
+          }
+        },
+        "description": "One-time session handoff code."
       }
     },
     "parameters": {}
@@ -20365,7 +20415,17 @@
           "Users"
         ],
         "summary": "Passkey creation by a signed-in agent: gets the challenge",
-        "description": "Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'.",
+        "description": "Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'. The body carries exactly one proof that the agent owns the account (`current_password` or a second-factor `code`), checked by Core: the session alone never starts a registration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Challenge created.",
@@ -20373,6 +20433,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PasskeyRegisterOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `current_password` and `code`, an unknown key, or a value that is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -20388,7 +20458,17 @@
             }
           },
           "403": {
-            "description": "The administrator does not accept passkeys (two-factor policy).",
+            "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The current password or the code is wrong (also when the account has no second factor, or when the code was already spent)",
             "content": {
               "application/json": {
                 "schema": {
@@ -52667,6 +52747,16 @@
     "/settings/passkeys/options": {
       "post": {
         "summary": "Register a passkey: get the challenge",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyReverification"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The WebAuthn creation options; the ceremony lasts two minutes and is read once",
@@ -52674,6 +52764,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SettingsPasskeyRegisterOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `current_password` and `code`, an unknown key, or a value that is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -52690,6 +52790,16 @@
           },
           "403": {
             "description": "The administrator does not accept passkeys (two-factor policy)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The current password or the code is wrong (also when the account has no second factor, or when the code was already spent)",
             "content": {
               "application/json": {
                 "schema": {
@@ -53263,6 +53373,106 @@
           },
           "502": {
             "description": "Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance misconfigured: AUTH_API_URL is not set or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/exchange": {
+      "post": {
+        "security": [],
+        "tags": [
+          "Session"
+        ],
+        "summary": "Exchange a session handoff code",
+        "description": "Relayed to the authentication API `POST /api/v1/auth/session/exchange` with the caller's User-Agent and forwarded client address. The session cookies are host-only: the Login front trades its refresh token for a one-time code and sends the browser to the business front, whose server exchanges the code here for a session of its own. The code is spent once; the BFF reads and sets no cookie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionExchangeView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session handed over: the access JWT in the Authorization header (`Bearer <jwt>`), the refresh token in the body.",
+            "headers": {
+              "Authorization": {
+                "description": "`Bearer <jwt>`: the access JWT of the handed-over session.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or a code the authentication API refuses as malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown, expired or already exchanged code: the agent signs in again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Authentication API unavailable or invalid upstream answer",
             "content": {
               "application/json": {
                 "schema": {

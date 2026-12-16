@@ -5,6 +5,10 @@
 //! code is the same whichever of the two it calls. `/auth/refresh` answers the new JWT in `Authorization` and the
 //! rotated `refresh_token` in the body; `/auth/logout` answers an empty 204 whether or not a session matched. The other
 //! sign-in routes (login, second step, passkeys, password) stay on the authentication API, called by the Login front.
+//!
+//! `POST /auth/exchange` takes the one-time code the Login front got from the authentication API for this session
+//! (the session cookies are host-only, so Login's never reach the business front) and answers the session it carries
+//! exactly like `/auth/refresh`: the JWT in `Authorization`, the refresh token in the body.
 
 use actix_web::http::header::AUTHORIZATION;
 use actix_web::middleware::from_fn;
@@ -23,6 +27,7 @@ pub const AUTH_API: &str = "AUTH_API";
 
 const REFRESH_PATH: &str = "/api/v1/sessions/refresh";
 const LOGOUT_PATH: &str = "/api/v1/auth/logout";
+const EXCHANGE_PATH: &str = "/api/v1/auth/session/exchange";
 
 /// The authentication API's limit on both fields.
 const TOKEN: Kind = Kind::Text(Text {
@@ -39,6 +44,7 @@ const REFRESH: [Field; 2] = [
     Field::optional("device_info", TOKEN),
 ];
 const LOGOUT: [Field; 1] = [Field::required("refresh_token", TOKEN)];
+const EXCHANGE: [Field; 1] = [Field::required("code", TOKEN)];
 
 /// Headers of the caller relayed as they came: the device the authentication API records on a reused token, and the
 /// client address its per-address limit counts (the API trusts the forwarded address only from a trusted proxy).
@@ -52,6 +58,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     .route(
         "/auth/logout",
         web::post().to(logout).wrap(from_fn(no_store)),
+    )
+    .route(
+        "/auth/exchange",
+        web::post().to(exchange).wrap(from_fn(no_store)),
     );
 }
 
@@ -85,6 +95,20 @@ fn relayed(body: &Map<String, Value>, fields: &[Field]) -> Map<String, Value> {
         .collect()
 }
 
+/// The parts of an answer of the authentication API that [`session_answer`] reads. A macro, not a function: the
+/// answer is a `reqwest::Response` of the lib's reqwest, which this crate cannot name while the two versions differ.
+macro_rules! session_parts {
+    ($answer:expr) => {{
+        let answer = $answer;
+        let authorization = answer
+            .headers()
+            .get(reqwest::header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        (authorization, answer.bytes().await.ok())
+    }};
+}
+
 /// 400 (invalid token), 401 (unknown, expired, revoked or reused token) and 409 (renewed a moment ago by another tab)
 /// are relayed, a 429 with its `Retry-After`; anything else is a 502.
 async fn refresh(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {
@@ -95,15 +119,32 @@ async fn refresh(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpR
         .send()
         .await
         .map_err(|error| upstream_error(AUTH_API, &error, &[400, 401, 409]))?;
-    let authorization = answer
-        .headers()
-        .get(reqwest::header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
+    session_answer(session_parts!(answer))
+}
+
+/// 400 (malformed code) and 401 (unknown, expired or already exchanged code) are relayed, a 429 with its
+/// `Retry-After`; anything else is a 502. The code is never logged.
+async fn exchange(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {
+    let body = parse(RequestLocation::Body, body.as_ref(), &EXCHANGE, false)?;
+    let answer = auth_api(&req)
+        .post(EXCHANGE_PATH)
+        .json(&relayed(&body, &EXCHANGE))
+        .send()
+        .await
+        .map_err(|error| upstream_error(AUTH_API, &error, &[400, 401]))?;
+    session_answer(session_parts!(answer))
+}
+
+/// A session of the authentication API: the JWT in `Authorization`, a non-empty `refresh_token` in the body; anything
+/// else is a 502.
+fn session_answer(
+    (authorization, body): (Option<String>, Option<impl AsRef<[u8]>>),
+) -> HttpResult<HttpResponse> {
+    let authorization = authorization
         .filter(|value| value.starts_with("Bearer ") && value.len() > "Bearer ".len())
-        .map(str::to_owned)
         .ok_or_else(invalid_answer)?;
-    let bytes = answer.bytes().await.map_err(|_| invalid_answer())?;
-    let rotated = serde_json::from_slice::<Value>(&bytes)
+    let body = body.ok_or_else(invalid_answer)?;
+    let rotated = serde_json::from_slice::<Value>(body.as_ref())
         .ok()
         .and_then(|renewed| renewed.get("refresh_token").cloned())
         .filter(|token| token.as_str().is_some_and(|token| !token.is_empty()))
