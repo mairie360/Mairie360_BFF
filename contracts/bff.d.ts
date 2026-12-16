@@ -22045,8 +22045,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Marks a content as completed
-         * @description Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter. Returns the updated progress, chapters, chapter and content. `completed: false` answers 501 (the E-learning API cannot undo a completion).
+         * Marks a content as completed, or as not completed
+         * @description Records the completion in the E-learning API, which tracks progress per chapter: completing a content completes its whole chapter, and `completed: false` marks its whole chapter as not completed (only that chapter: the following ones keep their state; a completed course goes back in progress and its certificate is no longer available). Returns the updated progress, chapters, chapter and content.
          */
         post: {
             parameters: {
@@ -22069,7 +22069,7 @@ export interface paths {
                          */
                         chapterId: string;
                         /**
-                         * @description Only `true` is supported: the E-learning API cannot mark a module as not completed (501).
+                         * @description `true` completes the chapter of the content, `false` marks it as not completed.
                          * @example true
                          */
                         completed: boolean;
@@ -22279,15 +22279,6 @@ export interface paths {
                 };
                 /** @description Unexpected server error */
                 500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Not available: no upstream service stores this data yet */
-                501: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24771,7 +24762,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Missing field, a new password outside 8-255 characters, or equal to the current one */
+                /** @description Missing field, or a new password outside 8-255 characters */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -24791,6 +24782,15 @@ export interface paths {
                 };
                 /** @description Wrong current password, or an account without password */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description `password_reused`: the new password is the current one or one of the recent ones (code `CONFLICT`); choose another */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -34344,11 +34344,13 @@ export interface components {
                 progress: number;
                 /** @enum {string} */
                 status: "todo" | "in-progress" | "review" | "done";
+                /** @description The project's own deadline (`YYYY-MM-DD`), an empty string when none was entered */
                 dueDate: string;
             }[];
             tasks: {
                 id: string;
                 title: string;
+                /** @description The task's deadline (an instant), an empty string when it has none */
                 dueDate: string;
                 /** @enum {string} */
                 priority: "high" | "medium" | "low";
