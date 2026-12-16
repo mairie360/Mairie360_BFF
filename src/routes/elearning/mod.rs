@@ -71,6 +71,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route(web::delete().to(admin::remove_learner)),
     ))
     .service(session_scope!(
+        "/elearning/admin/uploads",
+        web::resource("").route(web::post().to(admin::sign_upload)),
+    ))
+    .service(session_scope!(
         "/elearning/admin/agents",
         web::resource("").route(web::get().to(admin::agents)),
     ))

@@ -11,6 +11,8 @@ use super::shape::{level_label, mandatory_badge};
 
 const LEVELS: [&str; 3] = ["beginner", "intermediate", "advanced"];
 const NEW_CONTENT_TYPES: [&str; 3] = ["link", "quiz", "other"];
+/// Types of a new content whose file is uploaded first (`POST /elearning/admin/uploads`), then named by `uploadKey`.
+const UPLOADED_CONTENT_TYPES: [&str; 2] = ["pdf", "video"];
 const MAX_ROWS: usize = 100;
 const FRENCH_MONTHS: [&str; 12] = [
     "janvier",
@@ -206,8 +208,9 @@ pub fn parse_deadline(value: &str) -> Option<Option<String>> {
 /// the last known snake_case word (`modules[0].files[1].url` -> `href`).
 #[must_use]
 pub fn field_of_upstream_error(text: Option<&str>) -> Option<&'static str> {
-    const WORDS: [(&str, &str); 16] = [
+    const WORDS: [(&str, &str); 17] = [
         ("is_mandatory", "mandatory"),
+        ("upload_key", "uploadKey"),
         ("file_type", "type"),
         ("duration_seconds", "duration"),
         ("is_required", "required"),
@@ -326,10 +329,25 @@ fn content_body(content: &Value, base: &[String], keep_ids: bool, issues: &mut I
     if let Some(description) = text(content, "description") {
         issues.check_text(&at(base, &["description"]), description, 0, 10_000);
     }
-    if id.is_none() && !NEW_CONTENT_TYPES.contains(&kind) {
+    let upload_key = text(content, "uploadKey")
+        .map(js::trim)
+        .filter(|key| !key.is_empty());
+    if id.is_none() && UPLOADED_CONTENT_TYPES.contains(&kind) {
+        if upload_key.is_none() {
+            issues.push(
+                &at(base, &["uploadKey"]),
+                "A new pdf or video needs the uploadKey of its upload.",
+            );
+        }
+    } else if id.is_none() && !NEW_CONTENT_TYPES.contains(&kind) {
         issues.push(
             &at(base, &["type"]),
-            "A new content can only be a link, a quiz or other: there is no upload.",
+            "A new content can only be a pdf, a video, a link, a quiz or other.",
+        );
+    } else if upload_key.is_some() {
+        issues.push(
+            &at(base, &["uploadKey"]),
+            "Only a new pdf or video carries an uploadKey.",
         );
     }
     let href = if kind == "link" {
@@ -384,6 +402,9 @@ fn content_body(content: &Value, base: &[String], keep_ids: bool, issues: &mut I
     );
     if kind == "link" {
         file.insert("url".into(), href.into());
+    }
+    if let Some(key) = upload_key {
+        file.insert("upload_key".into(), key.into());
     }
     Value::Object(file)
 }

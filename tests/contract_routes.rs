@@ -49,7 +49,7 @@ async fn every_operation_of_the_contract_is_routed() {
                 }
             }
         }
-        assert_eq!(operations, 164, "operations of the contract");
+        assert_eq!(operations, 165, "operations of the contract");
         assert!(
             missing.is_empty(),
             "operations of the contract not routed: {missing:#?}"
