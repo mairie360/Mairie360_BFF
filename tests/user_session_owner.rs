@@ -303,3 +303,143 @@ async fn mair_1267_the_other_sign_in_routes_stay_on_the_authentication_api() {
     })
     .await;
 }
+
+const EXCHANGE: &str = "/api/v1/auth/session/exchange";
+
+#[actix_web::test]
+#[serial]
+async fn mair_1287_exchange_relays_the_handed_over_session_of_the_authentication_api() {
+    let auth = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(EXCHANGE))
+        .and(body_json(json!({ "code": "one-time-code" })))
+        .and(header_is("x-forwarded-for", "203.0.113.7"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("Authorization", "Bearer handed-access")
+                .set_body_json(
+                    json!({ "refresh_token": "handed-refresh", "internal": "never relayed" }),
+                ),
+        )
+        .mount(&auth)
+        .await;
+    with_env(Some(&auth.uri()), async {
+        let service = init_service(app()).await;
+        let request = post(
+            "/auth/exchange",
+            &json!({ "code": "one-time-code", "unknown": "dropped" }),
+        )
+        .insert_header((header::USER_AGENT, "Mozilla/5.0 test"))
+        .insert_header(("X-Forwarded-For", "203.0.113.7"))
+        .to_request();
+        let response = call_service(&service, request).await;
+        assert_eq!(
+            response.headers().get(header::AUTHORIZATION).unwrap(),
+            "Bearer handed-access"
+        );
+        assert_eq!(
+            response.headers().get(header::CACHE_CONTROL).unwrap(),
+            "no-store"
+        );
+        assert!(
+            response.headers().get(header::SET_COOKIE).is_none(),
+            "the BFF sets no cookie"
+        );
+        let (status, body) = json_of(response).await;
+        assert_eq!(
+            (status, &body),
+            (200, &json!({ "refresh_token": "handed-refresh" }))
+        );
+        assert_contract("POST", "/auth/exchange", status, &body);
+    })
+    .await;
+    let requests = auth.received_requests().await.unwrap();
+    let sent = single_call(&requests);
+    assert_eq!(sent.headers.get("user-agent").unwrap(), "Mozilla/5.0 test");
+    assert!(
+        sent.headers.get("authorization").is_none(),
+        "the code is the only proof"
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1287_exchange_relays_a_spent_code_and_the_limit_and_refuses_an_incomplete_session() {
+    for (answer, expected) in [
+        (
+            ResponseTemplate::new(400).set_body_string("upstream detail"),
+            400,
+        ),
+        (
+            ResponseTemplate::new(401).set_body_string("upstream detail"),
+            401,
+        ),
+        (
+            ResponseTemplate::new(429)
+                .insert_header("Retry-After", "30")
+                .set_body_string("upstream detail"),
+            429,
+        ),
+        (
+            ResponseTemplate::new(503).set_body_string("upstream detail"),
+            502,
+        ),
+        (
+            ResponseTemplate::new(200).set_body_json(json!({ "refresh_token": "no-jwt" })),
+            502,
+        ),
+        (
+            ResponseTemplate::new(200)
+                .insert_header("Authorization", "Bearer a")
+                .set_body_json(json!({})),
+            502,
+        ),
+    ] {
+        let auth = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path(EXCHANGE))
+            .respond_with(answer)
+            .mount(&auth)
+            .await;
+        with_env(Some(&auth.uri()), async {
+            let service = init_service(app()).await;
+            let response = call_service(
+                &service,
+                post("/auth/exchange", &json!({ "code": "c" })).to_request(),
+            )
+            .await;
+            let retry_after = response.headers().get(header::RETRY_AFTER).cloned();
+            let (status, body) = json_of(response).await;
+            assert_eq!(status, expected);
+            assert!(!body.to_string().contains("upstream detail"));
+            if expected == 429 {
+                assert_eq!(retry_after.unwrap(), "30");
+            }
+            assert_contract("POST", "/auth/exchange", status, &body);
+        })
+        .await;
+    }
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1287_exchange_validates_the_code_before_any_call() {
+    let auth = MockServer::start().await;
+    with_env(Some(&auth.uri()), async {
+        let service = init_service(app()).await;
+        for body in [
+            json!({}),
+            json!({ "code": "" }),
+            json!({ "code": 42 }),
+            json!({ "code": "a".repeat(513) }),
+        ] {
+            let (status, answer) =
+                json_of(call_service(&service, post("/auth/exchange", &body).to_request()).await)
+                    .await;
+            assert_eq!(status, 400, "{body}");
+            assert_contract("POST", "/auth/exchange", status, &answer);
+        }
+    })
+    .await;
+    assert!(auth.received_requests().await.unwrap().is_empty());
+}

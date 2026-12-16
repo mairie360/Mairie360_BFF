@@ -199,7 +199,7 @@ export interface paths {
         put?: never;
         /**
          * Passkey creation by a signed-in agent: gets the challenge
-         * @description Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'.
+         * @description Forwards the caller's `Authorization: Bearer` header to Core API `POST /api/v1/user/me/passkeys/options/`, which answers the WebAuthn creation options (discoverable credential and user verification required, no `authenticatorAttachment`, passkeys already registered excluded). Used by the Login screen right after the password sign-in (`passkey_offer.allowed`). The management of the list (rename, delete) is Settings'. The body carries exactly one proof that the agent owns the account (`current_password` or a second-factor `code`), checked by Core: the session alone never starts a registration.
          */
         post: {
             parameters: {
@@ -208,7 +208,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyReverification"];
+                };
+            };
             responses: {
                 /** @description Challenge created. */
                 200: {
@@ -217,6 +221,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PasskeyRegisterOptionsResponse"];
+                    };
+                };
+                /** @description Neither or both of `current_password` and `code`, an unknown key, or a value that is too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Missing `Authorization: Bearer` header, or invalid or expired session */
@@ -228,8 +241,17 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description The administrator does not accept passkeys (two-factor policy). */
+                /** @description The administrator does not accept passkeys (two-factor policy) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The current password or the code is wrong (also when the account has no second factor, or when the code was already spent) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24459,7 +24481,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyReverification"];
+                };
+            };
             responses: {
                 /** @description The WebAuthn creation options; the ceremony lasts two minutes and is read once */
                 200: {
@@ -24468,6 +24494,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SettingsPasskeyRegisterOptions"];
+                    };
+                };
+                /** @description Neither or both of `current_password` and `code`, an unknown key, or a value that is too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Missing, forged or expired session token, or a session Core refuses */
@@ -24481,6 +24516,15 @@ export interface paths {
                 };
                 /** @description The administrator does not accept passkeys (two-factor policy) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The current password or the code is wrong (also when the account has no second factor, or when the code was already spent) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24824,7 +24868,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Missing field, a new password outside 8-255 characters, or equal to the current one */
+                /** @description Missing field, or a new password outside 8-255 characters */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -24844,6 +24888,15 @@ export interface paths {
                 };
                 /** @description Wrong current password, or an account without password */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description `password_reused`: the new password is the current one or one of the recent ones (code `CONFLICT`); choose another */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -25057,6 +25110,105 @@ export interface paths {
                     };
                 };
                 /** @description Authentication API unavailable, invalid upstream answer, or revocation not published yet: retry. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a session handoff code
+         * @description Relayed to the authentication API `POST /api/v1/auth/session/exchange` with the caller's User-Agent and forwarded client address. The session cookies are host-only: the Login front trades its refresh token for a one-time code and sends the browser to the business front, whose server exchanges the code here for a session of its own. The code is spent once; the BFF reads and sets no cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionExchangeView"];
+                };
+            };
+            responses: {
+                /** @description Session handed over: the access JWT in the Authorization header (`Bearer <jwt>`), the refresh token in the body. */
+                200: {
+                    headers: {
+                        /** @description `Bearer <jwt>`: the access JWT of the handed-over session. */
+                        Authorization?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionRefreshResponse"];
+                    };
+                };
+                /** @description Invalid body, or a code the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown, expired or already exchanged code: the agent signs in again. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable or invalid upstream answer */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -34303,11 +34455,13 @@ export interface components {
                 progress: number;
                 /** @enum {string} */
                 status: "todo" | "in-progress" | "review" | "done";
+                /** @description The project's own deadline (`YYYY-MM-DD`), an empty string when none was entered */
                 dueDate: string;
             }[];
             tasks: {
                 id: string;
                 title: string;
+                /** @description The task's deadline (an instant), an empty string when it has none */
                 dueDate: string;
                 /** @enum {string} */
                 priority: "high" | "medium" | "low";
@@ -35019,6 +35173,26 @@ export interface components {
              * @example Guide_RGPD.pdf
              */
             fileName: string;
+        };
+        /**
+         * @description Proof that the agent at the keyboard owns the account, asked before a passkey is added: exactly one of the current password or a second-factor code. A session alone never adds a passkey.
+         * @example {
+         *       "current_password": "your-current-password"
+         *     }
+         */
+        PasskeyReverification: {
+            /** @description Current password of the account. */
+            current_password?: string;
+            /** @description Current code of the authenticator app (6 digits) or an unused backup code; trimmed. */
+            code?: string;
+        } & (unknown | unknown);
+        /** @description One-time session handoff code. */
+        SessionExchangeView: {
+            /**
+             * @description One-time code answered to the Login front by the authentication API `POST /api/v1/auth/session/handoff`, valid 60 seconds.
+             * @example q1Hn4k8b3C0w9yYb0w3Jt3l1eZ0bQm2r2eY6S7uQ1nI
+             */
+            code: string;
         };
     };
     responses: never;

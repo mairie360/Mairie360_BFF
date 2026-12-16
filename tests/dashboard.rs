@@ -422,7 +422,7 @@ async fn shows_each_role_the_tasks_the_project_module_would_show() {
     let cases: [(String, &str, &[&str]); 6] = [
         (session(), "User", &["task-1"]),
         (session(), "Responsable", &["task-1", "task-2", "task-3"]),
-        (bearer(2, "admin"), "User", &["task-1", "task-2", "task-3"]),
+        (bearer(2, "Admin"), "User", &["task-1", "task-2", "task-3"]),
         (bearer(2, "User"), "admin", &["task-1"]),
         (bearer(2, ""), "User", &["task-1"]),
         (format!("Bearer {roles_only}"), "User", &["task-1"]),

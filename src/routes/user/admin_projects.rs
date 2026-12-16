@@ -7,7 +7,7 @@ use actix_web::middleware::from_fn;
 use actix_web::{web, HttpRequest, HttpResponse};
 use mairie360_bffs_lib::auth::{authorization, no_store};
 use mairie360_bffs_lib::errors::HttpResult;
-use mairie360_bffs_lib::roles::{canonical_role, is_admin_role};
+use mairie360_bffs_lib::roles::{canonical_role, profile_is_admin};
 use serde_json::json;
 
 use super::admin_guard::require_role;
@@ -27,8 +27,18 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     );
 }
 
-fn admin_or_mayor(role: &str) -> bool {
-    is_admin_role(role) || canonical_role(role) == Some("Maire")
+/// Core's administrator flag, or a role standing for the mayor among the roles of the profile.
+fn admin_or_mayor(me: &serde_json::Value) -> bool {
+    profile_is_admin(me)
+        || me
+            .get("roles")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|roles| {
+                roles
+                    .iter()
+                    .filter_map(serde_json::Value::as_str)
+                    .any(|role| canonical_role(role) == Some("Maire"))
+            })
 }
 
 async fn projects_without_group(req: HttpRequest) -> HttpResult<HttpResponse> {

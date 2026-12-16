@@ -72,14 +72,14 @@ Notable behaviours:
 
 - `GET /me` and `GET /session/me` return the identity, groups, roles and modules of the session; `GET /messaging/me` is the messaging profile.
 - `GET /search?q=&limit=` asks each business API on its own search path in parallel (1.5 s at most) and answers `{ groups: [{ module, items }], unavailable }`: a module that fails, times out or answers out of contract is listed in `unavailable`; a 401 from any of them is a 401. The search term is never logged.
-- `/admin/*` requires an administrator role, read from Core API after the token check; `GET /admin/projects-without-group` also accepts the mayor. `GET /admin/groups` and `/admin/sessions/history` forward `limit` (1 to 500) and `offset` (0 to 1 000 000).
+- `/admin/*` requires an administrator: the `is_admin` flag of the caller's Core API profile, read after the token check (a custom role named "Administrateur" or "admin" is never one); `GET /admin/projects-without-group` also accepts the mayor. `GET /admin/groups` and `/admin/sessions/history` forward `limit` (1 to 500) and `offset` (0 to 1 000 000).
 - `GET /ws` relays the real-time WebSocket of Message API: server to client only, pings every 15 s, closed with `1001` after 45 s without a pong, at the end of its lifetime and on shutdown.
 - `PATCH /elearning/profile` is not served (JSON 404): the profile is edited in the settings.
 - `contracts/bff.d.ts` (TypeScript types) is still committed for the front but nothing in this repository regenerates or checks it; after a contract change regenerate it with `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.
 
 ## Session, permissions and errors
 
-Sign-in, second factor, passkey sign-in and password recovery belong to the auth service, which the Login front calls directly: those `/auth/*` routes answer the JSON 404 here. Only the renewal and the end of a session are relayed, for the single front, which owns the session cookies: `POST /auth/refresh` and `POST /auth/logout` take `{ refresh_token }` and answer exactly like the auth service (`/api/v1/sessions/refresh`: 200, new JWT in `Authorization`, rotated `refresh_token` in the body; `/api/v1/auth/logout`: 204), with the caller's `User-Agent`, `X-Forwarded-For` and `X-Real-IP`. The BFF reads and sets no cookie. There is no public self-registration: accounts are created by administrators through `/admin/users`.
+Sign-in, second factor, passkey sign-in and password recovery belong to the auth service, which the Login front calls directly: those `/auth/*` routes answer the JSON 404 here. Only the renewal and the end of a session are relayed, for the single front, which owns the session cookies: `POST /auth/refresh` and `POST /auth/logout` take `{ refresh_token }` and answer exactly like the auth service (`/api/v1/sessions/refresh`: 200, new JWT in `Authorization`, rotated `refresh_token` in the body; `/api/v1/auth/logout`: 204), with the caller's `User-Agent`, `X-Forwarded-For` and `X-Real-IP`. The session cookies are host-only, so the session crosses from Login to the business front with a one-time code: Login gets it from the auth service (`/api/v1/auth/session/handoff`), and the business front's server exchanges it with `POST /auth/exchange` (`{ code }`, relayed to `/api/v1/auth/session/exchange`, answered like the renewal; a spent or expired code is a 401). The BFF reads and sets no cookie. There is no public self-registration: accounts are created by administrators through `/admin/users`.
 
 The only accepted credential is the `Authorization: Bearer <jwt>` header (cookies and other schemes are ignored). The token is verified locally before any validation or upstream call: EdDSA signature with `JWT_PUBLIC_KEY` (`kid`, issuer `mairie360-core`, audience `mairie360`; HS256 is always refused), expiry and a positive `sub`. A missing, forged or expired token is a 401 without any upstream call; the upstream still checks revocation and archived accounts. Session-bound answers carry `Cache-Control: no-store`. Every answer carries the security headers and an `X-Request-Id`.
 
@@ -122,7 +122,7 @@ Every log is one JSON object per line on stdout (or coloured text on a terminal)
 
 - The BFF exits at startup: the error line names the missing upstream address or the invalid `JWT_PUBLIC_KEY`.
 - Every route answers 401 with a valid session: `JWT_PUBLIC_KEY` is not the key that signs the tokens.
-- `/admin/*` answers 403: the caller has no administrator role in Core API.
+- `/admin/*` answers 403: Core API does not flag the caller as an administrator (`is_admin` false: only the system role `Admin` on an active account is one).
 - `/check_apis` answers 502: one upstream does not answer its `/health` (the log line names it).
 
 ## Repository reference
