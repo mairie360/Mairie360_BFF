@@ -605,11 +605,15 @@ async fn login_routes_are_not_served() {
     let paths = bff_mairie360::openapi::document()["paths"]
         .as_object()
         .unwrap();
-    // Only the session renewal and end are relayed (for the single front); sign-in stays on the auth service.
-    assert!(paths
-        .keys()
-        .filter(|route| route.starts_with("/auth"))
-        .all(|route| route == "/auth/refresh" || route == "/auth/logout"));
+    // Only the session renewal, end and handoff exchange are relayed (for the single front); sign-in stays on the
+    // auth service.
+    assert!(
+        paths
+            .keys()
+            .filter(|route| route.starts_with("/auth"))
+            .all(|route| ["/auth/refresh", "/auth/logout", "/auth/exchange"]
+                .contains(&route.as_str()))
+    );
 }
 
 #[actix_web::test]

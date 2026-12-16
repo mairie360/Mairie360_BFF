@@ -25029,6 +25029,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a session handoff code
+         * @description Relayed to the authentication API `POST /api/v1/auth/session/exchange` with the caller's User-Agent and forwarded client address. The session cookies are host-only: the Login front trades its refresh token for a one-time code and sends the browser to the business front, whose server exchanges the code here for a session of its own. The code is spent once; the BFF reads and sets no cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SessionExchangeView"];
+                };
+            };
+            responses: {
+                /** @description Session handed over: the access JWT in the Authorization header (`Bearer <jwt>`), the refresh token in the body. */
+                200: {
+                    headers: {
+                        /** @description `Bearer <jwt>`: the access JWT of the handed-over session. */
+                        Authorization?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionRefreshResponse"];
+                    };
+                };
+                /** @description Invalid body, or a code the authentication API refuses as malformed. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unknown, expired or already exchanged code: the agent signs in again. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API rate limit reached for this client address: retry after the Retry-After header (seconds). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Authentication API unavailable or invalid upstream answer */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Instance misconfigured: AUTH_API_URL is not set or invalid */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -34913,6 +35012,14 @@ export interface components {
             /** @description Current code of the authenticator app (6 digits) or an unused backup code; trimmed. */
             code?: string;
         } & (unknown | unknown);
+        /** @description One-time session handoff code. */
+        SessionExchangeView: {
+            /**
+             * @description One-time code answered to the Login front by the authentication API `POST /api/v1/auth/session/handoff`, valid 60 seconds.
+             * @example q1Hn4k8b3C0w9yYb0w3Jt3l1eZ0bQm2r2eY6S7uQ1nI
+             */
+            code: string;
+        };
     };
     responses: never;
     parameters: never;
