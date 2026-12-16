@@ -41,6 +41,9 @@ struct Request {
     name: String,
     method: String,
     raw: String,
+    /// newman builds the URL of an object from its `host` and `path`, never from `raw`: without a `host` it sends the
+    /// request to an empty URL ("request url is empty").
+    has_host: bool,
     tests: Vec<String>,
 }
 
@@ -80,6 +83,10 @@ fn flatten(items: &Value, folder: &str, out: &mut Vec<Request>) {
                     .as_str()
                     .unwrap_or_default()
                     .to_owned(),
+                has_host: item["request"]["url"].is_string()
+                    || item["request"]["url"]["host"]
+                        .as_array()
+                        .is_some_and(|host| !host.is_empty()),
                 tests: scripts(item, "test"),
                 name,
             });
@@ -184,6 +191,17 @@ fn commits_no_secret() {
     for key in EMPTY_KEYS {
         assert_eq!(value_of(key), Some(Value::String(String::new())), "{key}");
     }
+}
+
+#[test]
+fn gives_every_request_a_url_newman_can_send() {
+    let (_, requests) = requests();
+    let empty: Vec<String> = requests
+        .iter()
+        .filter(|request| !request.has_host)
+        .map(|request| format!("{} / {}", request.folder, request.name))
+        .collect();
+    assert!(empty.is_empty(), "requests without a host: {empty:#?}");
 }
 
 #[test]
