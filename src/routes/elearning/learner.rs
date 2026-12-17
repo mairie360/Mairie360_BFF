@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use super::js;
 use super::schemas::{
     CATALOG_QUERY, CHAPTER_CONTENT_PARAMS, COMPLETE_CONTENT_BODY, COURSE_CONTENT_PARAMS,
-    COURSE_ID_PARAMS, SUBMIT_RATING_BODY, YEAR_QUERY,
+    COURSE_ID_PARAMS, SUBMIT_RATING_BODY, SUBMIT_REVIEW_BODY, YEAR_QUERY,
 };
 use super::shape::{
     catalog_response, chapters_of, course_progress, footer, next_content_id, rating_label,
@@ -202,6 +202,84 @@ pub async fn rate(_session: Session, req: HttpRequest, body: JsonBody) -> HttpRe
         "ratingDistribution": {},
         "submitted": true,
     })))
+}
+
+/// Review of the API shaped for the fronts: `id` is a string, the date is `updatedAt`.
+fn review_of(review: &Value) -> HttpResult<Value> {
+    let (Some(id), Some(author), Some(rating), Some(comment), Some(updated_at)) = (
+        review.get("id").and_then(Value::as_u64),
+        review.get("author").and_then(Value::as_str),
+        review.get("rating").filter(|value| value.is_number()),
+        review.get("comment").and_then(Value::as_str),
+        review.get("updated_at").and_then(Value::as_str),
+    ) else {
+        return Err(invalid_answer());
+    };
+    Ok(json!({
+        "id": id.to_string(),
+        "author": author,
+        "rating": rating,
+        "comment": comment,
+        "updatedAt": updated_at,
+    }))
+}
+
+/// `GET /elearning/courses/{courseId}/reviews`: the written reviews of a course the caller is enrolled in.
+pub async fn reviews(_session: Session, req: HttpRequest) -> HttpResult<HttpResponse> {
+    let params = parse(
+        &COURSE_ID_PARAMS,
+        Some(&params_of(&req, &["courseId"])),
+        RequestLocation::Params,
+    )?;
+    let course_id = text(&params, "courseId");
+    let upstream = elearning(&req)?;
+    let errors = |status: u16, _: &UpstreamError| match status {
+        403 | 404 => Some(course_not_found(course_id)),
+        _ => None,
+    };
+    let answer = Call::get(format!("/api/v1/formations/{course_id}/reviews/"), &errors)
+        .send(&upstream)
+        .await?;
+    let reviews = array_of(&answer, "reviews")?
+        .iter()
+        .map(review_of)
+        .collect::<HttpResult<Vec<_>>>()?;
+    Ok(HttpResponse::Ok().json(json!({ "reviews": reviews })))
+}
+
+/// `POST /elearning/courses/{courseId}/reviews`: publishes the written review of a course the caller completed.
+pub async fn review(
+    _session: Session,
+    req: HttpRequest,
+    body: JsonBody,
+) -> HttpResult<HttpResponse> {
+    let params = parse(
+        &COURSE_ID_PARAMS,
+        Some(&params_of(&req, &["courseId"])),
+        RequestLocation::Params,
+    )?;
+    let body = parse(&SUBMIT_REVIEW_BODY, body.0.as_ref(), RequestLocation::Body)?;
+    let course_id = text(&params, "courseId");
+
+    let upstream = elearning(&req)?;
+    let errors = |status: u16, _: &UpstreamError| match status {
+        409 => Some(HttpError::with_message(
+            409,
+            "The course must be completed before it is reviewed.",
+        )),
+        403 | 404 => Some(course_not_found(course_id)),
+        _ => None,
+    };
+    // POST: not retried.
+    let answer = Call::write(
+        Method::POST,
+        format!("/api/v1/formations/{course_id}/reviews/"),
+        &errors,
+    )
+    .json(json!({ "rating": body["rating"], "comment": body["comment"] }))
+    .send(&upstream)
+    .await?;
+    Ok(HttpResponse::Ok().json(review_of(&answer)?))
 }
 
 /// `POST /elearning/courses/{courseId}/start`: the course, the next content to open and the course URL. Nothing is

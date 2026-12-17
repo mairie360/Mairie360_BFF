@@ -44,6 +44,9 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::resource("/{courseId}/contents/{contentId}/complete")
             .route(web::post().to(learner::complete_content)),
         web::resource("/{courseId}/rating").route(web::post().to(learner::rate)),
+        web::resource("/{courseId}/reviews")
+            .route(web::get().to(learner::reviews))
+            .route(web::post().to(learner::review)),
         web::resource("/{courseId}/start").route(web::post().to(learner::start)),
         web::resource("/{courseId}/certificate").route(web::get().to(learner::certificate)),
         web::resource("/{courseId}/chapters/{chapterId}/contents/{contentId}/file")
