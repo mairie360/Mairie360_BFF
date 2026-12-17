@@ -19132,6 +19132,28 @@
               "null"
             ],
             "example": false
+          },
+          "training": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Reminders of mandatory trainings (MAIR-1396). `null` = on.",
+            "example": true
+          },
+          "email_frequency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "immediate",
+              "hourly",
+              "daily",
+              null
+            ],
+            "description": "How the notifications are e-mailed (MAIR-1397): one e-mail each (`immediate`, the default when `null`) or a digest of those not consumed meanwhile, every hour or every day.",
+            "example": "daily"
           }
         },
         "required": [
@@ -19142,7 +19164,9 @@
           "projects",
           "calendar",
           "system_updates",
-          "login_alerts"
+          "login_alerts",
+          "training",
+          "email_frequency"
         ]
       },
       "SettingsNotificationsPatch": {
@@ -19203,6 +19227,28 @@
               "null"
             ],
             "example": false
+          },
+          "training": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Reminders of mandatory trainings (MAIR-1396). `null` = on.",
+            "example": true
+          },
+          "email_frequency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "immediate",
+              "hourly",
+              "daily",
+              null
+            ],
+            "description": "How the notifications are e-mailed (MAIR-1397): one e-mail each (`immediate`, the default when `null`) or a digest of those not consumed meanwhile, every hour or every day.",
+            "example": "daily"
           }
         },
         "additionalProperties": false
@@ -20373,6 +20419,160 @@
           }
         },
         "description": "One-time session handoff code."
+      },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "mention",
+          "task_assigned",
+          "event_invited",
+          "training_reminder",
+          "login_alert"
+        ],
+        "description": "What happened: `mention` (mentioned in a message), `task_assigned` (a task was assigned to the agent), `event_invited` (invited to an event), `training_reminder` (reminded of a mandatory training), `login_alert` (unusual activity on the account). New types may be added: the BFF leaves out the ones it does not know.",
+        "example": "task_assigned"
+      },
+      "NotificationActor": {
+        "type": "object",
+        "description": "The agent whose action caused the notification",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "example": "Marie Dupont"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Notification": {
+        "type": "object",
+        "description": "One notification of the signed-in agent, as the bell shows it",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Id to consume it with `DELETE /notifications/{notificationId}`",
+            "example": 128
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "label": {
+            "type": "string",
+            "description": "What happened, in French",
+            "example": "Marie Dupont vous a assigné la tâche « Préparer le conseil »"
+          },
+          "href": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Page of the single front that opens the exact object (relative to its origin): `/messagerie?conversation=…&message=…`, `/projets?project=…&task=…`, `/calendrier?date=…&event=…`, `/e-learning?course=…` or `/parametres?tab=sessions`; `null` when the notification names nothing the front opens",
+            "example": "/projets?project=3&task=9"
+          },
+          "actor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NotificationActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who caused it; `null` for a security alert or once that agent is erased"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was written (RFC 3339)",
+            "example": "2026-12-17T09:30:00.123456+00:00"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "label",
+          "href",
+          "actor",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationPage": {
+        "type": "object",
+        "description": "One page of the notifications of the signed-in agent, newest first",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "`before` of the next page; `null` on the last one",
+            "example": 97
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationUnreadCount": {
+        "type": "object",
+        "description": "The badge of the bell",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Notifications not consumed yet",
+            "example": 3
+          }
+        },
+        "required": [
+          "unreadCount"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationRealtimeEvent": {
+        "type": "object",
+        "description": "One text frame of `GET /notifications/ws`. `NOTIFICATION`: a new notification, in `notification`; `UNREAD_COUNT`: notifications were consumed (on another tab or device too). Ignore an unknown `type`.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "NOTIFICATION",
+              "UNREAD_COUNT"
+            ],
+            "example": "NOTIFICATION"
+          },
+          "notification": {
+            "$ref": "#/components/schemas/Notification"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          }
+        },
+        "required": [
+          "type",
+          "unreadCount"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -54172,6 +54372,394 @@
           },
           "503": {
             "description": "Instance misconfigured: AUTH_API_URL is not set or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Lists the notifications of the signed-in agent",
+        "description": "One page of the caller's notifications, newest first (MAIR-1398), relayed from the notification module of the business API. A notification of a type the BFF does not know is left out.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 100 (50 when absent)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Only the notifications older than this id: the `nextBefore` of the previous page",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 97
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`limit` outside 1..100 or `before` not a positive integer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session the API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "API rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The API is unavailable, failed or answered an unexpected status or an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Consumes every notification of the signed-in agent",
+        "description": "A consumed notification is deleted: the bell empties on every tab and device of the agent.",
+        "responses": {
+          "204": {
+            "description": "Every notification is consumed"
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session the API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "API rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The API is unavailable, failed or answered an unexpected status or an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Counts the notifications the signed-in agent has not consumed",
+        "responses": {
+          "200": {
+            "description": "The badge of the bell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationUnreadCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session the API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "API rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The API is unavailable, failed or answered an unexpected status or an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/{notificationId}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Consumes one notification of the signed-in agent",
+        "description": "Called when the agent opens it: a consumed notification is deleted.",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "in": "path",
+            "required": true,
+            "description": "Id of the notification",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "example": 128
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Consumed"
+          },
+          "400": {
+            "description": "`notificationId` is not a positive integer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The agent has no notification with this id (consumed already, past 90 days, or another agent's)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session the API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "API rate limit reached: retry after the Retry-After header (seconds)",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The API is unavailable, failed or answered an unexpected status or an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/ws": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Real-time WebSocket of the notifications of the signed-in agent",
+        "description": "Upgrades the connection to a **WebSocket** relaying the stream of the business API (MAIR-1398): one UTF-8 text frame per `NotificationRealtimeEvent`. Same handshake, limits and close codes as `GET /ws`: send a `GET` with `Upgrade: websocket` and `Authorization: Bearer <JWT>`; the connection is upgraded only once the API accepted it. A client that reconnects reads `GET /notifications` again: the stream carries nothing it missed.",
+        "responses": {
+          "101": {
+            "description": "Switched to the WebSocket protocol; the body documented is the payload of **one** text frame",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationRealtimeEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a WebSocket handshake (no `Upgrade: websocket`, or an invalid `Sec-WebSocket-Key` / version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, forged or expired session token, or a session the API refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The API is unavailable, failed or answered an unexpected status or an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured",
             "content": {
               "application/json": {
                 "schema": {

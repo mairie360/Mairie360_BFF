@@ -4,7 +4,7 @@
 
 ## Architecture and request handling
 
-Rust service on actix-web 4, built on the shared crate `mairie360_bffs_lib` (error envelope, upstream calls, session check, security headers, logs, validation helpers, rate limiter). One module per former BFF lives in `src/routes/<module>/` (`user`, `project`, `calendar`, `message`, `elearning`, `dashboard`, `settings`), next to `health` and `check_apis`.
+Rust service on actix-web 4, built on the shared crate `mairie360_bffs_lib` (error envelope, upstream calls, session check, security headers, logs, validation helpers, rate limiter). One module per former BFF lives in `src/routes/<module>/` (`user`, `project`, `calendar`, `message`, `elearning`, `dashboard`, `settings`, `notification`), next to `health` and `check_apis`.
 
 - `src/main.rs`: loads `.env`, installs the logger, runs the startup check (`src/startup.rs`), then listens on `0.0.0.0:PORT`.
 - `src/app.rs`: the application. Middlewares, outermost first: request log and `X-Request-Id`, security headers, JSON error envelope of the framework errors (a wrong method answers the JSON 404), trailing slash ignored, JSON body parsing (`src/body.rs`, 100 KiB at most: 413 when larger, 400 when malformed). Then the contract (`/openapi.json`, `/swagger.json`), Swagger UI (`/docs`), the routes, and the JSON 404 `Route not found` for anything else.
@@ -67,6 +67,7 @@ The Express BFF's OpenTelemetry export (`OTEL_*`) was not ported: the Rust BFF e
 | E-learning | `/elearning/*` | E-learning API, Core API | 18 |
 | Dashboard | `/dashboard/*` | Core, Project, Calendar, Message and E-learning API (read-only) | 2 |
 | Settings | `/settings/*` | Core API | 20 |
+| Notifications | `/notifications`, `/notifications/*` | notification module of the business API (`CORE_API_URL`) | 5 |
 
 Notable behaviours:
 
@@ -74,6 +75,7 @@ Notable behaviours:
 - `GET /search?q=&limit=` asks each business API on its own search path in parallel (1.5 s at most) and answers `{ groups: [{ module, items }], unavailable }`: a module that fails, times out or answers out of contract is listed in `unavailable`; a 401 from any of them is a 401. The search term is never logged.
 - `/admin/*` requires an administrator: the `is_admin` flag of the caller's Core API profile, read after the token check (a custom role named "Administrateur" or "admin" is never one); `GET /admin/projects-without-group` also accepts the mayor. `GET /admin/groups` and `/admin/sessions/history` forward `limit` (1 to 500) and `offset` (0 to 1 000 000).
 - `GET /ws` relays the real-time WebSocket of Message API: server to client only, pings every 15 s, closed with `1001` after 45 s without a pong, at the end of its lifetime and on shutdown.
+- `/notifications` is the bell of every screen (MAIR-1398): a page of the caller's notifications (`limit` 1 to 100, cursor `before`), each with a French `label` and the `href` of the front page that opens its exact object (`/messagerie?conversation=&message=`, `/projets?project=&task=`, `/calendrier?date=&event=`, `/e-learning?course=`, `/parametres?tab=sessions`); `GET /notifications/unread-count` is the badge; `DELETE /notifications/{notificationId}` and `DELETE /notifications` consume (delete) one or all; `GET /notifications/ws` relays the stream of the API through the same relay as `/ws` (`src/realtime.rs`). A notification of a type the BFF does not know is left out.
 - `PATCH /elearning/profile` is not served (JSON 404): the profile is edited in the settings.
 - `contracts/bff.d.ts` (TypeScript types) is still committed for the front but nothing in this repository regenerates or checks it; after a contract change regenerate it with `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.
 

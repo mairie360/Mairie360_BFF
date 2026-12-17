@@ -23,6 +23,7 @@ export const MODULES = {
   elearning: ['/elearning'],
   dashboard: ['/dashboard'],
   settings: ['/settings'],
+  notification: ['/notifications'],
 };
 
 /** Source files of each module. A module is scanned again when one of its files changed. */

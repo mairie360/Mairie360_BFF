@@ -4,7 +4,7 @@
 
 ## Architecture et traitement des requêtes
 
-Service Rust sur actix-web 4, bâti sur la crate partagée `mairie360_bffs_lib` (enveloppe d’erreur, appels amont, contrôle de session, en-têtes de sécurité, journaux, aides de validation, limiteur de débit). Un module par ancien BFF vit dans `src/routes/<module>/` (`user`, `project`, `calendar`, `message`, `elearning`, `dashboard`, `settings`), à côté de `health` et `check_apis`.
+Service Rust sur actix-web 4, bâti sur la crate partagée `mairie360_bffs_lib` (enveloppe d’erreur, appels amont, contrôle de session, en-têtes de sécurité, journaux, aides de validation, limiteur de débit). Un module par ancien BFF vit dans `src/routes/<module>/` (`user`, `project`, `calendar`, `message`, `elearning`, `dashboard`, `settings`, `notification`), à côté de `health` et `check_apis`.
 
 - `src/main.rs` : charge `.env`, installe le journal, exécute le contrôle de démarrage (`src/startup.rs`), puis écoute sur `0.0.0.0:PORT`.
 - `src/app.rs` : l’application. Middlewares, du plus externe au plus interne : journal des requêtes et `X-Request-Id`, en-têtes de sécurité, enveloppe JSON des erreurs du framework (une mauvaise méthode répond le 404 JSON), barre oblique finale ignorée, lecture du corps JSON (`src/body.rs`, 100 Kio au plus : 413 au-delà, 400 s’il est mal formé). Puis le contrat (`/openapi.json`, `/swagger.json`), Swagger UI (`/docs`), les routes, et le 404 JSON `Route not found` pour tout le reste.
@@ -67,12 +67,14 @@ L’export OpenTelemetry du BFF Express (`OTEL_*`) n’a pas été porté : le B
 | E-learning | `/elearning/*` | E-learning API, Core API | 18 |
 | Tableau de bord | `/dashboard/*` | Core, Project, Calendar, Message et E-learning API (lecture seule) | 2 |
 | Paramètres | `/settings/*` | Core API | 20 |
+| Notifications | `/notifications`, `/notifications/*` | module de notification de l’API métier (`CORE_API_URL`) | 5 |
 
 Comportements notables :
 
 - `GET /me` et `GET /session/me` renvoient l’identité, les groupes, les rôles et les modules de la session ; `GET /messaging/me` est le profil de messagerie.
 - `GET /search?q=&limit=` interroge en parallèle chaque API métier sur son propre chemin de recherche (1,5 s au plus) et répond `{ groups: [{ module, items }], unavailable }` : un module en échec, hors délai ou hors contrat est listé dans `unavailable` ; un 401 de l’un d’eux est un 401. Le terme recherché n’est jamais journalisé.
 - `/admin/*` exige un administrateur : l’indicateur `is_admin` du profil Core API de l’appelant, lu après le contrôle du jeton (un rôle personnalisé nommé « Administrateur » ou « admin » n’en est jamais un) ; `GET /admin/projects-without-group` accepte aussi le maire. `GET /admin/groups` et `/admin/sessions/history` transmettent `limit` (1 à 500) et `offset` (0 à 1 000 000).
+- `/notifications` est la cloche de chaque écran (MAIR-1398) : une page des notifications de l’appelant (`limit` de 1 à 100, curseur `before`), chacune avec une phrase en français (`label`) et le lien (`href`) de la page du front qui ouvre l’objet exact (`/messagerie?conversation=&message=`, `/projets?project=&task=`, `/calendrier?date=&event=`, `/e-learning?course=`, `/parametres?tab=sessions`) ; `GET /notifications/unread-count` donne le compteur ; `DELETE /notifications/{notificationId}` et `DELETE /notifications` consomment (suppriment) une notification ou toutes ; `GET /notifications/ws` relaie le flux de l’API par le même relais que `/ws` (`src/realtime.rs`). Une notification d’un type que le BFF ne connaît pas est laissée de côté.
 - `GET /ws` relaie le WebSocket temps réel de Message API : du serveur vers le client uniquement, ping toutes les 15 s, fermeture en `1001` après 45 s sans pong, à la fin de sa durée de vie et à l’arrêt.
 - `PATCH /elearning/profile` n’est pas servi (404 JSON) : le profil se modifie dans les paramètres.
 - `contracts/bff.d.ts` (types TypeScript) reste versionné pour le front, mais plus rien dans ce dépôt ne le régénère ni ne le vérifie ; après une modification du contrat, le régénérer avec `npm exec --yes --package=openapi-typescript@7.10.1 -- openapi-typescript contracts/openapi.json --output contracts/bff.d.ts`.

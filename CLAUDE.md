@@ -118,6 +118,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 | e-learning | `/elearning/*` | `src/routes/elearning/` | E-learning API, Core API | `tests/elearning.rs` | `perf/elearning.js` |
 | dashboard | `/dashboard/*` | `src/routes/dashboard/` | Core, Project, Calendar, Message and E-learning API (read-only, one parallel wave) | `tests/dashboard.rs` | `perf/dashboard.js` |
 | settings | `/settings/*` | `src/routes/settings/` | Core API | `tests/settings.rs` | `perf/settings.js` |
+| notification | `/notifications`, `/notifications/*` | `src/routes/notification/` | notification module of the business API (through `CORE_API_URL`) | `tests/notification.rs`, `tests/message_websocket.rs` | `perf/notification.js` |
 
 - **user**: `/me` and `/session/me` (`session.rs`) read Core's `/user/me/` and `/groups/` in parallel; `/user/*`
   (`account.rs`) checks the session on the whole prefix: public card, passkey creation / rename (Core's 503 without a
@@ -163,6 +164,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 - **dashboard**: a read-only aggregation in one parallel wave; an upstream that fails marks its section unavailable.
   `occurrences.rs` computes the next occurrence of recurring events and the month's count (Europe/Paris).
   `MAIRIE_NAME` (optional) is the `communeName` of the bootstrap.
+- **notification** (MAIR-1398): the bell of every screen. `shape.rs` turns a notification of the API into the bell's (`id`, `type`, French `label`, `href` of the front page that opens the exact object, `actor { id, name }`, `createdAt`); an unknown type is left out, a known one out of contract makes the answer a 502. Consuming deletes (`DELETE /notifications/{id}` relays the API's 404). `GET /notifications/ws` goes through `src/realtime.rs`, the relay shared with `/ws` (a `Channel` names the upstream service, path and frame translation). `init-perf.sql` seeds the notifications of agents 500001-510000 (readers, consumers, emptiers: see `perf/notification.js`).
 - **settings**: the signed-in agent's profile (photo as a binary body), preferences and security (second factor,
   passkeys, sessions, password), which is why they stay here while every `/auth/*` route left. In newman its
   second-factor journey uses its own `settings_tf_*` variables and account. k6 reads as the first 9 990 agents of the
