@@ -51161,6 +51161,327 @@
         }
       }
     },
+    "/elearning/courses/{courseId}/reviews": {
+      "get": {
+        "tags": [
+          "E-learning"
+        ],
+        "summary": "Reads the written reviews of a course the caller is enrolled in",
+        "description": "Reads the written reviews of the course in the E-learning API, most recent first (at most 100). The ratings given without a comment are not listed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,14}$",
+              "description": "Course (E-learning API formation) identifier",
+              "example": "4"
+            },
+            "required": true,
+            "description": "Course (E-learning API formation) identifier",
+            "name": "courseId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Written reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Review identifier",
+                            "example": "2"
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "First and last name of the author",
+                            "example": "Claire Martin"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "example": 4
+                          },
+                          "comment": {
+                            "type": "string",
+                            "description": "The written review",
+                            "example": "Formation claire et utile."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Last write, UTC ISO 8601",
+                            "example": "2026-12-11T10:00:00Z"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "author",
+                          "rating",
+                          "comment",
+                          "updatedAt"
+                        ],
+                        "description": "Written review of a course"
+                      }
+                    }
+                  },
+                  "required": [
+                    "reviews"
+                  ],
+                  "description": "Written reviews of the course"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown course, or the caller is not enrolled in it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An upstream API is unreachable, failed or answered an unusable body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An upstream API is not configured (`<SERVICE>_URL` missing or invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "E-learning"
+        ],
+        "summary": "Publishes the written review of a course the caller completed",
+        "description": "Stores the rating (1 to 5) and the written review (1 to 5 000 characters once trimmed) of the caller in the E-learning API; a new review replaces the previous one. The rating counts in the average of the course like the one of `POST /elearning/courses/{courseId}/rating`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,14}$",
+              "description": "Course (E-learning API formation) identifier",
+              "example": "4"
+            },
+            "required": true,
+            "description": "Course (E-learning API formation) identifier",
+            "name": "courseId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "example": 4
+                  },
+                  "comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000,
+                    "example": "Formation claire et utile."
+                  }
+                },
+                "required": [
+                  "rating",
+                  "comment"
+                ],
+                "description": "Review sent by the user"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Review identifier",
+                      "example": "2"
+                    },
+                    "author": {
+                      "type": "string",
+                      "description": "First and last name of the author",
+                      "example": "Claire Martin"
+                    },
+                    "rating": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5,
+                      "example": 4
+                    },
+                    "comment": {
+                      "type": "string",
+                      "description": "The written review",
+                      "example": "Formation claire et utile."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "description": "Last write, UTC ISO 8601",
+                      "example": "2026-12-11T10:00:00Z"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "author",
+                    "rating",
+                    "comment",
+                    "updatedAt"
+                  ],
+                  "description": "Written review of a course"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown course, or the caller is not enrolled in it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The caller has not completed the course yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An upstream API is unreachable, failed or answered an unusable body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An upstream API is not configured (`<SERVICE>_URL` missing or invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/elearning/courses/{courseId}/start": {
       "post": {
         "tags": [

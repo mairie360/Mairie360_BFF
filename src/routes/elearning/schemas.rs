@@ -75,6 +75,19 @@ pub const COMPLETE_CONTENT_BODY: Rule = Rule::Obj(&[
 ]);
 pub const SUBMIT_RATING_BODY: Rule =
     Rule::Obj(&[field("rating", number(true, Some(1.0), Some(5.0)))]);
+/// Written review: the rating and its comment, 1 to 5 000 characters once trimmed.
+pub const SUBMIT_REVIEW_BODY: Rule = Rule::Obj(&[
+    field("rating", number(true, Some(1.0), Some(5.0))),
+    field(
+        "comment",
+        Rule::Str(StrRule {
+            trim: true,
+            min: Some(1),
+            max: Some(5000),
+            pattern: None,
+        }),
+    ),
+]);
 pub const YEAR_QUERY: Rule = Rule::Obj(&[optional("year", coerced(2000.0, Some(2100.0)))]);
 
 pub const CATALOG_STATUSES: &[&str] = &["all", "not-started", "in-progress", "completed"];
