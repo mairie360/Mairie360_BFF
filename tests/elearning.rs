@@ -3065,3 +3065,34 @@ async fn mair_1322_a_new_pdf_or_video_is_sent_with_its_upload_key() {
         json!([{"path": "body.uploadKey", "message": "Refused by the e-learning service."}])
     );
 }
+
+#[actix_web::test]
+#[serial]
+async fn mair_1405_completing_a_chapter_before_the_previous_ones_answers_a_409_not_a_502() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/12/",
+        ok(json!({"files": [{"id": 29}]})),
+    )
+    .await;
+    // The E-learning API refuses a chapter while a previous one is not completed (PreviousModulesPending).
+    on(&server, "PATCH", "/api/v1/formations/4/12/", refused(409)).await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/contents/29/complete"))
+            .set_json(json!({"chapterId": "12", "completed": true})),
+    )
+    .await;
+    assert_eq!(
+        (answer.status, &answer.body["error"]["message"]),
+        (409, &json!("Complete the previous chapters first."))
+    );
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/contents/{contentId}/complete",
+        409,
+        &answer.body,
+    );
+}

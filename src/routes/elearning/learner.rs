@@ -125,8 +125,18 @@ pub async fn complete_content(
     }
 
     // PATCH: not retried.
-    let not_enrolled = |status: u16, _: &UpstreamError| {
-        matches!(status, 403 | 404).then(|| course_not_found(course_id))
+    // 409 (MAIR-1405): the E-learning API completes a chapter only once the previous ones are completed.
+    let not_enrolled = |status: u16, _: &UpstreamError| match status {
+        403 | 404 => Some(course_not_found(course_id)),
+        409 => Some(
+            HttpError::with_message(409, "Complete the previous chapters first.").details(vec![
+                ErrorDetail::at(
+                    "body.chapterId",
+                    format!("The chapters before {chapter_id} are not completed."),
+                ),
+            ]),
+        ),
+        _ => None,
     };
     Call::write(Method::PATCH, module_path, &not_enrolled)
         .json(json!({ "completed": completed }))

@@ -21,6 +21,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Number, Value};
 
+use crate::routes::project::mapping::map_project_status;
 use occurrences::{
     calendar_query, count_occurrences, next_occurrence, paris_month, CalendarSeries, Period,
     Recurrence,
@@ -251,17 +252,6 @@ fn calendar_date(value: Option<&str>) -> Option<String> {
     (shape && date.format("%Y-%m-%d").to_string() == value).then(|| value.to_owned())
 }
 
-/// Same vocabulary as the project module, so both pages show the same words. The dashboard has no `on-hold`: a
-/// suspended project shows as `review`, as in the Express BFF. `Review` used to fall to `todo` (MAIR-1419).
-fn project_status(status: &str) -> &'static str {
-    match status {
-        "Active" => "in-progress",
-        "Review" | "Suspended" => "review",
-        "Completed" => "done",
-        _ => "todo",
-    }
-}
-
 fn task_priority(priority: &str) -> &'static str {
     match priority {
         "Low" => "low",
@@ -347,7 +337,7 @@ fn project_rows(page: Option<&ProjectsPage>) -> Vec<Value> {
                     "id": format!("project-{}", js_number(&project.id)),
                     "title": project.name,
                     "progress": number(progress),
-                    "status": project_status(&project.status),
+                    "status": map_project_status(&project.status),
                     "dueDate": project_due_date(project),
                 })
             })
@@ -659,11 +649,12 @@ mod tests {
 
     #[test]
     fn mair_1419_maps_every_project_status_and_reads_the_projects_own_deadline() {
-        assert_eq!(project_status("Todo"), "todo");
-        assert_eq!(project_status("Active"), "in-progress");
-        assert_eq!(project_status("Review"), "review");
-        assert_eq!(project_status("Suspended"), "review");
-        assert_eq!(project_status("Completed"), "done");
+        // MAIR-1403: one mapping for the dashboard and the projects module (a suspended project is `on-hold` in both).
+        assert_eq!(map_project_status("Todo"), "todo");
+        assert_eq!(map_project_status("Active"), "in-progress");
+        assert_eq!(map_project_status("Review"), "review");
+        assert_eq!(map_project_status("Suspended"), "on-hold");
+        assert_eq!(map_project_status("Completed"), "done");
         let project = |deadline: Option<&str>| ProjectItem {
             id: Number::from(1),
             name: "Projet".to_owned(),

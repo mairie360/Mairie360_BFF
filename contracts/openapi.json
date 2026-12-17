@@ -18387,6 +18387,7 @@
                     "todo",
                     "in-progress",
                     "review",
+                    "on-hold",
                     "done"
                   ]
                 },
@@ -50718,6 +50719,16 @@
           },
           "404": {
             "description": "Course, chapter or content not found, or the caller is not enrolled in the course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The previous chapters of the course are not completed yet",
             "content": {
               "application/json": {
                 "schema": {

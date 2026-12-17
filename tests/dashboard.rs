@@ -292,7 +292,7 @@ async fn maps_the_api_answers_to_the_contract() {
         assert!(no_store(&headers));
         let (date, time) = utc_to_wall_clock(&start, PARIS_TIME_ZONE);
         assert_eq!(body["userFirstName"], "Alice");
-        assert_eq!(body["projects"], json!([{ "id": "project-42", "title": "Budget participatif", "progress": 50, "status": "review", "dueDate": "2027-03-31" }]));
+        assert_eq!(body["projects"], json!([{ "id": "project-42", "title": "Budget participatif", "progress": 50, "status": "on-hold", "dueDate": "2027-03-31" }]));
         assert_eq!(body["tasks"], json!([{ "id": "task-2", "title": "Validation", "dueDate": "2026-11-01T00:00:00Z", "priority": "high", "completed": false, "projectId": "project-7" }]));
         assert_eq!(body["events"], json!([{ "id": 9, "title": "Conseil", "date": date, "startTime": time, "location": "Mairie" }]));
         assert_eq!(body["metrics"]["totalProjects"], 17);
@@ -1156,6 +1156,8 @@ async fn mair_1419_shows_the_projects_own_deadline_and_status() {
             // No deadline entered and no task deadline: no date is invented (it used to be the current instant).
             project(2, &json!({ "status": "Review", "due_date": null, "deadline": null })),
             project(3, &json!({ "status": "Active", "due_date": "2026-12-20T00:00:00Z", "deadline": null })),
+            // MAIR-1403: a suspended project is `on-hold`, the status of the projects module (it was `review`).
+            project(5, &json!({ "status": "Suspended", "due_date": null, "deadline": "2027-01-15" })),
         ],
         tasks: vec![task(4, &json!({ "assigned_to": 2, "due_date": null }))],
         ..Scenario::default()
@@ -1176,6 +1178,7 @@ async fn mair_1419_shows_the_projects_own_deadline_and_status() {
                 (json!("todo"), json!("2027-09-30")),
                 (json!("review"), json!("")),
                 (json!("in-progress"), json!("")),
+                (json!("on-hold"), json!("2027-01-15")),
             ]
         );
         // A task without deadline is not due now: the front reads « Sans échéance ».

@@ -22460,6 +22460,15 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                /** @description The previous chapters of the course are not completed yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
                 429: {
                     headers: {
@@ -34697,7 +34706,7 @@ export interface components {
                 title: string;
                 progress: number;
                 /** @enum {string} */
-                status: "todo" | "in-progress" | "review" | "done";
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
                 /** @description The project's own deadline (`YYYY-MM-DD`), an empty string when none was entered */
                 dueDate: string;
             }[];
