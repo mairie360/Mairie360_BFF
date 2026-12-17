@@ -50727,6 +50727,16 @@
               }
             }
           },
+          "409": {
+            "description": "The previous chapters of the course are not completed yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "An upstream API rate limit is reached: retry after the Retry-After header (seconds)",
             "content": {

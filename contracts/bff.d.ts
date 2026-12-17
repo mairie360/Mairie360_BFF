@@ -22460,6 +22460,15 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
+                /** @description The previous chapters of the course are not completed yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description An upstream API rate limit is reached: retry after the Retry-After header (seconds) */
                 429: {
                     headers: {
