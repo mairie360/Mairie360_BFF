@@ -24961,7 +24961,7 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Every other agent, with initials and presence\", function () {",
+                  "pm.test(\"Every other agent, with initials and no invented presence\", function () {",
                   "    const contacts = pm.response.json().contacts;",
                   "    const ids = contacts.map((c) => c.id);",
                   "    pm.expect(ids).to.not.include('user-2');",
@@ -24970,7 +24970,7 @@
                   "    const contact = contacts.find((c) => c.id === 'user-6');",
                   "    pm.expect(contact.name).to.eql('Contact Sample');",
                   "    pm.expect(contact.initials).to.eql('CS');",
-                  "    pm.expect(contact.presence).to.eql('offline');",
+                  "    pm.expect(contact).to.not.have.property('presence');",
                   "    contacts.forEach((c) => pm.expect(c.name, `name of ${c.id}`).to.be.a('string').and.not.empty);",
                   "});"
                 ]
