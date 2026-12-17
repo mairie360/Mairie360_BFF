@@ -1239,6 +1239,49 @@ fn chat_with_latest(mut chat: Value, content: Option<&str>, at: Option<&str>) ->
     chat
 }
 
+/// A direct chat of the Message API list with what it tells about the contact.
+fn direct_chat(id: i64, name: &str, online: bool, department: Option<&str>) -> Value {
+    let mut chat = chat_view(id, name, 0, 2);
+    chat["kind"] = json!("direct");
+    chat["contact_id"] = json!(SOPHIE);
+    chat["contact_online"] = json!(online);
+    chat["contact_department"] = json!(department);
+    chat
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1483_the_list_tells_the_presence_and_department_of_direct_contacts() {
+    let server = upstream(Scenario {
+        chats: vec![
+            direct_chat(5, "Sophie Martin", true, Some("Urbanisme")),
+            direct_chat(6, "Julien Moreau", false, None),
+            chat_view(7, "Voirie", 0, 3),
+        ],
+        ..Scenario::default()
+    })
+    .await;
+    run(&server, async {
+        let app = init_service(app()).await;
+        let answer = send(&app, get("/conversations", Some(AGENT)).to_request()).await;
+        assert_eq!(answer.status, 200, "{:#}", answer.body);
+        assert_contract("GET", "/conversations", 200, &answer.body);
+        let list = answer.body["conversations"].as_array().unwrap();
+        assert_eq!(list[0]["presence"], "online");
+        assert_eq!(list[0]["department"], "Urbanisme");
+        assert_eq!(list[1]["presence"], "offline");
+        assert!(list[1].get("department").is_none());
+        assert!(list[2].get("presence").is_none());
+        assert_eq!(list[2]["department"], "3 membres");
+        // Still one upstream call for the whole list.
+        assert_eq!(
+            calls(&server).await,
+            ["GET /api/v1/chats/?limit=20&offset=0"]
+        );
+    })
+    .await;
+}
+
 #[actix_web::test]
 #[serial]
 async fn mair_1375_list_and_bootstrap_carry_the_preview_without_opening_a_thread() {

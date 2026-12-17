@@ -25512,7 +25512,10 @@
                   "    pm.expect(found.contactId).to.eql('user-1');",
                   "    pm.expect(found.name).to.eql(pm.environment.get('admin_name'));",
                   "    pm.expect(found.unreadCount).to.eql(1);",
-                  "});"
+                  "});",
+                  "// MAIR-1483: a direct chat of the list tells whether the contact is connected (nobody holds a socket here).",
+                  "const direct = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "pm.test('MAIR-1483 the direct chat carries the presence of the contact', () => pm.expect(direct.presence).to.equal('offline'));"
                 ]
               }
             }

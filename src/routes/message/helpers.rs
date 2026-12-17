@@ -137,6 +137,13 @@ pub fn conversation_of(chat: &ChatView, last: Option<(&str, &str)>) -> Value {
             conversation.insert("contactId".into(), json!(public_user_id(contact_id)));
         }
         conversation.insert("initials".into(), json!(initials(&name)));
+        if let Some(online) = chat.contact_online {
+            let presence = if online { "online" } else { "offline" };
+            conversation.insert("presence".into(), json!(presence));
+        }
+        if let Some(department) = chat.contact_department.as_deref().filter(|d| !d.is_empty()) {
+            conversation.insert("department".into(), json!(department));
+        }
     } else {
         conversation.insert("name".into(), json!(chat.name));
         if chat.member_count > 0 {
@@ -1510,6 +1517,33 @@ mod tests {
         // A message the caller just read or sent wins over the list's one.
         let value = conversation_of(&chat, Some(("hi", "2026-09-16T09:00:00Z")));
         assert_eq!(value["lastMessage"], "hi");
+    }
+
+    #[test]
+    fn mair_1483_a_direct_chat_carries_the_presence_and_department_of_the_contact() {
+        let mut chat = ChatView {
+            id: 4,
+            name: "Julien Moreau".into(),
+            kind: "direct".into(),
+            contact_id: Some(9),
+            member_count: 2,
+            contact_online: Some(true),
+            contact_department: Some("Urbanisme".into()),
+            ..ChatView::default()
+        };
+        let value = conversation_of(&chat, None);
+        assert_eq!(value["presence"], "online");
+        assert_eq!(value["department"], "Urbanisme");
+
+        chat.contact_online = Some(false);
+        chat.contact_department = None;
+        let value = conversation_of(&chat, None);
+        assert_eq!(value["presence"], "offline");
+        assert!(value.get("department").is_none());
+
+        // An API that does not send them yet: no key, rather than a presence the BFF would invent.
+        chat.contact_online = None;
+        assert!(conversation_of(&chat, None).get("presence").is_none());
     }
 
     #[test]
