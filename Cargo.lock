@@ -1522,7 +1522,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 [[package]]
 name = "mairie360_bffs_lib"
 version = "5.0.0"
-source = "git+https://github.com/mairie360/bffs_lib?branch=claude%2Fbold-maxwell-bhw2le#897a36d2dd9bbabc4cf0cc75a34d62a388f3fc35"
+source = "git+https://github.com/mairie360/bffs_lib?branch=claude%2Fbold-maxwell-bhw2le#368389d6256f48d62135fa8afc0bf06dfe077fa3"
 dependencies = [
  "actix-web",
  "base64 0.23.1",
