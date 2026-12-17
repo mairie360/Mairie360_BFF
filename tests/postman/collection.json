@@ -19403,6 +19403,49 @@
           "response": []
         },
         {
+          "name": "MAIR-1403 The dashboard shows the project on hold as on-hold, like the projects module",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"A suspended project is on-hold on the dashboard too, never review\", function () {",
+                  "    const body = pm.response.json();",
+                  "    body.projects.forEach((project) => pm.expect(['todo', 'in-progress', 'review', 'on-hold', 'done']).to.include(project.status));",
+                  "    const project = body.projects.find((entry) => entry.id === pm.environment.get('project_id'));",
+                  "    if (project) pm.expect(project.status).to.eql('on-hold');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "MAIR-1084 Put the project in review",
           "request": {
             "method": "PATCH",

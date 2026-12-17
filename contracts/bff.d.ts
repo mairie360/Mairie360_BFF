@@ -34446,7 +34446,7 @@ export interface components {
                 title: string;
                 progress: number;
                 /** @enum {string} */
-                status: "todo" | "in-progress" | "review" | "done";
+                status: "todo" | "in-progress" | "review" | "on-hold" | "done";
                 /** @description The project's own deadline (`YYYY-MM-DD`), an empty string when none was entered */
                 dueDate: string;
             }[];
