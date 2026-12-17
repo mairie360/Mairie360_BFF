@@ -47,14 +47,10 @@ pub fn listen_port() -> u16 {
 #[must_use]
 pub fn feature_flags() -> FeatureFlags {
     let flags = FeatureFlags::from_env();
-    let enabled = flags.to_string();
-    tracing::info!(
-        feature_flags = if enabled.is_empty() {
-            "none"
-        } else {
-            enabled.as_str()
-        },
-        "feature flags"
-    );
+    let enabled = match flags.to_string() {
+        names if names.is_empty() => "none".to_owned(),
+        names => names,
+    };
+    tracing::info!(feature_flags = %enabled, "feature flags");
     flags
 }
