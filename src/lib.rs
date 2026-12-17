@@ -2,8 +2,9 @@
 
 pub mod app;
 pub mod body;
+pub mod features;
 pub mod openapi;
 pub mod routes;
 pub mod startup;
 
-pub use app::app;
+pub use app::{app, app_with};

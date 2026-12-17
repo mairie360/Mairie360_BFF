@@ -58,6 +58,10 @@ serial_test = "4"
 temp-env = { version = "0.3", features = ["async_closure"] }
 wiremock = "0.6"
 
+# TODO MAIR-1462: drop once bffs_lib 5.1.0 (feature flags) is released, and require that version above.
+[patch.crates-io]
+mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "claude/bold-maxwell-bhw2le" }
+
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 # actix-web handlers and middlewares run on a single-threaded runtime: their futures are !Send by design.

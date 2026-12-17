@@ -41,6 +41,7 @@ Values below are local examples or described behaviour, not production credentia
 | Variable | Example / default | Purpose |
 | --- | --- | --- |
 | `PORT` | 4000 | Listening port. |
+| `FEATURE_FLAGS` | — (no feature) | Features enabled on the instance, read once at startup: comma-separated feature names (lowercase kebab-case) or `*` for every feature. A disabled feature answers the 404 of an unknown route and its fields leave the answers. The local and test stacks set `*`. |
 | `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` | `http://core-api:3000` | **Required**, no default. Address of each upstream (scheme optional), read on every call: a route whose upstream address disappears answers 503. |
 | `CORE_API_PORT`, ... (`<SERVICE>_PORT`) | 3000 | Port appended when the address has none. |
 | `JWT_PUBLIC_KEY` | — | **Required**. Ed25519 public key that signs the session tokens (PEM; several blocks during a rotation, `\n`-escaped line breaks accepted). `JWT_SECRET` is ignored. |
@@ -121,6 +122,7 @@ Every log is one JSON object per line on stdout (or coloured text on a terminal)
 ## Troubleshooting
 
 - The BFF exits at startup: the error line names the missing upstream address or the invalid `JWT_PUBLIC_KEY`.
+- A route answers the JSON 404 `Route not found` although it is in the contract: its feature is not in `FEATURE_FLAGS` (the startup log line `feature flags` lists the enabled ones).
 - Every route answers 401 with a valid session: `JWT_PUBLIC_KEY` is not the key that signs the tokens.
 - `/admin/*` answers 403: Core API does not flag the caller as an administrator (`is_admin` false: only the system role `Admin` on an active account is one).
 - `/check_apis` answers 502: one upstream does not answer its `/health` (the log line names it).

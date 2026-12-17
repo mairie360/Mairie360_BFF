@@ -37,6 +37,7 @@ MESSAGE_API_URL=http://localhost:3000
 ELEARNING_API_URL=http://localhost:3000
 AUTH_API_URL=http://localhost:3007
 JWT_PUBLIC_KEY=<the Ed25519 public key that signs the session tokens (PEM)>
+FEATURE_FLAGS=*   # enabled features (names or *); unset = every feature disabled
 ```
 
 ## Routes

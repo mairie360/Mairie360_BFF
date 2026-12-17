@@ -41,6 +41,7 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements décrits, p
 | Variable | Exemple / défaut | Rôle |
 | --- | --- | --- |
 | `PORT` | 4000 | Port d’écoute. |
+| `FEATURE_FLAGS` | — (aucune fonctionnalité) | Fonctionnalités activées sur l’instance, lues une fois au démarrage : noms de fonctionnalités (minuscules, mots séparés par des tirets) séparés par des virgules, ou `*` pour toutes. Une fonctionnalité désactivée répond le 404 d’une route inconnue et ses champs disparaissent des réponses. Les stacks locales et de test mettent `*`. |
 | `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` | `http://core-api:3000` | **Obligatoires**, sans défaut. Adresse de chaque service amont (schéma facultatif), lue à chaque appel : une route dont l’adresse amont disparaît répond 503. |
 | `CORE_API_PORT`, ... (`<SERVICE>_PORT`) | 3000 | Port ajouté quand l’adresse n’en a pas. |
 | `JWT_PUBLIC_KEY` | — | **Obligatoire**. Clé publique Ed25519 qui signe les jetons de session (PEM ; plusieurs blocs pendant une rotation, retours à la ligne échappés `\n` acceptés). `JWT_SECRET` est ignoré. |
@@ -121,6 +122,7 @@ Chaque journal est un objet JSON par ligne sur la sortie standard (ou du texte c
 ## Dépannage
 
 - Le BFF s’arrête au démarrage : la ligne d’erreur nomme l’adresse amont manquante ou la `JWT_PUBLIC_KEY` invalide.
+- Une route répond le 404 JSON `Route not found` alors qu’elle est dans le contrat : sa fonctionnalité n’est pas dans `FEATURE_FLAGS` (la ligne de démarrage `feature flags` liste celles activées).
 - Toutes les routes répondent 401 avec une session valide : `JWT_PUBLIC_KEY` n’est pas la clé qui signe les jetons.
 - `/admin/*` répond 403 : Core API n’indique pas l’appelant comme administrateur (`is_admin` faux : seul le rôle système `Admin` d’un compte actif en est un).
 - `/check_apis` répond 502 : un service amont ne répond pas sur son `/health` (la ligne de journal le nomme).

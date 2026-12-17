@@ -207,6 +207,28 @@ A module: `src/routes/<module>/` with `configure`, called from `routes::configur
 `init-test.sql` / `init-perf.sql` with new user ids when they collide, `perf/<module>.js`, and its prefixes and source
 files in `MODULES` / `SOURCES` of `scripts/test-modules.mjs`.
 
+### Feature flags (MAIR-1462)
+
+A feature that is not enabled on the instance can neither be called nor show in the answers. `FEATURE_FLAGS` is read
+once at startup (`startup::feature_flags`, logged at `info`) and registered as `web::Data<FeatureFlags>` by
+`app::app_with`; the format is the platform's (`mairie360_bffs_lib::features`, same as the APIs): comma-separated
+lowercase kebab-case feature names, or `*` for every feature; **unset or empty disables every feature**; an invalid
+entry (a ticket number such as `mair-1462`, upper case, underscores) is ignored with a warning.
+
+- **Gate a route**: wrap its scope or resource in `RequireFeature::new("<flag>")`, as the **last** wrap (after
+  `require_session`, so it runs first): while the flag is off every method answers the JSON 404 of an unknown route,
+  with or without a session.
+- **Strip fields**: a handler takes `flags: FeatureFlags` and calls `flags.strip_fields(&mut body, "<flag>",
+  &["/field", "/items/*/field"])` (JSON pointers, `*` = every element) before answering. Those fields must be
+  **optional** in `contracts/openapi.json`, so that the answer matches the contract in both states.
+- **Declare the flag** in `features::FEATURES` with the operations it gates (`tests/contract_routes.rs` then expects
+  them to answer the 404 while it is off and every other operation to be served, in both states), and in Deploiment's
+  `features.yaml`, which enables it per instance (`*` in dev and staging, the validated list in prod).
+- The cargo tests run with `FEATURE_FLAGS=*` (`support::env`, like the stacks); `support::with_env_and_flags` sets
+  another value. Every `docker-compose*.yml` sets `FEATURE_FLAGS: "*"` on the BFF
+  (`tests/mair_1462_feature_flags_stacks.rs`); `tests/mair_1462_feature_flags.rs` covers both states on test-only
+  routes.
+
 ## Environment variables
 
 | Variable | Use |
@@ -214,6 +236,7 @@ files in `MODULES` / `SOURCES` of `scripts/test-modules.mjs`.
 | `CORE_API_URL`, `PROJECT_API_URL`, `CALENDAR_API_URL`, `MESSAGE_API_URL`, `ELEARNING_API_URL`, `AUTH_API_URL` (+ optional `*_PORT`) | Required, no default; read on every call (a route whose upstream disappears answers 503). |
 | `JWT_PUBLIC_KEY` | Required. Core's Ed25519 public key as PEM (several blocks during a rotation, `\n`-escaped line breaks accepted). `JWT_SECRET` is ignored. |
 | `PORT` | Default 4000. |
+| `FEATURE_FLAGS` | Enabled features (comma-separated names or `*`), read once at startup; unset or empty = none. The stacks set `*`. |
 | `LOG_FORMAT` (`json` / `text`), `LOG_LEVEL`, `NO_COLOR`, `FORCE_COLOR` | Logs, see below. |
 | `CALENDAR_TIME_ZONE` | IANA zone of the calendar, Europe/Paris by default. |
 | `MESSAGE_WS_MAX_MS` | Longest life of a WebSocket, 1 800 000 by default. |

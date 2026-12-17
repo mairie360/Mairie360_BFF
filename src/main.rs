@@ -1,5 +1,5 @@
 use actix_web::HttpServer;
-use bff_mairie360::{app, startup};
+use bff_mairie360::{app_with, routes, startup};
 use mairie360_bffs_lib::logger::init_logging;
 use mairie360_bffs_lib::SHUTDOWN_TIMEOUT_SECS;
 use mimalloc::MiMalloc;
@@ -18,8 +18,9 @@ async fn main() -> std::io::Result<()> {
         tracing::error!(error = %message, "startup refused");
         std::process::exit(1);
     }
+    let flags = startup::feature_flags();
     let port = startup::listen_port();
-    let server = HttpServer::new(app)
+    let server = HttpServer::new(move || app_with(flags.clone(), routes::configure))
         .bind(("0.0.0.0", port))?
         .shutdown_timeout(SHUTDOWN_TIMEOUT_SECS)
         .run();
