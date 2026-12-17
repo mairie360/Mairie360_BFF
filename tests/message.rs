@@ -664,8 +664,8 @@ async fn get_conversation_opens_it_with_its_members_and_one_page_of_messages() {
         assert_eq!(
             answer.body["participants"],
             json!([
-                { "id": "user-7", "name": "Agent Test", "initials": "AT", "presence": "offline" },
-                { "id": "user-8", "name": "Sophie Leroy", "initials": "SL", "presence": "offline" },
+                { "id": "user-7", "name": "Agent Test", "initials": "AT" },
+                { "id": "user-8", "name": "Sophie Leroy", "initials": "SL" },
             ])
         );
         let mut quoted = v2_defaults(json!({
@@ -1170,8 +1170,8 @@ async fn contacts_list_the_directory_without_the_caller() {
         assert_eq!(
             all.body["contacts"],
             json!([
-                { "id": "user-8", "name": "Sophie Leroy", "initials": "SL", "presence": "offline", "email": "sophie.leroy@mairie360.fr" },
-                { "id": "user-9", "name": "Thomas Bernard", "initials": "TB", "presence": "offline" },
+                { "id": "user-8", "name": "Sophie Leroy", "initials": "SL", "email": "sophie.leroy@mairie360.fr" },
+                { "id": "user-9", "name": "Thomas Bernard", "initials": "TB" },
             ])
         );
         send(&app, get("/contacts?search=le&limit=5", Some(AGENT)).to_request()).await;

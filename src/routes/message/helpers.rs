@@ -91,7 +91,6 @@ fn contact(id: i64, name: &str, email: Option<&str>) -> Value {
         "id": public_user_id(id),
         "name": name,
         "initials": initials(&name),
-        "presence": "offline",
     });
     if let (Some(email), Some(_)) = (email, trimmed_email) {
         contact["email"] = json!(email);
@@ -101,6 +100,20 @@ fn contact(id: i64, name: &str, email: Option<&str>) -> Value {
 
 fn directory_contact(user: &DirectoryUser) -> Value {
     contact(user.id, &directory_name(user), user.email.as_deref())
+}
+
+/// A member of an opened chat; the contact of a direct chat carries what the chat tells about them.
+fn participant(chat: &ChatView, id: i64, name: &str) -> Value {
+    let mut member = contact(id, name, None);
+    if chat.contact_id == Some(id) {
+        if let Some(online) = chat.contact_online {
+            member["presence"] = json!(if online { "online" } else { "offline" });
+        }
+        if let Some(department) = chat.contact_department.as_deref().filter(|d| !d.is_empty()) {
+            member["department"] = json!(department);
+        }
+    }
+    member
 }
 
 fn member_count_label(count: i64) -> String {
@@ -680,7 +693,7 @@ pub async fn load_conversation(
     )?;
     let participants = users
         .iter()
-        .map(|user| contact(user.id, &chat_user_name(user), None))
+        .map(|user| participant(&page.chat, user.id, &chat_user_name(user)))
         .collect();
     let latest = page
         .messages
@@ -1544,6 +1557,24 @@ mod tests {
         // An API that does not send them yet: no key, rather than a presence the BFF would invent.
         chat.contact_online = None;
         assert!(conversation_of(&chat, None).get("presence").is_none());
+    }
+
+    #[test]
+    fn mair_1483_only_the_contact_of_a_direct_chat_has_a_presence() {
+        let chat = ChatView {
+            kind: "direct".into(),
+            contact_id: Some(9),
+            contact_online: Some(true),
+            contact_department: Some("Urbanisme".into()),
+            ..ChatView::default()
+        };
+        let other = participant(&chat, 9, "Julien Moreau");
+        assert_eq!(other["presence"], "online");
+        assert_eq!(other["department"], "Urbanisme");
+        // Nothing is known about anybody else: no invented « offline ».
+        assert!(participant(&chat, 7, "Claire Martin")
+            .get("presence")
+            .is_none());
     }
 
     #[test]
