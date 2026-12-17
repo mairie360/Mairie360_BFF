@@ -225,6 +225,19 @@ export const handlers = {
       'rating 200': (r) => r.status === 200 && (json(r) || {}).myRating === 5,
     });
   },
+  // MAIR-1433: the user publishes a written review of the course they completed (an upsert), then reads it back.
+  'POST /elearning/courses/{courseId}/reviews': ({ request, data }) => {
+    ensureCompleted(data.user);
+    check(request({ path: { courseId: FIXTURE_COURSE_ID }, body: { rating: 5, comment: 'Formation claire et utile.' } }), {
+      'review 200': (r) => r.status === 200 && (json(r) || {}).comment === 'Formation claire et utile.',
+    });
+  },
+  'GET /elearning/courses/{courseId}/reviews': ({ request, data }) => {
+    ensureCompleted(data.user);
+    check(request({ path: { courseId: FIXTURE_COURSE_ID } }), {
+      'reviews 200': (r) => r.status === 200 && Array.isArray((json(r) || {}).reviews),
+    });
+  },
   'GET /elearning/courses/{courseId}/certificate': ({ request, data }) => {
     ensureCompleted(data.user);
     check(request({ path: { courseId: FIXTURE_COURSE_ID } }), { 'certificate 200 PDF': isPdf });

@@ -1118,6 +1118,157 @@ async fn rating_a_course_stores_it_upstream_and_maps_the_refusals() {
 
 #[actix_web::test]
 #[serial]
+async fn written_reviews_are_published_and_listed_upstream_and_refusals_are_mapped() {
+    let upstream_review = json!({"id": 2, "author": "Claire Martin", "rating": 4, "comment": "Formation claire et utile.", "updated_at": "2026-12-11T10:00:00Z"});
+    let review = json!({"id": "2", "author": "Claire Martin", "rating": 4, "comment": "Formation claire et utile.", "updatedAt": "2026-12-11T10:00:00Z"});
+
+    // MAIR-1433: publishing sends the rating and the trimmed comment, and answers the review as the fronts read it.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/formations/4/reviews/"))
+        .and(body_json(
+            json!({"rating": 4, "comment": "Formation claire et utile."}),
+        ))
+        .respond_with(ok(upstream_review.clone()))
+        .mount(&server)
+        .await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/reviews"))
+            .set_json(json!({"rating": 4, "comment": "  Formation claire et utile.  "})),
+    )
+    .await;
+    assert_eq!(answer.status, 200);
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/reviews",
+        200,
+        &answer.body,
+    );
+    assert_eq!(answer.body, review);
+
+    // Reading lists the reviews of the course.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/reviews/",
+        ok(json!({"reviews": [upstream_review]})),
+    )
+    .await;
+    let listed = send(
+        &server,
+        agent(TestRequest::get().uri("/elearning/courses/4/reviews")),
+    )
+    .await;
+    assert_eq!(listed.status, 200);
+    assert_contract(
+        "GET",
+        "/elearning/courses/{courseId}/reviews",
+        200,
+        &listed.body,
+    );
+    assert_eq!(listed.body, json!({"reviews": [review]}));
+
+    for (upstream, status, message) in [
+        (403, 404, "Course not found."),
+        (404, 404, "Course not found."),
+        (
+            409,
+            409,
+            "The course must be completed before it is reviewed.",
+        ),
+    ] {
+        let server = MockServer::start().await;
+        on(
+            &server,
+            "POST",
+            "/api/v1/formations/4/reviews/",
+            refused(upstream),
+        )
+        .await;
+        let answer = send(
+            &server,
+            agent(TestRequest::post().uri("/elearning/courses/4/reviews"))
+                .set_json(json!({"rating": 3, "comment": "Avis"})),
+        )
+        .await;
+        assert_eq!(
+            (answer.status, &answer.body["error"]["message"]),
+            (status, &json!(message))
+        );
+        assert_contract(
+            "POST",
+            "/elearning/courses/{courseId}/reviews",
+            status,
+            &answer.body,
+        );
+        assert_eq!(requests(&server).await.len(), 1, "a POST is not retried");
+    }
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/reviews/",
+        refused(403),
+    )
+    .await;
+    let refused_read = send(
+        &server,
+        agent(TestRequest::get().uri("/elearning/courses/4/reviews")),
+    )
+    .await;
+    assert_eq!(refused_read.status, 404);
+    assert_contract(
+        "GET",
+        "/elearning/courses/{courseId}/reviews",
+        404,
+        &refused_read.body,
+    );
+
+    // A blank or missing comment, or a rating outside 1 to 5, never reaches the upstream.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        "/api/v1/formations/4/reviews/",
+        ok(json!({})),
+    )
+    .await;
+    for body in [
+        json!({"rating": 4, "comment": "   "}),
+        json!({"rating": 4}),
+        json!({"rating": 7, "comment": "Avis"}),
+    ] {
+        let invalid = send(
+            &server,
+            agent(TestRequest::post().uri("/elearning/courses/4/reviews")).set_json(body),
+        )
+        .await;
+        assert_eq!(invalid.status, 400);
+    }
+    assert!(requests(&server).await.is_empty());
+
+    // An answer that is not a review is a 502.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        "/api/v1/formations/4/reviews/",
+        ok(json!({"id": 2})),
+    )
+    .await;
+    let broken = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/reviews"))
+            .set_json(json!({"rating": 4, "comment": "Avis"})),
+    )
+    .await;
+    assert_eq!(broken.status, 502);
+}
+
+#[actix_web::test]
+#[serial]
 async fn training_time_maps_the_yearly_summary() {
     let summary = json!({"year": 2026, "annual_goal_minutes": 600, "time_spent_seconds": 5400, "completed_count": 1, "formations": [
         {"id": 4, "name": "RGPD pour les agents", "status": "Completed", "time_spent_seconds": 3600, "completed_at": "2026-03-20T16:40:00Z"},
@@ -2912,5 +3063,36 @@ async fn mair_1322_a_new_pdf_or_video_is_sent_with_its_upload_key() {
     assert_eq!(
         answer.body["error"]["details"],
         json!([{"path": "body.uploadKey", "message": "Refused by the e-learning service."}])
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1405_completing_a_chapter_before_the_previous_ones_answers_a_409_not_a_502() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/formations/4/12/",
+        ok(json!({"files": [{"id": 29}]})),
+    )
+    .await;
+    // The E-learning API refuses a chapter while a previous one is not completed (PreviousModulesPending).
+    on(&server, "PATCH", "/api/v1/formations/4/12/", refused(409)).await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/contents/29/complete"))
+            .set_json(json!({"chapterId": "12", "completed": true})),
+    )
+    .await;
+    assert_eq!(
+        (answer.status, &answer.body["error"]["message"]),
+        (409, &json!("Complete the previous chapters first."))
+    );
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/contents/{contentId}/complete",
+        409,
+        &answer.body,
     );
 }

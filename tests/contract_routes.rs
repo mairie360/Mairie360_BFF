@@ -58,7 +58,7 @@ async fn every_operation_of_the_contract_is_routed() {
                     }
                 }
             }
-            assert_eq!(operations, 166, "operations of the contract");
+            assert_eq!(operations, 168, "operations of the contract");
             assert!(
                 missing.is_empty(),
                 "FEATURE_FLAGS={flags:?}: operations of the contract not routed: {missing:#?}"
