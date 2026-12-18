@@ -5,6 +5,7 @@ import * as calendar from '/perf/calendar.js';
 import * as dashboard from '/perf/dashboard.js';
 import * as elearning from '/perf/elearning.js';
 import * as message from '/perf/message.js';
+import * as notification from '/perf/notification.js';
 import * as project from '/perf/project.js';
 import { jwtOf } from '/perf/tokens.js';
 import * as settings from '/perf/settings.js';
@@ -69,7 +70,7 @@ if (!PROFILE) throw new Error(`Unknown K6_PROFILE ${__ENV.K6_PROFILE}: ${Object.
 
 // One module per run (performance_test.sh loops over them): `user` is the module of this file, the others come from
 // /perf/<module>.js. The whole BFF in one run held seven sets of scenarios and callers at once and outgrew the runner.
-const OTHER_MODULES = { project, calendar, message, elearning, dashboard, settings };
+const OTHER_MODULES = { project, calendar, message, elearning, dashboard, settings, notification };
 const MODULE = __ENV.K6_MODULE;
 if (MODULE !== 'user' && !OTHER_MODULES[MODULE]) {
   throw new Error(`K6_MODULE must be one of user, ${Object.keys(OTHER_MODULES).join(', ')} (got ${MODULE}): run ./performance_test.sh`);
@@ -754,3 +755,4 @@ export const bootstrapRush = dashboard.bootstrapRush;
 export const settingsBootstrapRush = settings.settingsBootstrapRush;
 export const websocket = message.websocket;
 export const conversationsRush = message.conversationsRush;
+export const badgeRush = notification.badgeRush;

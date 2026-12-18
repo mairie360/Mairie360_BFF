@@ -56,6 +56,17 @@ SELECT 1, encode(sha256(convert_to(format('perf-admin-session-%s', s), 'UTF8')),
 FROM generate_series(1, 1000) AS s
 WHERE NOT EXISTS (SELECT 1 FROM sessions WHERE device_info = 'Chrome 140 on macOS' AND user_id = 1);
 
+-- Notification module (MAIR-1398, perf/notification.js), written by the Admin: 20 unread notifications for each agent
+-- 500001..509900 (the readers), 500 for each agent 509901..509950 (they consume one at a time), 5 for each agent
+-- 509951..510000 (they consume all of theirs).
+INSERT INTO notifications (recipient_id, type, actor_id, target, created_at)
+SELECT n, 'task_assigned', 1,
+       jsonb_build_object('kind', 'task', 'id', k, 'project_id', 1000, 'title', 'Perf task ' || k),
+       TIMESTAMPTZ '2026-12-01 00:00:00+00' + k * interval '1 minute'
+FROM generate_series(500001, 510000) AS n
+CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= 509900 THEN 20 WHEN n <= 509950 THEN 500 ELSE 5 END) AS k
+WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE recipient_id = n);
+
 SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT MAX(id) FROM users), 1));
 SELECT setval(pg_get_serial_sequence('groups', 'id'), GREATEST((SELECT MAX(id) FROM groups), 1));
 
@@ -394,3 +405,4 @@ ANALYZE course_modules;
 ANALYZE course_attachments;
 ANALYZE user_courses;
 ANALYZE user_modules;
+ANALYZE notifications;
