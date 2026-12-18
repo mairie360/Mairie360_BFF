@@ -76,7 +76,7 @@ fn preferences(extra: &Value) -> Value {
 }
 
 fn notification_settings() -> Value {
-    json!({ "email": true, "push": false, "desktop": null, "messages": true, "projects": true, "calendar": false, "system_updates": null, "login_alerts": true })
+    json!({ "email": true, "push": false, "desktop": null, "messages": true, "projects": true, "calendar": false, "system_updates": null, "login_alerts": true, "training": null, "email_frequency": "daily" })
 }
 
 fn passkey(id: i64) -> Value {
@@ -941,7 +941,7 @@ async fn validates_the_preference_sections_before_any_core_call() {
                 detail("body.email", "Invalid input: expected boolean, received string"),
                 detail("body", "Unrecognized key: \"sms\""),
             ]),
-            ("notifications", json!({}), vec![detail("body", "Expected at least one of email, push, desktop, messages, projects, calendar, system_updates, login_alerts")]),
+            ("notifications", json!({}), vec![detail("body", "Expected at least one of email, push, desktop, messages, projects, calendar, system_updates, login_alerts, training, email_frequency")]),
         ];
         for (section, input, expected) in cases {
             let path = format!("/settings/{section}");

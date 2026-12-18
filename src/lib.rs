@@ -4,6 +4,7 @@ pub mod app;
 pub mod body;
 pub mod features;
 pub mod openapi;
+pub mod realtime;
 pub mod routes;
 pub mod startup;
 

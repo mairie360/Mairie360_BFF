@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use regex::Regex;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-const ALL: [&str; 7] = [
+const ALL: [&str; 8] = [
     "user",
     "project",
     "calendar",
@@ -19,6 +19,7 @@ const ALL: [&str; 7] = [
     "elearning",
     "dashboard",
     "settings",
+    "notification",
 ];
 /// Files a throwaway repository needs to list the modules: nothing else of the BFF (no node_modules either).
 const SCRIPTS: [&str; 3] = [

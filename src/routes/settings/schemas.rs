@@ -59,7 +59,7 @@ pub const GENERAL_FIELDS: [&str; 6] = [
     "auto_open_notifications",
     "autosave",
 ];
-pub const NOTIFICATION_FIELDS: [&str; 8] = [
+pub const NOTIFICATION_FIELDS: [&str; 10] = [
     "email",
     "push",
     "desktop",
@@ -68,7 +68,12 @@ pub const NOTIFICATION_FIELDS: [&str; 8] = [
     "calendar",
     "system_updates",
     "login_alerts",
+    "training",
+    "email_frequency",
 ];
+
+/// How the notifications are e-mailed (MAIR-1397): one each, or a digest every hour or every day.
+pub const EMAIL_FREQUENCIES: [&str; 3] = ["immediate", "hourly", "daily"];
 
 /// The valid value, or the issues.
 pub type Parsed<T> = Result<T, Check>;
@@ -217,6 +222,7 @@ pub fn section_patch(section: &str, body: Option<&Value>) -> Parsed<Map<String, 
                 "timezone" => preference_text(check, path, value, 64),
                 "date_format" => check.one_of(path, value, &DATE_FORMATS),
                 "home_page" => preference_text(check, path, value, 128),
+                "email_frequency" => check.one_of(path, value, &EMAIL_FREQUENCIES),
                 _ => check.boolean(path, value),
             })
         },
@@ -464,14 +470,18 @@ pub fn preferences(value: &Value) -> Option<Map<String, Value>> {
     check.is_valid().then_some(output)
 }
 
-/// Core's notification settings: eight nullable flags, a missing one being `null`.
+/// Core's notification settings: nine nullable flags and the e-mail frequency, a missing one being `null`.
 pub fn notifications(value: &Value) -> Option<Map<String, Value>> {
     let mut check = Check::default();
     let input = check.object("", Some(value))?;
     let mut output = Map::new();
     for field in NOTIFICATION_FIELDS {
         if let Some(read) = check.nullish(field, input.get(field), |check, path, value| {
-            check.boolean(path, value)
+            if path == "email_frequency" {
+                check.one_of(path, value, &EMAIL_FREQUENCIES)
+            } else {
+                check.boolean(path, value)
+            }
         }) {
             output.insert(field.to_owned(), read);
         }
