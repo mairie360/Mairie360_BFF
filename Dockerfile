@@ -24,7 +24,10 @@ RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin bff-mai
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # `apk upgrade` pulls the security fixes the pinned base image does not carry yet (busybox, OpenSSL), so the
 # image passes the Trivy gate of release-dev without waiting for Alpine to republish the tag.
-RUN apk upgrade --no-cache && apk add --no-cache curl && adduser -D -H -u 10001 bff
+# The layer is cached by the text of the command: when the Trivy gate reports a fix that Alpine has published
+# since the layer was built (busybox r10 stayed in the cache while r13 was out, MAIR-1399), change this command
+# (e.g. `--available`) to rebuild it.
+RUN apk upgrade --no-cache --available && apk add --no-cache curl && adduser -D -H -u 10001 bff
 COPY --from=builder /usr/src/app/target/release/bff-mairie360 /usr/local/bin/bff-mairie360
 USER 10001:10001
 EXPOSE 4000
