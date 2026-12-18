@@ -51699,7 +51699,7 @@
           "E-learning"
         ],
         "summary": "Starts or resumes a course",
-        "description": "Returns the course with its progress, the next content to open and the course URL. Nothing is written: the E-learning API records the start of a course when its first chapter is completed.",
+        "description": "Returns the course with its progress, the next content to open and the course URL. Nothing is written for an agent: the E-learning API records the start of a course when its first chapter is completed. An administrator is enrolled in the course (a no-op when they already are, their progress is kept), because the E-learning API refuses the content of a course to anyone who is not enrolled.",
         "parameters": [
           {
             "schema": {

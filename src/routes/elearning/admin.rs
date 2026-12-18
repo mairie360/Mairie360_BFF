@@ -414,6 +414,19 @@ async fn enrol(upstream: &Upstream, course_id: &str, user_id: &str) -> HttpResul
     Ok(Enrolment::Enrolled)
 }
 
+/// Enrols the caller themselves in the course, a no-op when they already are (their progress is kept). Used by the
+/// learner `start` route, for an administrator: the API gives no administrator access to the content of a course
+/// they are not enrolled in.
+pub(super) async fn enrol_caller(
+    upstream: &Upstream,
+    course_id: &str,
+    user_id: i64,
+) -> HttpResult<()> {
+    enrol(upstream, course_id, &user_id.to_string())
+        .await
+        .map(|_| ())
+}
+
 /// `POST /elearning/admin/courses/{courseId}/learners`: enrols each agent, 5 at a time. The API answers the same 200
 /// to an agent who was enrolled already, so each enrolment is read first. Per agent, an unknown account or any other
 /// failure lands in `failed`; a refused session (401) or administrator (403) fails the whole request.

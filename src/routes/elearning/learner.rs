@@ -9,6 +9,7 @@ use mairie360_bffs_lib::{ErrorDetail, HttpError, HttpResult, Session};
 use reqwest::Method;
 use serde_json::{json, Value};
 
+use super::admin;
 use super::js;
 use super::schemas::{
     CATALOG_QUERY, CHAPTER_CONTENT_PARAMS, COMPLETE_CONTENT_BODY, COURSE_CONTENT_PARAMS,
@@ -19,8 +20,8 @@ use super::shape::{
     to_course, training_time,
 };
 use super::upstream::{
-    array_of, authenticated_user, course_not_found, elearning, invalid_answer, pdf, plain, Call,
-    PdfFile, Special,
+    array_of, authenticated_user, course_not_found, elearning, invalid_answer, is_caller_admin,
+    pdf, plain, Call, PdfFile, Special,
 };
 use super::validate::{integer, params_of, parse, query_of, text};
 use crate::body::JsonBody;
@@ -292,15 +293,20 @@ pub async fn review(
     Ok(HttpResponse::Ok().json(review_of(&answer)?))
 }
 
-/// `POST /elearning/courses/{courseId}/start`: the course, the next content to open and the course URL. Nothing is
-/// written, and the body is ignored.
-pub async fn start(_session: Session, req: HttpRequest) -> HttpResult<HttpResponse> {
+/// `POST /elearning/courses/{courseId}/start`: the course, the next content to open and the course URL. The body is
+/// ignored. Nothing is written for an agent (only an administrator enrols an agent); an administrator is enrolled in
+/// the course, if they are not yet, because the API refuses the content of a course to anyone who is not enrolled.
+pub async fn start(session: Session, req: HttpRequest) -> HttpResult<HttpResponse> {
     let params = parse(
         &COURSE_ID_PARAMS,
         Some(&params_of(&req, &["courseId"])),
         RequestLocation::Params,
     )?;
-    let course = load_course(&req, text(&params, "courseId")).await?;
+    let course_id = text(&params, "courseId");
+    let course = load_course(&req, course_id).await?;
+    if is_caller_admin(&req, &session).await? {
+        admin::enrol_caller(&elearning(&req)?, course_id, session.user_id).await?;
+    }
     let mut answer = serde_json::Map::new();
     if let Some(next) = next_content_id(&course) {
         answer.insert("nextContentId".into(), next);
