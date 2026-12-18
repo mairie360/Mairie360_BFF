@@ -188,6 +188,12 @@ pub struct ChatView {
     /// Sending date (RFC 3339) of that message.
     #[serde(default)]
     pub last_message_at: Option<String>,
+    /// Whether the contact of a direct chat is connected, `None` for a group chat.
+    #[serde(default)]
+    pub contact_online: Option<bool>,
+    /// Groups of the contact of a direct chat, `None` for a group chat or a contact without group.
+    #[serde(default)]
+    pub contact_department: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

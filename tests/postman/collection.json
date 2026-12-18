@@ -24961,7 +24961,7 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Every other agent, with initials and presence\", function () {",
+                  "pm.test(\"Every other agent, with initials and no invented presence\", function () {",
                   "    const contacts = pm.response.json().contacts;",
                   "    const ids = contacts.map((c) => c.id);",
                   "    pm.expect(ids).to.not.include('user-2');",
@@ -24970,7 +24970,7 @@
                   "    const contact = contacts.find((c) => c.id === 'user-6');",
                   "    pm.expect(contact.name).to.eql('Contact Sample');",
                   "    pm.expect(contact.initials).to.eql('CS');",
-                  "    pm.expect(contact.presence).to.eql('offline');",
+                  "    pm.expect(contact).to.not.have.property('presence');",
                   "    contacts.forEach((c) => pm.expect(c.name, `name of ${c.id}`).to.be.a('string').and.not.empty);",
                   "});"
                 ]
@@ -25512,7 +25512,10 @@
                   "    pm.expect(found.contactId).to.eql('user-1');",
                   "    pm.expect(found.name).to.eql(pm.environment.get('admin_name'));",
                   "    pm.expect(found.unreadCount).to.eql(1);",
-                  "});"
+                  "});",
+                  "// MAIR-1483: a direct chat of the list tells whether the contact is connected (nobody holds a socket here).",
+                  "const direct = pm.response.json().conversations.find((c) => c.id === pm.environment.get('direct_conversation_id'));",
+                  "pm.test('MAIR-1483 the direct chat carries the presence of the contact', () => pm.expect(direct.presence).to.equal('offline'));"
                 ]
               }
             }
