@@ -6,6 +6,7 @@ pub mod dashboard;
 pub mod elearning;
 pub mod health;
 pub mod message;
+pub mod notification;
 pub mod project;
 pub mod settings;
 pub mod user;
@@ -22,6 +23,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     elearning::configure(cfg);
     dashboard::configure(cfg);
     settings::configure(cfg);
+    notification::configure(cfg);
     // Last: its paths are mounted at the root.
     message::configure(cfg);
 }

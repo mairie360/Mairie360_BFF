@@ -465,3 +465,61 @@ async fn closes_with_1001_a_silent_client_after_the_lifetime_and_on_shutdown() {
     })
     .await;
 }
+
+/// MAIR-1398: `GET /notifications/ws` goes through the same relay to the stream of the business API, with the caller's
+/// session, and only the frames of the notifications reach the client, with their sentence and link.
+#[actix_web::test]
+#[serial]
+async fn mair_1398_the_notifications_stream_is_relayed_with_the_bells_frames() {
+    let mut api = FakeMessageApi::start().await;
+    let api_url = api.url.clone();
+    with_api(&api_url, async {
+        let (url, server) = serve(fast());
+        let url = url.replace("/ws", "/notifications/ws");
+        assert_eq!(refused_status(connect(&url, None).await), 401);
+        assert_eq!(api.handshake_count(), 0, "no upstream call without a session");
+
+        let authorization = bearer(2, "User");
+        let mut client = connect(&url, Some(&authorization)).await.expect("upgraded");
+        let (seen, mut upstream) = api.next().await;
+        assert_eq!(seen.path, "/api/v1/notifications/ws");
+        assert_eq!(seen.query, None);
+        assert_eq!(seen.authorization.as_deref(), Some(authorization.as_str()));
+
+        let notification = json!({
+            "type": "NOTIFICATION", "unread_count": 2,
+            "notification": {
+                "id": 41, "type": "task_assigned",
+                "actor": { "id": 7, "first_name": "Marie", "last_name": "Dupont" },
+                "target": { "kind": "task", "id": 9, "project_id": 3, "title": "Préparer le conseil" },
+                "created_at": "2026-12-17T09:30:00+00:00"
+            }
+        });
+        upstream.send(Message::text(notification.to_string())).await.unwrap();
+        let event = next_event(&mut client).await;
+        assert_eq!(event["type"], json!("NOTIFICATION"));
+        assert_eq!(event["unreadCount"], json!(2));
+        assert_eq!(event["notification"]["href"], json!("/projets?project=3&task=9"));
+        assert_eq!(
+            event["notification"]["label"],
+            json!("Marie Dupont vous a assigné la tâche « Préparer le conseil »")
+        );
+
+        // A frame of the chats, or an unknown one, never reaches the bell.
+        upstream
+            .send(Message::text(r#"{"type":"NEW_MSG","chat_id":5,"message_id":118}"#))
+            .await
+            .unwrap();
+        assert!(silent(&mut client).await);
+        upstream
+            .send(Message::text(r#"{"type":"UNREAD_COUNT","unread_count":0}"#))
+            .await
+            .unwrap();
+        assert_eq!(next_event(&mut client).await, json!({ "type": "UNREAD_COUNT", "unreadCount": 0 }));
+
+        client.close(None).await.unwrap();
+        assert_eq!(close_code(&mut upstream).await, Some(1000));
+        server.stop(true).await;
+    })
+    .await;
+}

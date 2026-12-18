@@ -18,7 +18,8 @@ Les équipes qui développent le front métier, qui n’appelle que ce BFF : il 
 - Messagerie : conversations, messages directs, groupes, contacts, références métier et WebSocket temps réel (`/ws`).
 - E-learning : catalogue, inscription, progression, notes, attestations et administration des formations (`/elearning`).
 - Tableau de bord de l’agent connecté (`/dashboard`), en lecture seule.
-- Paramètres de l’agent connecté : profil, préférences, second facteur, clés d’accès, sessions et mot de passe (`/settings`).
+- Paramètres de l’agent connecté : profil, préférences, second facteur, clés d’accès, sessions et mot de passe (`/settings`), dont la façon de recevoir les notifications par e-mail (une par une, ou un récapitulatif horaire ou quotidien).
+- Notifications de l’agent connecté, la cloche de chaque écran : liste, compteur, consommation et flux temps réel (`/notifications`).
 
 ## Parcours type
 
