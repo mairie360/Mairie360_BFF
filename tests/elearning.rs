@@ -1017,6 +1017,152 @@ async fn mair_1203_start_returns_the_next_content_and_ignores_its_body() {
     assert!(!broken.body.to_string().contains("Database"));
 }
 
+const ADMIN_ENROLMENTS_OF_1: &str = "/api/v1/admin/elearning/users/1/";
+const ADMIN_COURSE_4: &str = "/api/v1/admin/elearning/formations/4/";
+
+/// The upstream of `mair_1484_*`: the catalogue holds course 4 for the caller, the enrolments of administrator 1 are
+/// `formations`, and the enrolment route answers 200.
+async fn start_upstream(formations: Value) -> MockServer {
+    let server = learner_upstream().await;
+    on(
+        &server,
+        "GET",
+        ADMIN_ENROLMENTS_OF_1,
+        ok(json!({"formations": formations})),
+    )
+    .await;
+    on(&server, "POST", ADMIN_COURSE_4, ResponseTemplate::new(200)).await;
+    server
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1484_start_enrols_an_administrator_who_is_not_enrolled_in_the_course() {
+    let server = start_upstream(json!([enrolment(7, "InProgress")])).await;
+    let answer = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/courses/4/start")),
+    )
+    .await;
+
+    assert_eq!(answer.status, 200);
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/start",
+        200,
+        &answer.body,
+    );
+    assert_eq!(answer.body["redirectUrl"], "/courses/4");
+    let registered = calls(&server, "POST", ADMIN_COURSE_4).await;
+    assert_eq!(registered.len(), 1);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&registered[0].body).unwrap(),
+        json!({"user_id": 1})
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1484_start_keeps_the_enrolment_and_progress_of_an_enrolled_administrator() {
+    let server = start_upstream(json!([enrolment(4, "InProgress")])).await;
+    for _ in 0..2 {
+        let answer = send(
+            &server,
+            admin(TestRequest::post().uri("/elearning/courses/4/start")),
+        )
+        .await;
+        assert_eq!(answer.status, 200);
+        assert_eq!(answer.body["course"]["progress"], 50);
+    }
+    assert!(calls(&server, "POST", ADMIN_COURSE_4).await.is_empty());
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1484_start_never_enrols_an_agent_nor_reads_the_administration_routes() {
+    let server = start_upstream(json!([])).await;
+    // An agent whose role is read from Core (`User`), and one whose token says `User`.
+    for request in [
+        agent(TestRequest::post().uri("/elearning/courses/4/start")),
+        as_user(
+            TestRequest::post().uri("/elearning/courses/4/start"),
+            2,
+            "User",
+        ),
+    ] {
+        let answer = send(&server, request).await;
+        assert_eq!(answer.status, 200);
+    }
+    assert!(requests(&server).await.iter().all(|request| {
+        !request.url.path().starts_with("/api/v1/admin/") && request.method.as_str() == "GET"
+    }));
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1484_start_enrols_an_administrator_known_only_by_the_core_profile() {
+    // The token has no role claim: the administrator comes from Core. The caller is user 2.
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        ME,
+        ok(core_me(json!({"roles": ["Admin"], "is_admin": true}))),
+    )
+    .await;
+    on(&server, "GET", CATALOG, ok(enrolments(false))).await;
+    on(
+        &server,
+        "GET",
+        "/api/v1/admin/elearning/users/2/",
+        ok(json!({"formations": []})),
+    )
+    .await;
+    on(&server, "POST", ADMIN_COURSE_4, ResponseTemplate::new(200)).await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/start")),
+    )
+    .await;
+    assert_eq!(answer.status, 200);
+    let registered = calls(&server, "POST", ADMIN_COURSE_4).await;
+    assert_eq!(registered.len(), 1);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&registered[0].body).unwrap(),
+        json!({"user_id": 2})
+    );
+}
+
+#[actix_web::test]
+#[serial]
+async fn mair_1484_start_does_not_enrol_for_an_unknown_course_and_hides_an_enrolment_failure() {
+    let server = start_upstream(json!([])).await;
+    let missing = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/courses/77/start")),
+    )
+    .await;
+    assert_eq!(missing.status, 404);
+    assert!(calls(&server, "POST", ADMIN_COURSE_4).await.is_empty());
+
+    let server = learner_upstream().await;
+    on(
+        &server,
+        "GET",
+        ADMIN_ENROLMENTS_OF_1,
+        ok(json!({"formations": []})),
+    )
+    .await;
+    on(&server, "POST", ADMIN_COURSE_4, refused(500)).await;
+    let broken = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/courses/4/start")),
+    )
+    .await;
+    assert_eq!(broken.status, 502);
+    assert!(!broken.body.to_string().contains("upstream detail"));
+}
+
 #[actix_web::test]
 #[serial]
 async fn rating_a_course_stores_it_upstream_and_maps_the_refusals() {
