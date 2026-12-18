@@ -27,7 +27,7 @@ futures-util = "0.3"
 # Global allocator of the binary: musl's default one serialises every allocation behind one lock and
 # returns memory poorly, under the multi-threaded actix runtime of the Alpine image.
 mimalloc = "0.1"
-mairie360_bffs_lib = "5.0.0"
+mairie360_bffs_lib = "5.1.0"
 # The zod patterns of the request bodies (e-mails, UUIDs, IP addresses, dates, times) and the emoji classes and
 # case-insensitive matches of the messaging module.
 regex = "1"
@@ -58,9 +58,6 @@ serial_test = "4"
 temp-env = { version = "0.3", features = ["async_closure"] }
 wiremock = "0.6"
 
-# TODO MAIR-1462: drop once bffs_lib 5.1.0 (feature flags) is released, and require that version above.
-[patch.crates-io]
-mairie360_bffs_lib = { git = "https://github.com/mairie360/bffs_lib", branch = "claude/bold-maxwell-bhw2le" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
