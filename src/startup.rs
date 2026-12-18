@@ -2,6 +2,7 @@
 //! public key, naming what is missing, instead of failing on the first request.
 
 use mairie360_bffs_lib::config::assert_configured;
+use mairie360_bffs_lib::features::FeatureFlags;
 use mairie360_bffs_lib::session::session_keys_from_env;
 
 /// Every upstream this BFF cannot work without, configured by `<SERVICE>_URL` (+ optional `<SERVICE>_PORT`).
@@ -39,4 +40,17 @@ pub fn listen_port() -> u16 {
         .ok()
         .and_then(|port| port.trim().parse().ok())
         .unwrap_or(DEFAULT_PORT)
+}
+
+/// The feature flags of the instance (`FEATURE_FLAGS`), read once at startup and logged (MAIR-1462). Unset or empty:
+/// every feature is disabled.
+#[must_use]
+pub fn feature_flags() -> FeatureFlags {
+    let flags = FeatureFlags::from_env();
+    let enabled = match flags.to_string() {
+        names if names.is_empty() => "none".to_owned(),
+        names => names,
+    };
+    tracing::info!(feature_flags = %enabled, "feature flags");
+    flags
 }

@@ -112,9 +112,21 @@ pub fn bearer(sub: i64, role: &str) -> String {
     format!("Bearer {}", token(sub, role))
 }
 
-/// The environment of a test: Core's public key, and every upstream at `upstream` (or none when `None`).
+/// The environment of a test: Core's public key, every feature enabled (`FEATURE_FLAGS=*`, like the test stacks), and
+/// every upstream at `upstream` (or none when `None`).
 pub fn env(upstream: Option<&str>) -> Vec<(String, Option<String>)> {
-    let mut vars = vec![("JWT_PUBLIC_KEY".to_owned(), Some(public_pem()))];
+    env_with_flags(upstream, Some("*"))
+}
+
+/// [`env`] with `FEATURE_FLAGS` set to `flags` (unset when `None`).
+pub fn env_with_flags(
+    upstream: Option<&str>,
+    flags: Option<&str>,
+) -> Vec<(String, Option<String>)> {
+    let mut vars = vec![
+        ("JWT_PUBLIC_KEY".to_owned(), Some(public_pem())),
+        ("FEATURE_FLAGS".to_owned(), flags.map(str::to_owned)),
+    ];
     for service in UPSTREAM_SERVICES {
         vars.push((format!("{service}_URL"), upstream.map(str::to_owned)));
         vars.push((format!("{service}_PORT"), None));
@@ -125,6 +137,15 @@ pub fn env(upstream: Option<&str>) -> Vec<(String, Option<String>)> {
 /// Runs `test` with [`env`] set.
 pub async fn with_env<F: std::future::Future<Output = R>, R>(upstream: Option<&str>, test: F) -> R {
     temp_env::async_with_vars(env(upstream), test).await
+}
+
+/// Runs `test` with [`env_with_flags`] set.
+pub async fn with_env_and_flags<F: std::future::Future<Output = R>, R>(
+    upstream: Option<&str>,
+    flags: Option<&str>,
+    test: F,
+) -> R {
+    temp_env::async_with_vars(env_with_flags(upstream, flags), test).await
 }
 
 /// The body of an answer as JSON (`Null` when empty or not JSON).

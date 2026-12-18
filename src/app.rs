@@ -6,6 +6,7 @@ use actix_web::http::uri::{PathAndQuery, Uri};
 use actix_web::middleware::{from_fn, Next};
 use actix_web::{web, App, Error, HttpResponse};
 use mairie360_bffs_lib::errors::not_found_handler;
+use mairie360_bffs_lib::features::FeatureFlags;
 use mairie360_bffs_lib::logger::request_logger;
 use mairie360_bffs_lib::security::{error_envelope, security_headers, DOCS_PATH};
 use utoipa_swagger_ui::{Config, SwaggerUi};
@@ -13,8 +14,8 @@ use utoipa_swagger_ui::{Config, SwaggerUi};
 use crate::body::parse_json_body;
 use crate::{openapi, routes};
 
-/// The application. Middlewares, outermost first: request log and `X-Request-Id`, security headers, error envelope
-/// of the framework errors, trailing slash, JSON body.
+/// The application, with the feature flags of `FEATURE_FLAGS` (the binary reads them once in `main` and calls
+/// [`app_with`]).
 pub fn app() -> App<
     impl ServiceFactory<
         ServiceRequest,
@@ -24,12 +25,31 @@ pub fn app() -> App<
         InitError = (),
     >,
 > {
+    app_with(FeatureFlags::from_env(), routes::configure)
+}
+
+/// The application serving the routes `configure` mounts (`routes::configure`), with the feature flags `flags`
+/// registered as `web::Data<FeatureFlags>` (MAIR-1462). Middlewares, outermost first: request log and
+/// `X-Request-Id`, security headers, error envelope of the framework errors, trailing slash, JSON body.
+pub fn app_with(
+    flags: FeatureFlags,
+    configure: impl FnOnce(&mut web::ServiceConfig),
+) -> App<
+    impl ServiceFactory<
+        ServiceRequest,
+        Config = (),
+        Response = ServiceResponse<impl MessageBody>,
+        Error = Error,
+        InitError = (),
+    >,
+> {
     App::new()
+        .app_data(web::Data::new(flags))
         .route("/openapi.json", web::get().to(openapi::serve_document))
         .route("/swagger.json", web::get().to(openapi::serve_document))
         .route(DOCS_PATH, web::get().to(docs_redirect))
         .service(SwaggerUi::new("/docs/{_:.*}").config(Config::from("/openapi.json")))
-        .configure(routes::configure)
+        .configure(configure)
         .default_service(web::to(not_found_handler))
         .wrap(from_fn(parse_json_body))
         .wrap(from_fn(trim_trailing_slash))

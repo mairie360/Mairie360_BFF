@@ -1521,9 +1521,9 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "mairie360_bffs_lib"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5855925383f232ee59020eacf606fa410eb8fcf2fbdcb5a41a82c4db32a3d7e5"
+checksum = "4468a4a017b4e256b79cebf95d1b54130517b4b1cecc222cc36da9d57d7d2ce5"
 dependencies = [
  "actix-web",
  "base64 0.23.1",
