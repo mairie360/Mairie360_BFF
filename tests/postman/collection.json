@@ -33686,7 +33686,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"description\": \"Course with an uploaded PDF\",\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -33782,7 +33782,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "raw": "{\n  \"title\": \"Newman course files {{run_id}}\",\n  \"description\": \"Course with an uploaded PDF\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"description\": \"Course with an uploaded PDF\",\n    \"title\": \"Newman course files {{run_id}}\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Documents\",\n        \"contents\": [\n          {\n            \"id\": \"new-pdf\",\n            \"title\": \"Guide\",\n            \"type\": \"pdf\",\n            \"uploadKey\": \"{{mair_1322_upload_key}}\",\n            \"duration\": \"5 min\"\n          }\n        ]\n      }\n    ]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
