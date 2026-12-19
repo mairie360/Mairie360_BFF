@@ -10256,7 +10256,7 @@
           "response": []
         },
         {
-          "name": "The deleted account is archived",
+          "name": "MAIR-1418: the deleted account leaves the default listing",
           "request": {
             "method": "GET",
             "header": [
@@ -10279,6 +10279,57 @@
                 {
                   "key": "search",
                   "value": "{{test_user_email}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The deleted account no longer shows in the listing\", function () {",
+                  "    const users = pm.response.json().users.filter((u) => String(u.id) === pm.environment.get('test_user_id'));",
+                  "    pm.expect(users, 'deleted account').to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "The deleted account is archived",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?search={{test_user_email}}&account_status=inactive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{test_user_email}}"
+                },
+                {
+                  "key": "account_status",
+                  "value": "inactive"
                 }
               ]
             }
