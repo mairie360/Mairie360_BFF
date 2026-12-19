@@ -1262,6 +1262,33 @@ async fn rating_a_course_stores_it_upstream_and_maps_the_refusals() {
     );
 }
 
+/// MAIR-1487: the API refuses a comment with a control character in 400, which answered 502 (ZAP gate).
+#[actix_web::test]
+#[serial]
+async fn mair_1487_a_comment_the_api_refuses_answers_400() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "POST",
+        "/api/v1/formations/4/reviews/",
+        refused(400),
+    )
+    .await;
+    let answer = send(
+        &server,
+        agent(TestRequest::post().uri("/elearning/courses/4/reviews"))
+            .set_json(json!({"rating": 3, "comment": "Avis\u{0}"})),
+    )
+    .await;
+    assert_eq!(answer.status, 400);
+    assert_contract(
+        "POST",
+        "/elearning/courses/{courseId}/reviews",
+        400,
+        &answer.body,
+    );
+}
+
 #[actix_web::test]
 #[serial]
 async fn written_reviews_are_published_and_listed_upstream_and_refusals_are_mapped() {
