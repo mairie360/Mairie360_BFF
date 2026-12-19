@@ -48,6 +48,12 @@ if [ -z "${INTERNAL_API_TOKEN:-}" ]; then
 fi
 export INTERNAL_API_TOKEN
 
+# Service secret the merged API presents to the compliance service to erase an account.
+if [ -z "${COMPLIANCE_API_TOKEN:-}" ]; then
+    COMPLIANCE_API_TOKEN="$(openssl rand -hex 32)" || return 1
+fi
+export COMPLIANCE_API_TOKEN
+
 b64url() {
     openssl base64 -A | tr '+/' '-_' | tr -d '='
 }
