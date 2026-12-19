@@ -235,6 +235,13 @@ fn review_of(review: &Value) -> HttpResult<Value> {
     }))
 }
 
+fn comment_issue() -> HttpError {
+    HttpError::bad_request("Invalid review.").details(vec![ErrorDetail::at(
+        "body.comment",
+        "The comment holds characters that are not accepted.",
+    )])
+}
+
 /// `GET /elearning/courses/{courseId}/reviews`: the written reviews of a course the caller is enrolled in.
 pub async fn reviews(_session: Session, req: HttpRequest) -> HttpResult<HttpResponse> {
     let params = parse(
@@ -274,6 +281,8 @@ pub async fn review(
 
     let upstream = elearning(&req)?;
     let errors = |status: u16, _: &UpstreamError| match status {
+        // The API also refuses control and invisible characters, which `SUBMIT_REVIEW_BODY` lets through.
+        400 => Some(comment_issue()),
         409 => Some(HttpError::with_message(
             409,
             "The course must be completed before it is reviewed.",
