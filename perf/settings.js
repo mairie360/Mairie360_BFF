@@ -11,9 +11,9 @@ const WEBP_PHOTO = new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80, 8
 // Settings module of the k6 load test: one handler per operation of /settings, composed by /load-test.js (which owns
 // the coverage gate, the scenarios and the thresholds), plus the settings bootstrap rush.
 //
-// Every handler names its caller: the reads run as the first 9 990 agents of init-perf.sql, the writes as the last ten
+// Every handler names its caller: the reads run as the first 9 980 agents of init-perf.sql, the writes as the last ten
 // (one per crud VU), whose password the seed sets so that they can open a session at Core and turn their second
-// factor off again.
+// factor off again. The ten before them are only for the password change, which cannot be undone.
 // ---------------------------------------------------------------------------
 
 // The coverage of /load-test.js, given once at init: the handlers build their URLs with it.
@@ -23,7 +23,7 @@ export function bind(sharedCoverage) {
 }
 
 // The tokens of the seeded callers come from /perf/tokens.js (one shared copy for the whole run).
-const AGENTS = { first: 500001, readers: 9990, writers: 10 };
+const AGENTS = { first: 500001, readers: 9980, changers: 10, writers: 10 };
 
 const tokens = {};
 function agent(id) {
@@ -32,7 +32,9 @@ function agent(id) {
 }
 const randomReader = () => agent(AGENTS.first + Math.floor(Math.random() * AGENTS.readers));
 // The agent the current crud VU writes as.
-const writer = () => agent(AGENTS.first + AGENTS.readers + ((__VU - 1) % AGENTS.writers));
+const writer = () => agent(AGENTS.first + AGENTS.readers + AGENTS.changers + ((__VU - 1) % AGENTS.writers));
+// The agent whose password the current crud VU changes.
+const passwordChanger = () => agent(AGENTS.first + AGENTS.readers + ((__VU - 1) % AGENTS.changers));
 
 function json(response) {
   try {
@@ -82,6 +84,8 @@ const currentStep = () => Math.floor(Date.now() / 30000);
 
 // The seeded agents' password (init-perf.sql): turning the factor off asks for it.
 const AGENT_PASSWORD = 'PerfAgent!2fa-0001';
+// What the password of this VU's `passwordChanger` is by now (k6 keeps module variables per VU).
+let currentPassword = AGENT_PASSWORD;
 
 /** A request that is not the operation under test (set-up and clean-up): untagged, it must succeed. */
 function fixture(operation, who, body) {
@@ -170,14 +174,14 @@ export const handlers = {
       'revoke others 200': (r) => r.status === 200 && (json(r)?.revoked || 0) >= 1 && (json(r)?.sessions || []).length === 0,
     });
   },
-  // Changed, then set back, so the second-factor handlers keep the seeded password.
+  // Never set back: the API refuses the five previous passwords (MAIR-1418). Its own agents keep the writers on the
+  // seeded password, which the second-factor and session handlers need.
   'POST /settings/password': ({ request }) => {
-    const who = writer();
-    const other = `${AGENT_PASSWORD}-k6`;
-    check(request({ body: { current_password: AGENT_PASSWORD, new_password: other }, headers: who.headers }), {
-      'change password 204': (r) => r.status === 204,
-    });
-    fixture('POST /settings/password', who, { current_password: other, new_password: AGENT_PASSWORD });
+    const who = passwordChanger();
+    const next = `${AGENT_PASSWORD}-k6-${__ITER}-${Date.now()}`;
+    const response = request({ body: { current_password: currentPassword, new_password: next }, headers: who.headers });
+    check(response, { 'change password 204': (r) => r.status === 204 });
+    if (response.status === 204) currentPassword = next;
   },
 
   // --- Second factor (MAIR-805): the writer ends every handler unprotected again ---
