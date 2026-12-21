@@ -62,7 +62,7 @@ The Express BFF's OpenTelemetry export (`OTEL_*`) was not ported: the Rust BFF e
 | Module | Paths | Upstream | Operations |
 | --- | --- | --- | --- |
 | Service and user | `/health`, `/check_apis`, `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | Core API, Project API (`/search`: every business API) | 50 |
-| Projects | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | Project API, Core API | 34 |
+| Projects | `/projects`, `/projects-page`, `/projects-tasks`, `/project-templates`, `/project-groups` | Project API, Core API | 35 |
 | Calendar | `/calendar/*` | Calendar API, Core API | 12 |
 | Messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | Message API, Core, Project and Calendar API | 25 |
 | E-learning | `/elearning/*` | E-learning API, Core API | 18 |

@@ -62,7 +62,7 @@ L’export OpenTelemetry du BFF Express (`OTEL_*`) n’a pas été porté : le B
 | Module | Chemins | Service amont | Opérations |
 | --- | --- | --- | --- |
 | Service et utilisateur | `/health`, `/check_apis`, `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | Core API, Project API (`/search` : toutes les API métier) | 50 |
-| Projets | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | Project API, Core API | 34 |
+| Projets | `/projects`, `/projects-page`, `/projects-tasks`, `/project-templates`, `/project-groups` | Project API, Core API | 35 |
 | Calendrier | `/calendar/*` | Calendar API, Core API | 12 |
 | Messagerie | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/attachments`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | Message API, Core, Project et Calendar API | 25 |
 | E-learning | `/elearning/*` | E-learning API, Core API | 18 |

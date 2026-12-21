@@ -18034,6 +18034,632 @@
       "description": "A task assigned to the agent: the managers edit it, the agent moves it and follows it."
     },
     {
+      "name": "MAIR-1495 My tasks across projects",
+      "item": [
+        {
+          "name": "MAIR-1495 The agent lists their pending tasks with the project of each",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The task of the first project is listed with its project, status, priority and due date\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const task = body.tasks.find((t) => t.id === pm.environment.get('task_id'));",
+                  "    pm.expect(task, 'task').to.be.an('object');",
+                  "    pm.expect(task.projectId).to.eql(pm.environment.get('project_id'));",
+                  "    pm.expect(task.projectName).to.include(pm.environment.get('run_id'));",
+                  "    pm.expect(task.title).to.be.a('string');",
+                  "    pm.expect(task.status).to.be.oneOf(['todo', 'in-progress', 'review', 'done']);",
+                  "    pm.expect(task.statusLabel).to.be.a('string');",
+                  "    pm.expect(task.priority).to.eql('low');",
+                  "    pm.expect(task.priorityLabel).to.eql('Basse');",
+                  "    pm.expect(task.dueDate).to.include('2030-07-31');",
+                  "    pm.expect(task.assignedToMe).to.eql(true);",
+                  "    pm.expect(body.pagination).to.include({ page: 1, limit: 20 });",
+                  "});",
+                  "pm.test(\"A plain agent only reads the tasks assigned to them, never the unassigned seed task\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.tasks.every((t) => t.assignedToMe === true)).to.eql(true);",
+                  "    pm.expect(body.tasks.map((t) => t.id)).to.not.include(pm.environment.get('seed_task_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 A second project holds another task of the agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman second project {{run_id}}\",\n  \"description\": \"Second project of the my-tasks journey\",\n  \"status\": \"in-progress\",\n  \"priority\": \"medium\",\n  \"responsibleId\": \"user-{{admin_user_id}}\",\n  \"assigneeIds\": [\n    \"user-{{agent_user_id}}\"\n  ],\n  \"labels\": [\n    \"newman\"\n  ],\n  \"dueDate\": \"2030-12-31\",\n  \"templateId\": \"{{template_id}}\",\n  \"taskItems\": [],\n  \"groupId\": \"group-4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The second project is created with the agent as a member\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('my_tasks_project_id', body.project.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 Create a task of the agent in the second project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{my_tasks_project_id}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{my_tasks_project_id}}",
+                "tasks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman second task {{run_id}}\",\n  \"status\": \"todo\",\n  \"priority\": \"high\",\n  \"responsibleId\": \"user-{{agent_user_id}}\",\n  \"assigneeIds\": [\n    \"user-{{agent_user_id}}\"\n  ],\n  \"labels\": [\n    \"newman\"\n  ],\n  \"dueDate\": \"2030-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The task is created, assigned to the agent, due before the first one\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.match(/^task-\\d+$/);",
+                  "    pm.environment.set('my_tasks_task_id', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The agent now lists the tasks of both projects, soonest due first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Both tasks are listed, each with its own project, the earlier deadline first\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.tasks.map((t) => t.id);",
+                  "    pm.expect(ids).to.include(pm.environment.get('task_id'));",
+                  "    pm.expect(ids).to.include(pm.environment.get('my_tasks_task_id'));",
+                  "    pm.expect(ids.indexOf(pm.environment.get('my_tasks_task_id'))).to.be.below(ids.indexOf(pm.environment.get('task_id')));",
+                  "    const second = body.tasks.find((t) => t.id === pm.environment.get('my_tasks_task_id'));",
+                  "    pm.expect(second.projectId).to.eql(pm.environment.get('my_tasks_project_id'));",
+                  "    pm.expect(second.projectName).to.eql(`Newman second project ${pm.environment.get('run_id')}`);",
+                  "    pm.expect(second.priority).to.eql('high');",
+                  "    pm.expect(second.priorityLabel).to.eql('Haute');",
+                  "    pm.expect(second.dueDate).to.include('2030-01-15');",
+                  "    pm.expect(body.pagination.total).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The list is paged",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks?page=1&limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"One task on the page, more to come\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.tasks).to.have.lengthOf(1);",
+                  "    pm.expect(body.pagination).to.include({ page: 1, limit: 1, hasNextPage: true });",
+                  "    pm.expect(body.pagination.total).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 An agent who is in neither project does not see their tasks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_third}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"None of the tasks of the two projects is listed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const projects = body.tasks.map((t) => t.projectId);",
+                  "    pm.expect(projects).to.not.include(pm.environment.get('project_id'));",
+                  "    pm.expect(projects).to.not.include(pm.environment.get('my_tasks_project_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The administrator reads the tasks of every project, assigned to them or not",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The answer is a page of tasks with a project each\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.pagination.total).to.be.at.least(2);",
+                  "    pm.expect(body.tasks.every((t) => /^project-\\d+$/.test(t.projectId) && typeof t.projectName === 'string')).to.eql(true);",
+                  "    const mine = body.tasks.filter((t) => [pm.environment.get('task_id'), pm.environment.get('my_tasks_task_id')].includes(t.id));",
+                  "    pm.expect(mine.every((t) => t.assignedToMe === false)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The agent completes the task of the second project",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{my_tasks_project_id}}/tasks/{{my_tasks_task_id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{my_tasks_project_id}}",
+                "tasks",
+                "{{my_tasks_task_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"done\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The completed task leaves the list, the other one stays",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"A done task is no longer pending\", function () {",
+                  "    const ids = pm.response.json().tasks.map((t) => t.id);",
+                  "    pm.expect(ids).to.not.include(pm.environment.get('my_tasks_task_id'));",
+                  "    pm.expect(ids).to.include(pm.environment.get('task_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 A page out of range answers 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 Without a session the list is refused",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 The HS256 token of the administrator is refused",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_hs256}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Body is the error envelope\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error, 'error').to.be.an('object');",
+                  "    pm.expect(body.error.code).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1495 Delete the second project",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{my_tasks_project_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{my_tasks_project_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Collaboration",
       "item": [
         {

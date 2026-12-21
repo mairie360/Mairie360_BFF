@@ -9606,6 +9606,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the pending tasks of the caller across every project
+         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of the pending tasks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectsTasksResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The account of the session is unknown or archived */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/tasks/{taskId}/collaboration": {
         parameters: {
             query?: never;
@@ -36006,6 +36111,63 @@ export interface components {
             notification?: components["schemas"]["Notification"];
             /** @example 3 */
             unreadCount: number;
+        };
+        ProjectsTasksResponse: {
+            /** @description The tasks of the page, soonest due first */
+            tasks: components["schemas"]["ProjectsTasksItem"][];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of pending tasks the caller sees */
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
+        ProjectsTasksItem: {
+            /**
+             * @description Public id of the task
+             * @example task-87
+             */
+            id: string;
+            /** @example Consult the residents */
+            title: string;
+            /**
+             * @description Category of the task status. A task is never `on-hold`
+             * @example in-progress
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Label of the status category
+             * @example En cours
+             */
+            statusLabel: string;
+            /**
+             * @description Name of the status in the task's project, as its Kanban column shows it
+             * @example À valider
+             */
+            statusName?: string;
+            /**
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /** @example Haute */
+            priorityLabel: string;
+            /**
+             * @description Due date, ISO 8601; an empty string when the task has none
+             * @example 2026-10-15T00:00:00Z
+             */
+            dueDate: string;
+            /**
+             * @description Public id of the project of the task: `/projets?project=<projectId>&task=<id>` opens it
+             * @example project-12
+             */
+            projectId: string;
+            /** @example Renovation of the market square */
+            projectName: string;
+            /** @description Whether the task is assigned to the caller (a manager also sees the tasks of the others) */
+            assignedToMe: boolean;
         };
     };
     responses: never;

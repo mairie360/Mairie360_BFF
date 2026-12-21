@@ -112,7 +112,7 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
 | Module | Paths | Code | Upstreams | Tests | k6 |
 | --- | --- | --- | --- | --- | --- |
 | user | `/me`, `/session/me`, `/auth/refresh`, `/auth/logout`, `/auth/exchange`, `/user/*`, `/admin/*`, `/search` | `src/routes/user/` | Core API, Project API (projects without a group), auth service (session renewal and end); search: the five | `tests/user_*.rs` | `load-test.js` |
-| project | `/projects`, `/projects-page`, `/project-templates`, `/project-groups` | `src/routes/project/` | Project API, Core API | `tests/project*.rs` | `perf/project.js` |
+| project | `/projects`, `/projects-page`, `/projects-tasks`, `/project-templates`, `/project-groups` | `src/routes/project/` | Project API, Core API | `tests/project*.rs` | `perf/project.js` |
 | calendar | `/calendar/*` | `src/routes/calendar/` | Calendar API, Core directory | `tests/calendar.rs` | `perf/calendar.js` |
 | messaging | `/conversations`, `/direct-messages`, `/groups`, `/contacts`, `/business-references`, `/link-suggestions`, `/messaging/*`, `/ws` | `src/routes/message/` | Message API, Core, Project and Calendar API | `tests/message*.rs` | `perf/message.js` |
 | e-learning | `/elearning/*` | `src/routes/elearning/` | E-learning API, Core API | `tests/elearning.rs` | `perf/elearning.js` |

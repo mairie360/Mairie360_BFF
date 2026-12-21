@@ -20574,6 +20574,125 @@
           "unreadCount"
         ],
         "additionalProperties": false
+      },
+      "ProjectsTasksResponse": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectsTasksItem"
+            },
+            "description": "The tasks of the page, soonest due first"
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number",
+                "description": "Number of pending tasks the caller sees"
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "hasNextPage"
+            ]
+          }
+        },
+        "required": [
+          "tasks",
+          "pagination"
+        ]
+      },
+      "ProjectsTasksItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Public id of the task",
+            "example": "task-87"
+          },
+          "title": {
+            "type": "string",
+            "example": "Consult the residents"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in-progress",
+              "review",
+              "on-hold",
+              "done"
+            ],
+            "description": "Category of the task status. A task is never `on-hold`",
+            "example": "in-progress"
+          },
+          "statusLabel": {
+            "type": "string",
+            "description": "Label of the status category",
+            "example": "En cours"
+          },
+          "statusName": {
+            "type": "string",
+            "description": "Name of the status in the task's project, as its Kanban column shows it",
+            "example": "À valider"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "example": "high"
+          },
+          "priorityLabel": {
+            "type": "string",
+            "example": "Haute"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Due date, ISO 8601; an empty string when the task has none",
+            "example": "2026-10-15T00:00:00Z"
+          },
+          "projectId": {
+            "type": "string",
+            "description": "Public id of the project of the task: `/projets?project=<projectId>&task=<id>` opens it",
+            "example": "project-12"
+          },
+          "projectName": {
+            "type": "string",
+            "example": "Renovation of the market square"
+          },
+          "assignedToMe": {
+            "type": "boolean",
+            "description": "Whether the task is assigned to the caller (a manager also sees the tasks of the others)"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "statusLabel",
+          "priority",
+          "priorityLabel",
+          "dueDate",
+          "projectId",
+          "projectName",
+          "assignedToMe"
+        ]
       }
     },
     "parameters": {}
@@ -32464,6 +32583,121 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Project API or Core API is unreachable or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects-tasks": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Lists the pending tasks of the caller across every project",
+        "description": "One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the pending tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectsTasksResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The account of the session is unknown or archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Project API or Core API rate limit reached: retry after the Retry-After header (seconds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
             "content": {
               "application/json": {
                 "schema": {
