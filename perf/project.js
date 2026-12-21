@@ -235,7 +235,7 @@ export const handlers = {
       'projects-page counts agree': (r) => r.status === 200 && consistentPage(r.json()),
     });
   },
-  // MAIR-1495: the pending tasks across projects, as a Responsable (every task of the visible projects) or an agent
+  // The pending tasks across projects, as a Responsable (every task of the visible projects) or an agent
   // (their own). Project API pages and counts them: the page never holds more than the limit.
   'GET /projects-tasks': ({ request }) =>
     check(request({ query: { page: 1, limit: 20 }, headers: randomInt(2) === 0 ? randomManager() : randomAgent() }), {
