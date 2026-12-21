@@ -235,6 +235,14 @@ export const handlers = {
       'projects-page counts agree': (r) => r.status === 200 && consistentPage(r.json()),
     });
   },
+  // The pending tasks across projects, as a Responsable (every task of the visible projects) or an agent
+  // (their own). Project API pages and counts them: the page never holds more than the limit.
+  'GET /projects-tasks': ({ request }) =>
+    check(request({ query: { page: 1, limit: 20 }, headers: randomInt(2) === 0 ? randomManager() : randomAgent() }), {
+      'projects-tasks 200': (r) => r.status === 200,
+      'projects-tasks page agrees with its pagination': (r) =>
+        r.status === 200 && r.json('tasks').length <= 20 && r.json('pagination.total') >= r.json('tasks').length,
+    }),
   // Admin token: user 2 is a member of project-1 but Project API only shows a task's
   // collaboration to its assignees and to the global roles.
   'GET /projects/{projectId}/tasks/{taskId}/collaboration': ({ request, data }) =>

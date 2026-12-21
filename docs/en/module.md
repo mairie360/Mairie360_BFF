@@ -13,7 +13,7 @@ Teams developing the business front, which calls only this BFF: it shapes the up
 - Session lookup with identity, groups, roles and modules through `/me` and `/session/me`.
 - Global search of the shared header (`/search`): agents, projects and tasks, events, conversations and messages, and courses, grouped by module.
 - User, role, group, service, membership, session and security-alert operations under `/admin`, plus the list of the projects left without a group.
-- Projects, templates, groups, tasks, members and milestones (`/projects`, `/projects-page`, `/project-templates`, `/project-groups`).
+- Projects, templates, groups, tasks, members and milestones (`/projects`, `/projects-page`, `/projects-tasks`, `/project-templates`, `/project-groups`).
 - Calendar events, invitations, approval and participation (`/calendar`).
 - Messaging: conversations, direct messages, groups, contacts, business references and the real-time WebSocket (`/ws`).
 - E-learning: catalogue, enrolment, progression, ratings, certificates and course administration (`/elearning`).

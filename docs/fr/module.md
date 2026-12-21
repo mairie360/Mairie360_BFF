@@ -13,7 +13,7 @@ Les équipes qui développent le front métier, qui n’appelle que ce BFF : il 
 - Consultation de la session avec identité, groupes, rôles et modules via `/me` et `/session/me`.
 - Recherche globale de l’en-tête partagé (`/search`) : agents, projets et tâches, événements, conversations et messages, et formations, regroupés par module.
 - Gestion des utilisateurs, rôles, groupes, services, membres, sessions et alertes de sécurité sous `/admin`, ainsi que la liste des projets restés sans groupe.
-- Projets, modèles, groupes, tâches, membres et jalons (`/projects`, `/projects-page`, `/project-templates`, `/project-groups`).
+- Projets, modèles, groupes, tâches, membres et jalons (`/projects`, `/projects-page`, `/projects-tasks`, `/project-templates`, `/project-groups`).
 - Événements du calendrier, invitations, validation et participation (`/calendar`).
 - Messagerie : conversations, messages directs, groupes, contacts, références métier et WebSocket temps réel (`/ws`).
 - E-learning : catalogue, inscription, progression, notes, attestations et administration des formations (`/elearning`).

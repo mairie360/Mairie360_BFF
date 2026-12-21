@@ -19757,13 +19757,13 @@ export interface paths {
                          */
                         ratingCount?: number;
                         /**
-                         * @description Sum of the durations of its contents
-                         * @example 2 h 15
+                         * @deprecated
+                         * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                          */
                         duration?: string;
                         /**
-                         * @description Sum of the durations of its contents, in seconds
-                         * @example 8100
+                         * @deprecated
+                         * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                          */
                         durationSeconds?: number;
                         /** @example 4 */
@@ -19877,6 +19877,10 @@ export interface paths {
                             subtitle?: string;
                             description: string;
                             instructor?: string;
+                            /**
+                             * @deprecated
+                             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
+                             */
                             duration?: string;
                             rating?: number | string;
                             /** @example 4,5 (12 avis) */
@@ -19918,13 +19922,13 @@ export interface paths {
                                 title: string;
                                 description?: string;
                                 /**
-                                 * @description Sum of the durations of its contents
-                                 * @example 25 min
+                                 * @deprecated
+                                 * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                                  */
                                 duration?: string;
                                 /**
-                                 * @description Sum of the durations of its contents, in seconds
-                                 * @example 1500
+                                 * @deprecated
+                                 * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                                  */
                                 durationSeconds?: number;
                                 completed?: boolean;
@@ -25960,6 +25964,111 @@ export interface paths {
                     };
                 };
                 /** @description The API (CORE_API_URL) or the session key (JWT_PUBLIC_KEY) is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the pending tasks of the caller across every project
+         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of the pending tasks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectsTasksResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The account of the session is unknown or archived */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -32922,13 +33031,13 @@ export interface components {
              */
             ratingCount?: number;
             /**
-             * @description Sum of the durations of its contents
-             * @example 2 h 15
+             * @deprecated
+             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
              */
             duration?: string;
             /**
-             * @description Sum of the durations of its contents, in seconds
-             * @example 8100
+             * @deprecated
+             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
              */
             durationSeconds?: number;
             /** @example 4 */
@@ -33042,6 +33151,10 @@ export interface components {
                 subtitle?: string;
                 description: string;
                 instructor?: string;
+                /**
+                 * @deprecated
+                 * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
+                 */
                 duration?: string;
                 rating?: number | string;
                 /** @example 4,5 (12 avis) */
@@ -33083,13 +33196,13 @@ export interface components {
                     title: string;
                     description?: string;
                     /**
-                     * @description Sum of the durations of its contents
-                     * @example 25 min
+                     * @deprecated
+                     * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                      */
                     duration?: string;
                     /**
-                     * @description Sum of the durations of its contents, in seconds
-                     * @example 1500
+                     * @deprecated
+                     * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                      */
                     durationSeconds?: number;
                     completed?: boolean;
@@ -36026,6 +36139,63 @@ export interface components {
             }[];
             /** @description Sent with `role_id` only. `true`: the account holds the requested role. `false`: the account was created but the role could not be set (Core failed or answered a conflict the account does not satisfy); its role is still to be defined, `roles` lists what it holds (the default Guest). The status stays 201 and the account must not be created again (a second creation is a 409 on the e-mail): set the role with `POST /admin/users/{userId}/roles`. */
             role_assigned?: boolean;
+        };
+        ProjectsTasksResponse: {
+            /** @description The tasks of the page, soonest due first */
+            tasks: components["schemas"]["ProjectsTasksItem"][];
+            pagination: {
+                page: number;
+                limit: number;
+                /** @description Number of pending tasks the caller sees */
+                total: number;
+                hasNextPage: boolean;
+            };
+        };
+        ProjectsTasksItem: {
+            /**
+             * @description Public id of the task
+             * @example task-87
+             */
+            id: string;
+            /** @example Consult the residents */
+            title: string;
+            /**
+             * @description Category of the task status. A task is never `on-hold`
+             * @example in-progress
+             * @enum {string}
+             */
+            status: "todo" | "in-progress" | "review" | "on-hold" | "done";
+            /**
+             * @description Label of the status category
+             * @example En cours
+             */
+            statusLabel: string;
+            /**
+             * @description Name of the status in the task's project, as its Kanban column shows it
+             * @example À valider
+             */
+            statusName?: string;
+            /**
+             * @example high
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /** @example Haute */
+            priorityLabel: string;
+            /**
+             * @description Due date, ISO 8601; an empty string when the task has none
+             * @example 2026-10-15T00:00:00Z
+             */
+            dueDate: string;
+            /**
+             * @description Public id of the project of the task: `/projets?project=<projectId>&task=<id>` opens it
+             * @example project-12
+             */
+            projectId: string;
+            /** @example Renovation of the market square */
+            projectName: string;
+            /** @description Whether the task is assigned to the caller (a manager also sees the tasks of the others) */
+            assignedToMe: boolean;
         };
     };
     responses: never;

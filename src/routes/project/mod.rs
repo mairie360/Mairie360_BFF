@@ -1,4 +1,4 @@
-//! Project module: `/projects-page`, `/projects`, `/project-templates` and `/project-groups`, upstream Project API
+//! Project module: `/projects-page`, `/projects-tasks`, `/projects`, `/project-templates` and `/project-groups`, upstream Project API
 //! (and Core API for the caller's profile and the directory of agents).
 //!
 //! Every route is session-bound: never cached, 401 before any validation or upstream call without a verified session,
@@ -11,6 +11,7 @@ pub mod dates;
 pub mod input;
 pub mod mapping;
 mod members;
+mod pending_tasks;
 mod projects;
 pub mod schemas;
 mod settings;
@@ -41,6 +42,9 @@ macro_rules! session_scope {
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(session_scope!("/projects-page").route("", web::get().to(projects::projects_page)));
+    cfg.service(
+        session_scope!("/projects-tasks").route("", web::get().to(pending_tasks::pending_tasks)),
+    );
     // Mounted in the order of the Express routers: `bulk-delete` before the `/{projectId}` routes.
     cfg.service(
         session_scope!("/projects")
