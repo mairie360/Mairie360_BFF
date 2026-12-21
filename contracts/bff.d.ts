@@ -13927,8 +13927,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -14660,8 +14660,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -15215,8 +15215,8 @@ export interface paths {
                                  */
                                 detail?: string;
                                 /**
-                                 * @description Page of the object in its front (`<PROJECT_FRONT_URL>/?project=<id>`, `?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`), absent when `PROJECT_FRONT_URL` / `CALENDAR_FRONT_URL` is not set on the BFF
-                                 * @example https://projets.mairie360.fr/projects/12
+                                 * @description Page of the object in the front, as a relative path (`/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`)
+                                 * @example /projets?project=12
                                  */
                                 url?: string;
                             }[];
@@ -15761,8 +15761,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -16158,8 +16158,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -17207,8 +17207,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -17582,8 +17582,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -18008,8 +18008,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -18381,8 +18381,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -19085,8 +19085,8 @@ export interface paths {
                                      */
                                     title?: string;
                                     /**
-                                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                                     * @example https://projets.mairie360.fr/projects/12
+                                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                                     * @example /projets?project=12
                                      */
                                     url?: string;
                                 }[];
@@ -29260,8 +29260,8 @@ export interface components {
                  */
                 title?: string;
                 /**
-                 * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                 * @example https://projets.mairie360.fr/projects/12
+                 * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                 * @example /projets?project=12
                  */
                 url?: string;
             }[];
@@ -29700,8 +29700,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -30008,8 +30008,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -30394,8 +30394,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -30877,8 +30877,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -31329,8 +31329,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -31583,8 +31583,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -31948,8 +31948,8 @@ export interface components {
                      */
                     title?: string;
                     /**
-                     * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-                     * @example https://projets.mairie360.fr/projects/12
+                     * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+                     * @example /projets?project=12
                      */
                     url?: string;
                 }[];
@@ -32169,8 +32169,8 @@ export interface components {
                  */
                 detail?: string;
                 /**
-                 * @description Page of the object in its front (`<PROJECT_FRONT_URL>/?project=<id>`, `?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`), absent when `PROJECT_FRONT_URL` / `CALENDAR_FRONT_URL` is not set on the BFF
-                 * @example https://projets.mairie360.fr/projects/12
+                 * @description Page of the object in the front, as a relative path (`/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`)
+                 * @example /projets?project=12
                  */
                 url?: string;
             }[];
@@ -32227,8 +32227,8 @@ export interface components {
              */
             title?: string;
             /**
-             * @description Page of the object in its front: `<PROJECT_FRONT_URL>/?project=<id>`, `<PROJECT_FRONT_URL>/?project=<project>&task=<id>`, `<CALENDAR_FRONT_URL>/?date=<YYYY-MM-DD>&event=<id>`; absent when that front is not configured on the BFF, or for a task whose project / an event whose start Message API did not give
-             * @example https://projets.mairie360.fr/projects/12
+             * @description Page of the object in the front, as a relative path: `/projets?project=<id>`, `/projets?project=<project>&task=<id>`, `/calendrier?date=<YYYY-MM-DD>&event=<id>`; absent for a task whose project / an event whose start Message API did not give
+             * @example /projets?project=12
              */
             url?: string;
         };

@@ -108,10 +108,8 @@ async fn get_conversation_maps_tags_reactions_and_system_notes_naming_former_mem
         .respond_with(ResponseTemplate::new(404).set_body_string("not found"))
         .mount(&server)
         .await;
-    let vars = [
-        ("PROJECT_FRONT_URL", Some("https://projets.mairie360.test/")),
-        ("CALENDAR_FRONT_URL", Some("https://agenda.mairie360.test")),
-    ];
+    // MAIR-1499: the links need no front URL variable.
+    let vars: [(&str, Option<&str>); 0] = [];
     run(&server, &vars, async {
         let app = init_service(app()).await;
         let answer = call!(&app, with(TestRequest::get().uri("/conversations/4"), &auth(AGENT))).await;
@@ -126,10 +124,10 @@ async fn get_conversation_maps_tags_reactions_and_system_notes_naming_former_mem
         assert_eq!(
             tagged["links"],
             json!([
-                { "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "https://projets.mairie360.test/?project=12" },
-                { "id": "task-6", "kind": "task", "title": "Devis toiture", "url": "https://projets.mairie360.test/?project=12&task=6" },
+                { "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "/projets?project=12" },
+                { "id": "task-6", "kind": "task", "title": "Devis toiture", "url": "/projets?project=12&task=6" },
                 { "id": "task-8", "kind": "task" },
-                { "id": "event-5", "kind": "event", "url": "https://agenda.mairie360.test/?date=2026-10-01&event=5" },
+                { "id": "event-5", "kind": "event", "url": "/calendrier?date=2026-10-01&event=5" },
             ])
         );
         assert_eq!(
@@ -198,8 +196,8 @@ async fn mair_1202_the_links_of_a_page_carry_the_titles_read_once_and_refused_ob
         assert_eq!(
             answer.body["messages"][0]["links"],
             json!([
-                { "id": "project-12", "kind": "project", "title": "Médiathèque" },
-                { "id": "task-6", "kind": "task", "title": "Devis toiture" },
+                { "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "/projets?project=12" },
+                { "id": "task-6", "kind": "task", "title": "Devis toiture", "url": "/projets?project=12&task=6" },
                 { "id": "event-5", "kind": "event", "title": "Conseil municipal" },
             ])
         );
@@ -313,7 +311,7 @@ async fn mair_1202_at_most_fifty_titles_are_read_per_answer_and_a_business_api_d
         );
         assert_eq!(
             answer.body["messages"][0]["links"],
-            json!([{ "id": "project-12", "kind": "project" }, { "id": "event-5", "kind": "event" }])
+            json!([{ "id": "project-12", "kind": "project", "url": "/projets?project=12" }, { "id": "event-5", "kind": "event" }])
         );
         // A title read is never retried.
         assert_eq!(
@@ -399,7 +397,7 @@ async fn post_message_forwards_the_reply_and_the_tags_and_answers_the_quote_at_o
         assert_eq!(message["groupMentions"], json!([{ "id": "group-3", "name": "Urbanisme" }]));
         assert_eq!(
             message["links"],
-            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque" }, { "id": "task-5", "kind": "task" }])
+            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "/projets?project=12" }, { "id": "task-5", "kind": "task" }])
         );
         assert_eq!(
             message["quoted"],
@@ -1458,10 +1456,8 @@ async fn link_suggestions_filter_the_references_by_title_and_add_the_front_urls(
     }
     .mount(&server)
     .await;
-    let vars = [
-        ("PROJECT_FRONT_URL", Some("https://projets.mairie360.test")),
-        ("CALENDAR_FRONT_URL", Some("not a url")),
-    ];
+    // MAIR-1499: the links need no front URL variable.
+    let vars: [(&str, Option<&str>); 0] = [];
     run(&server, &vars, async {
         let app = init_service(app()).await;
         let answer = call!(&app, with(TestRequest::get().uri("/link-suggestions?q=mediathe"), &bearer(AGENT, "Admin"))).await;
@@ -1471,9 +1467,9 @@ async fn link_suggestions_filter_the_references_by_title_and_add_the_front_urls(
             answer.body,
             json!({
                 "items": [
-                    { "id": "project-12", "kind": "project", "title": "Médiathèque", "detail": "Projet", "url": "https://projets.mairie360.test/?project=12" },
-                    { "id": "task-5", "kind": "task", "title": "Devis médiathèque", "detail": "Tâche · Médiathèque", "url": "https://projets.mairie360.test/?project=12&task=5" },
-                    { "id": "event-7", "kind": "event", "title": "Inauguration mediatheque", "detail": "Calendrier · 2026-09-08" },
+                    { "id": "project-12", "kind": "project", "title": "Médiathèque", "detail": "Projet", "url": "/projets?project=12" },
+                    { "id": "task-5", "kind": "task", "title": "Devis médiathèque", "detail": "Tâche · Médiathèque", "url": "/projets?project=12&task=5" },
+                    { "id": "event-7", "kind": "event", "title": "Inauguration mediatheque", "detail": "Calendrier · 2026-09-08", "url": "/calendrier?date=2026-09-08&event=7" },
                 ],
                 "sources": { "projects": "available", "calendar": "available" },
             })

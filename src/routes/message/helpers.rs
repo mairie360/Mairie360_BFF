@@ -202,18 +202,9 @@ fn referenced_user_ids(message: &MessageView) -> Vec<i64> {
     ids
 }
 
-/// Base URL of a front (`PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL`), read on every call; `None` when unset or not http(s).
-fn front_url(variable: &str) -> Option<String> {
-    let value = std::env::var(variable).ok()?;
-    let value = value.trim();
-    if value.is_empty() {
-        return None;
-    }
-    let url = url::Url::parse(value).ok()?;
-    matches!(url.scheme(), "http" | "https").then(|| url.as_str().trim_end_matches('/').to_owned())
-}
-
-/// Page of a business object in its front: a project, a task with its project, an event on its Paris day.
+/// Page of a business object in the single front, as a relative path (like the notifications): a project, a task
+/// with its project, an event on its Paris day. Needs no configuration; `None` for a task without its project, an
+/// event without its start or an id that is not a positive number.
 #[must_use]
 pub fn business_object_url(
     kind: &str,
@@ -221,21 +212,16 @@ pub fn business_object_url(
     project_id: Option<i64>,
     start: Option<&str>,
 ) -> Option<String> {
-    let base = front_url(if kind == "event" {
-        "CALENDAR_FRONT_URL"
-    } else {
-        "PROJECT_FRONT_URL"
-    })?;
-    let query = match kind {
-        "project" => format!("project={id}"),
-        "task" => format!("project={}&task={id}", project_id?),
-        _ => {
+    match kind {
+        "project" => Some(format!("/projets?project={id}")),
+        "task" => Some(format!("/projets?project={}&task={id}", project_id?)),
+        "event" => {
             let (date, _) = utc_to_wall_clock(start?, PARIS_TIME_ZONE);
             let date: String = url::form_urlencoded::byte_serialize(date.as_bytes()).collect();
-            format!("date={date}&event={id}")
+            Some(format!("/calendrier?date={date}&event={id}"))
         }
-    };
-    Some(format!("{base}/?{query}"))
+        _ => None,
+    }
 }
 
 pub fn link_key(link: &LinkView) -> String {
@@ -1453,36 +1439,44 @@ mod tests {
     }
 
     #[test]
-    fn builds_the_front_urls_of_the_business_objects() {
+    fn mair_1499_builds_relative_front_paths_without_any_configuration() {
         temp_env::with_vars(
             [
-                ("PROJECT_FRONT_URL", Some("https://projets.example.fr//")),
-                ("CALENDAR_FRONT_URL", Some("ftp://calendar")),
+                ("PROJECT_FRONT_URL", None::<&str>),
+                ("CALENDAR_FRONT_URL", None),
             ],
             || {
                 assert_eq!(
                     business_object_url("project", 12, None, None).as_deref(),
-                    Some("https://projets.example.fr/?project=12")
+                    Some("/projets?project=12")
                 );
                 assert_eq!(
                     business_object_url("task", 5, Some(12), None).as_deref(),
-                    Some("https://projets.example.fr/?project=12&task=5")
+                    Some("/projets?project=12&task=5")
                 );
                 assert_eq!(business_object_url("task", 5, None, None), None);
                 assert_eq!(
-                    business_object_url("event", 7, None, Some("2026-06-01T22:30:00Z")),
-                    None
-                );
-            },
-        );
-        temp_env::with_vars(
-            [("CALENDAR_FRONT_URL", Some("http://calendar.example.fr"))],
-            || {
-                assert_eq!(
                     business_object_url("event", 7, None, Some("2026-06-01T22:30:00Z")).as_deref(),
-                    Some("http://calendar.example.fr/?date=2026-06-02&event=7")
+                    Some("/calendrier?date=2026-06-02&event=7")
                 );
                 assert_eq!(business_object_url("event", 7, None, None), None);
+                assert_eq!(business_object_url("course", 7, None, None), None);
+            },
+        );
+    }
+
+    #[test]
+    fn mair_1499_ignores_the_former_front_variables() {
+        temp_env::with_vars(
+            [
+                ("PROJECT_FRONT_URL", Some("https://projets.example.fr/")),
+                ("CALENDAR_FRONT_URL", Some("ftp://calendar")),
+            ],
+            || {
+                assert_eq!(
+                    business_object_url("task", 5, Some(12), None).as_deref(),
+                    Some("/projets?project=12&task=5")
+                );
             },
         );
     }

@@ -18716,6 +18716,262 @@
       ]
     },
     {
+      "name": "MAIR-1499 References to a task and an event are links",
+      "item": [
+        {
+          "name": "MAIR-1499 The administrator creates an event to reference",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Newman referenced event {{run_id}}\",\n  \"date\": \"2030-07-15\",\n  \"startTime\": \"09:00\",\n  \"endTime\": \"10:00\",\n  \"category\": \"meeting\",\n  \"service\": \"direction\",\n  \"location\": \"Town hall\",\n  \"description\": \"Event referenced from the messaging\",\n  \"assigneeIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves the event\", function () {",
+                  "    pm.environment.set('m1499_event_id', String(pm.response.json().id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1499 The administrator sends a message referencing a project, a task and an event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/direct-messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "direct-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"user-{{agent_user_id}}\",\n  \"message\": \"References {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"{{project_id}}\"\n    },\n    {\n      \"id\": \"{{task_id}}\"\n    },\n    {\n      \"id\": \"event-{{m1499_event_id}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const urls = (links) => Object.fromEntries(links.map((link) => [link.kind, link.url]));",
+                  "const expected = () => ({",
+                  "  project: `/projets?project=${pm.environment.get('project_id').replace('project-', '')}`,",
+                  "  task: `/projets?project=${pm.environment.get('project_id').replace('project-', '')}&task=${pm.environment.get('task_id').replace('task-', '')}`,",
+                  "  event: `/calendrier?date=2030-07-15&event=${pm.environment.get('m1499_event_id')}`,",
+                  "});",
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"MAIR-1499 Each reference carries the relative page of the single front, with no front URL configured\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('m1499_message_id', body.message.id);",
+                  "    pm.expect(body.message.links.map((link) => link.kind)).to.eql(['project', 'task', 'event']);",
+                  "    pm.expect(urls(body.message.links)).to.eql(expected());",
+                  "    pm.environment.set('project_message_conversation_id_1499', body.conversation.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1499 The agent reads the message: the references are links to the exact task and event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{project_message_conversation_id_1499}}/messages?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{project_message_conversation_id_1499}}",
+                "messages?limit=5"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const urls = (links) => Object.fromEntries(links.map((link) => [link.kind, link.url]));",
+                  "const expected = () => ({",
+                  "  project: `/projets?project=${pm.environment.get('project_id').replace('project-', '')}`,",
+                  "  task: `/projets?project=${pm.environment.get('project_id').replace('project-', '')}&task=${pm.environment.get('task_id').replace('task-', '')}`,",
+                  "  event: `/calendrier?date=2030-07-15&event=${pm.environment.get('m1499_event_id')}`,",
+                  "});",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"MAIR-1499 The task link names its project, the event link its day\", function () {",
+                  "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('m1499_message_id'));",
+                  "    pm.expect(message, 'the message with the references').to.be.an('object');",
+                  "    pm.expect(urls(message.links)).to.eql(expected());",
+                  "    message.links.forEach((link) => pm.expect(link.url).to.match(/^\\/(projets|calendrier)\\?/));",
+                  "});",
+                  "pm.test(\"MAIR-1499 The agent may not read the project: the links keep no title\", function () {",
+                  "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('m1499_message_id'));",
+                  "    message.links.forEach((link) => pm.expect(link).to.not.have.property('title'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1499 The agent who follows the project link is refused without seeing its content",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_agent}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects/{{project_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects",
+                "{{project_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const envelope = () => { const body = pm.response.json(); pm.expect(body.error, 'error').to.be.an('object'); pm.expect(body.error.code).to.be.a('string'); pm.expect(body.error.message).to.be.a('string'); };",
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error envelope, nothing of the project\", function () {",
+                  "    envelope();",
+                  "    pm.expect(pm.response.text()).to.not.include('Newman project');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1499 The administrator deletes the referenced event",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/events/{{m1499_event_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "events",
+                "{{m1499_event_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Archiving and duplication",
       "item": [
         {

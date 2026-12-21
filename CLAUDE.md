@@ -150,8 +150,8 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
   every 15 s, closes with `1001` after 45 s without a pong, at the end of `MESSAGE_WS_MAX_MS` (30 min ± 10 %) and on
   shutdown. `GET /business-references` and `/link-suggestions` have a per-caller limiter
   (`BUSINESS_REFERENCES_RATE_LIMIT_{MAX,WINDOW_MS}`, off with `RATE_LIMIT_ENABLED=false`, as the perf stack sets it;
-  `TRUST_PROXY` picks the client address in `X-Forwarded-For`). Business links use `PROJECT_FRONT_URL` /
-  `CALENDAR_FRONT_URL`. `tests/websocket/journey.mjs` (service `ws-journey`) runs after newman. In `init-test.sql`
+  `TRUST_PROXY` picks the client address in `X-Forwarded-For`). Business links are relative paths of the single front
+  (`/projets?project=…&task=…`, `/calendrier?date=…&event=…`). `tests/websocket/journey.mjs` (service `ws-journey`) runs after newman. In `init-test.sql`
   user 6 is the contact of the messaging journeys (`jwt_third`). Files of a message are uploaded by the browser to a presigned PUT
   URL (`POST /conversations/{id}/attachments`), then named in `attachmentIds` of the message; a message lists its
   files without URL and `GET /conversations/{id}/attachments/{attachmentId}` hands a short-lived download URL (members
@@ -243,7 +243,6 @@ entry (a ticket number such as `mair-1462`, upper case, underscores) is ignored 
 | `CALENDAR_TIME_ZONE` | IANA zone of the calendar, Europe/Paris by default. |
 | `MESSAGE_WS_MAX_MS` | Longest life of a WebSocket, 1 800 000 by default. |
 | `BUSINESS_REFERENCES_RATE_LIMIT_MAX`, `..._WINDOW_MS`, `RATE_LIMIT_ENABLED`, `TRUST_PROXY` | Limiter of the business references (`TRUST_PROXY`: hops trusted in `X-Forwarded-For`; unset = the TCP peer). |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL` | Base URLs of the business links of the messaging. |
 | `MAIRIE_NAME` | Optional `communeName` of the dashboard. |
 
 Not ported from the Express BFF: OpenTelemetry (no `OTEL_*` variable is read, nothing is exported), `NODE_ENV`, the

@@ -50,7 +50,6 @@ Values below are local examples or described behaviour, not production credentia
 | `MESSAGE_WS_MAX_MS` | 1800000 | Longest life of a messaging WebSocket (± 10 %). |
 | `BUSINESS_REFERENCES_RATE_LIMIT_MAX`, `BUSINESS_REFERENCES_RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_ENABLED` | unset; `true` | Per-caller limit of `/business-references` and `/link-suggestions`; `RATE_LIMIT_ENABLED=false` turns it off. |
 | `TRUST_PROXY` | unset | Proxy hops trusted in `X-Forwarded-For` when that limiter keys on the client address; unset, the TCP peer is used. |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL` | unset | Base URLs of the business links shown in the messaging. |
 | `MAIRIE_NAME` | unset | Municipality name shown by the dashboard. |
 
 The Express BFF's OpenTelemetry export (`OTEL_*`) was not ported: the Rust BFF exports no traces or metrics.

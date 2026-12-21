@@ -50,7 +50,6 @@ Les valeurs ci-dessous sont des exemples locaux ou des comportements décrits, p
 | `MESSAGE_WS_MAX_MS` | 1800000 | Durée de vie maximale d’un WebSocket de messagerie (± 10 %). |
 | `BUSINESS_REFERENCES_RATE_LIMIT_MAX`, `BUSINESS_REFERENCES_RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_ENABLED` | non défini ; `true` | Limite par appelant de `/business-references` et `/link-suggestions` ; `RATE_LIMIT_ENABLED=false` la désactive. |
 | `TRUST_PROXY` | non défini | Nombre de proxys de confiance dans `X-Forwarded-For` quand ce limiteur utilise l’adresse du client ; non défini, le pair TCP est retenu. |
-| `PROJECT_FRONT_URL`, `CALENDAR_FRONT_URL` | non défini | Adresses de base des liens métier affichés dans la messagerie. |
 | `MAIRIE_NAME` | non défini | Nom de la commune affiché par le tableau de bord. |
 
 L’export OpenTelemetry du BFF Express (`OTEL_*`) n’a pas été porté : le BFF Rust n’exporte ni traces ni métriques.
