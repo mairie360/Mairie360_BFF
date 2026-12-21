@@ -9,11 +9,23 @@ RUN apk add --no-cache musl-dev git curl
 WORKDIR /usr/src/app
 
 # --- Dependency cache: rebuilt only when Cargo.toml or Cargo.lock change. `--locked` builds the reviewed lock file.
+# MAIR-1490: when `Cargo.lock` changes, this layer is built again, but from the `target/` of the
+# previous build, kept in the BuildKit cache mount `/cargo-target-cache` (restored by mairie360/CICD
+# `docker-release` on the CI runner): only the crates whose version changed are compiled again. The
+# mount is not part of the layer, so `target/` is copied in from it, built in place (same path, so
+# cargo's fingerprints still match) and copied back. The layer still holds the whole `target/`, as
+# before: a code change alone reuses it without touching the mount. An empty mount (a builder that
+# never built this image) builds every dependency, as before. Above 4 GiB (stale versions add up
+# from one bump to the next) the mount is emptied, so the cache saved by the CI stays small.
 COPY Cargo.toml Cargo.lock ./
 COPY .cargo .cargo
-RUN mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
+RUN --mount=type=cache,id=bff-mairie360-target,target=/cargo-target-cache,sharing=locked \
+    mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
+    && mkdir -p target && cp -a /cargo-target-cache/. target/ \
     && cargo build --release --locked --bin bff-mairie360 \
-    && rm -rf src
+    && rm -rf src \
+    && find /cargo-target-cache -mindepth 1 -delete \
+    && if [ "$(du -sm target | cut -f1)" -le 4096 ]; then cp -a target/. /cargo-target-cache/; fi
 
 COPY src src
 COPY contracts contracts
