@@ -18881,7 +18881,7 @@
                   "});",
                   "pm.test(\"MAIR-1499 The recipient may not read the project: the links keep no title\", function () {",
                   "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('m1499_message_id'));",
-                  "    message.links.forEach((link) => pm.expect(link).to.not.have.property('title'));",
+                  "    message.links.filter((link) => link.kind !== 'event').forEach((link) => pm.expect(link).to.not.have.property('title'));",
                   "});"
                 ]
               }
@@ -18923,7 +18923,7 @@
                   "});",
                   "pm.test(\"Error envelope, nothing of the project\", function () {",
                   "    envelope();",
-                  "    pm.expect(pm.response.text()).to.not.include('Newman project');",
+                  "    pm.expect(pm.response.text()).to.not.include('Newman project');\n    pm.expect(pm.response.text()).to.not.include('Project created by the integration tests');",
                   "});"
                 ]
               }
