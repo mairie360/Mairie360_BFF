@@ -203,7 +203,7 @@ async fn mair_1202_the_links_of_a_page_carry_the_titles_read_once_and_refused_ob
         );
         assert_eq!(
             answer.body["messages"][1]["links"],
-            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque" }, { "id": "project-13", "kind": "project" }])
+            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "/projets?project=12" }, { "id": "project-13", "kind": "project", "url": "/projets?project=13" }])
         );
         let received = server.received_requests().await.unwrap();
         let mut projects: Vec<&str> = received
