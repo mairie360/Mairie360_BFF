@@ -1,7 +1,7 @@
 # Production image of bff-mairie360 (Rust, actix-web). Images are pinned by digest (Renovate bumps tag and digest
 # together). The binary is linked against musl so the runtime is a plain Alpine with curl, which the healthchecks of
 # the compose stacks run (`curl -f http://localhost:4000/health`).
-FROM rust:1.100-alpine3.23@sha256:b9b9d6f45c5f82e9e4fa064028381e9fda9092f38dd880f90d5471355b4711ee AS builder
+FROM rust:1.100-alpine3.23@sha256:3157e5819a3f58357087727fe303b55d8a135258d965fc99ad6060f33dd870c3 AS builder
 
 # curl: the build script of utoipa-swagger-ui downloads the Swagger UI assets.
 RUN apk add --no-cache musl-dev git curl
