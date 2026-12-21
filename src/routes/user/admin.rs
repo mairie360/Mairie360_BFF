@@ -6,6 +6,7 @@
 //! keep Core's 400/401/403/404; writes are never replayed and also keep its 409. Read answers are reduced to the
 //! contract's fields; most writes relay Core's answer as is (`forward`).
 
+use actix_web::http::StatusCode;
 use actix_web::middleware::from_fn;
 use actix_web::{web, HttpRequest, HttpResponse};
 use mairie360_bffs_lib::auth::no_store;
@@ -176,13 +177,15 @@ const CORE_PAGE_QUERY: [Field; 2] = [
     ),
 ];
 
-const USER_CREATE: [Field; 6] = [
+const USER_CREATE: [Field; 7] = [
     Field::required("email", EMAIL),
     Field::required("first_name", PERSON_NAME),
     Field::required("last_name", PERSON_NAME),
     Field::required("password", PASSWORD),
     Field::optional("phone_number", PHONE).nullable(),
     Field::optional("phone_country", PHONE_COUNTRY).nullable(),
+    // Not sent to Core's account creation: the BFF grants it right after (see `create_user`).
+    Field::optional("role_id", ID),
 ];
 // No password: an administrator never changes the password of an account.
 const USER_PATCH: [Field; 5] = [
@@ -418,13 +421,108 @@ async fn list_users(req: HttpRequest) -> HttpResult<HttpResponse> {
     ok_whitelisted(component("AdministrationUsersPage"), &data(&answer))
 }
 
+/// `POST /admin/users`: creates the account, then gives it the requested `role_id` (the BFF chains both Core calls).
+///
+/// The role is checked against Core's roles **before** the account exists, so an unknown role is a 400 that creates
+/// nothing. Core already gave the new account the default role (Guest): asking for Guest again is a Core conflict
+/// that is not one for the caller, so a 409 on the grant is answered by reading the account back. Once the account
+/// exists the answer is always the 201 with its id: when the grant fails, `role_assigned` is `false` and `roles`
+/// lists what the account holds, so the caller never retries the creation (which would be a real 409).
 async fn create_user(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {
-    let body = body_of(body.as_ref(), &USER_CREATE)?;
+    let mut body = body_of(body.as_ref(), &USER_CREATE)?;
+    let role_id = body
+        .contains_key("role_id")
+        .then(|| integer(&body, "role_id"));
+    body.remove("role_id");
+    let role = match role_id {
+        Some(role_id) => Some(known_role(&req, role_id).await?),
+        None => None,
+    };
     let answer = write(&req, &WRITE_STATUSES, |core| {
         core.post("/api/v1/admin/users/").json(&body)
     })
     .await?;
-    forward(&answer, None)
+    let (Some(role), Some(user_id)) = (role, data(&answer).get("id").and_then(Value::as_i64))
+    else {
+        return forward(&answer, None);
+    };
+    let assigned = grant_role(&req, user_id, role["id"].as_i64().unwrap_or_default()).await;
+    let roles = if assigned {
+        vec![role]
+    } else {
+        // Best effort: the account exists whatever this read says.
+        current_roles(&req, user_id).await.unwrap_or_default()
+    };
+    let status = StatusCode::from_u16(answer.status).unwrap_or(StatusCode::CREATED);
+    Ok(HttpResponse::build(status).json(json!({
+        "id": user_id,
+        "roles": roles,
+        "role_assigned": assigned,
+    })))
+}
+
+/// `{ id, name }` of the role `role_id` of Core's roles, or the 400 of an unknown role.
+async fn known_role(req: &HttpRequest, role_id: i64) -> HttpResult<Value> {
+    let answer = read(req, |core| core.get("/api/v1/admin/roles/")).await?;
+    data(&answer)
+        .get("roles")
+        .and_then(Value::as_array)
+        .and_then(|roles| {
+            roles
+                .iter()
+                .find(|role| role["id"].as_i64() == Some(role_id))
+        })
+        .map(role_summary)
+        .ok_or_else(|| single_issue(RequestLocation::Body, "role_id", "Unknown role"))
+}
+
+fn role_summary(role: &Value) -> Value {
+    json!({ "id": role["id"], "name": role["name"] })
+}
+
+/// The roles of the account, `None` when Core's read fails.
+async fn current_roles(req: &HttpRequest, user_id: i64) -> Option<Vec<Value>> {
+    let answer = read(req, |core| {
+        core.get(&format!("/api/v1/admin/users/{user_id}/"))
+    })
+    .await
+    .ok()?;
+    let roles = data(&answer)
+        .get("roles")?
+        .as_array()?
+        .iter()
+        .map(role_summary)
+        .collect();
+    Some(roles)
+}
+
+/// Gives the account `role_id`; `true` when it holds it afterwards. A conflict means the account already has the
+/// role (Core's default one) as long as the read-back says so.
+async fn grant_role(req: &HttpRequest, user_id: i64, role_id: i64) -> bool {
+    let grant = json!({ "role_id": role_id, "user_id": user_id });
+    let outcome = write(req, &WRITE_STATUSES, |core| {
+        core.post(&format!("/api/v1/admin/users/{user_id}/roles/"))
+            .json(&grant)
+    })
+    .await;
+    match outcome {
+        Ok(_) => true,
+        Err(error) => {
+            let holds = error.status == 409
+                && current_roles(req, user_id).await.is_some_and(|roles| {
+                    roles
+                        .iter()
+                        .any(|role| role["id"].as_i64() == Some(role_id))
+                });
+            if !holds {
+                tracing::warn!(
+                    status = error.status,
+                    "the account was created but its role was not set"
+                );
+            }
+            holds
+        }
+    }
 }
 
 async fn patch_user(req: HttpRequest, JsonBody(body): JsonBody) -> HttpResult<HttpResponse> {

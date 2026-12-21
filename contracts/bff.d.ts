@@ -1039,7 +1039,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a user through Core API */
+        /**
+         * Create a user through Core API, with its role
+         * @description Creates the account in Core API and, when `role_id` is sent, gives it that role in a second Core call. The role is checked before the account is created (unknown role: 400, nothing created). Creation and role grant are not atomic: if the account is created but the grant fails, the answer is still 201 with `role_assigned: false` and the roles the account holds, and the caller sets the role afterwards. A real conflict (e-mail already used) is a 409 and creates nothing.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1062,13 +1065,13 @@ export interface paths {
                         "application/json": components["schemas"]["CoreResponse"];
                     };
                 };
-                /** @description Created by Core API */
+                /** @description Account created. With `role_id`: `role_assigned` says whether the account holds that role. */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["CoreResponse"];
+                        "application/json": components["schemas"]["AdminUserCreated"];
                     };
                 };
                 /** @description No content returned by Core API */
@@ -1078,7 +1081,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Core API error */
+                /** @description Invalid body (an unknown `role_id` included) or Core API error */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -26444,6 +26447,11 @@ export interface components {
             phone_number?: string | null;
             /** @example FR */
             phone_country?: string | null;
+            /**
+             * @description Role of the new account (`id` in `GET /admin/roles`). Absent: the account keeps the default role, Guest. An unknown role is a 400 and no account is created. Asking for Guest is accepted: the account already holds it.
+             * @example 3
+             */
+            role_id?: number;
         };
         AdminUserPatchBody: {
             /**
@@ -36006,6 +36014,18 @@ export interface components {
             notification?: components["schemas"]["Notification"];
             /** @example 3 */
             unreadCount: number;
+        };
+        /** @description The account Core created. When `role_id` was sent, the answer also tells which roles the account holds and whether the requested one was set. */
+        AdminUserCreated: {
+            /** @example 42 */
+            id: number;
+            /** @description Roles the account holds. Sent with `role_id` only. */
+            roles?: {
+                id: number;
+                name?: string;
+            }[];
+            /** @description Sent with `role_id` only. `true`: the account holds the requested role. `false`: the account was created but the role could not be set (Core failed or answered a conflict the account does not satisfy); its role is still to be defined, `roles` lists what it holds (the default Guest). The status stays 201 and the account must not be created again (a second creation is a 409 on the e-mail): set the role with `POST /admin/users/{userId}/roles`. */
+            role_assigned?: boolean;
         };
     };
     responses: never;
