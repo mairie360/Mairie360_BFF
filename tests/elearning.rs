@@ -1931,6 +1931,66 @@ async fn mair_1150_patch_maps_the_course_of_the_front_and_keeps_the_existing_row
 
 #[actix_web::test]
 #[serial]
+async fn mair_1500_the_course_and_chapter_durations_of_an_older_client_are_accepted_but_never_sent()
+{
+    let server = MockServer::start().await;
+    on(&server, "POST", FORMATIONS, ok(json!({"id": 42}))).await;
+    on(
+        &server,
+        "PATCH",
+        "/api/v1/admin/elearning/formations/42/",
+        ok(json!({"id": 42})),
+    )
+    .await;
+    let course = json!({
+        "id": "42", "title": "Durées", "description": "D", "duration": "99 h", "durationSeconds": 356_400,
+        "details": {"title": "Durées", "description": "D", "duration": "77 h", "chapters": [
+            {"id": "c", "title": "Chapitre", "duration": "88 h", "durationSeconds": 316_800, "contents": [
+                {"id": "a", "title": "Lien", "type": "link", "href": "https://www.cnil.fr/", "duration": "10 min"},
+                {"id": "b", "title": "Quiz", "type": "quiz", "durationSeconds": 300},
+            ]},
+        ]},
+    });
+    let created = send(
+        &server,
+        admin(TestRequest::post().uri("/elearning/admin/courses")).set_json(course.clone()),
+    )
+    .await;
+    assert_eq!(created.status, 201);
+    assert_contract("POST", "/elearning/admin/courses", 201, &created.body);
+    let updated = send(
+        &server,
+        admin(TestRequest::patch().uri("/elearning/admin/courses/42")).set_json(course),
+    )
+    .await;
+    assert_eq!(updated.status, 200);
+    assert_contract(
+        "PATCH",
+        "/elearning/admin/courses/{courseId}",
+        200,
+        &updated.body,
+    );
+    for sent in [
+        calls(&server, "POST", FORMATIONS).await,
+        calls(&server, "PATCH", "/api/v1/admin/elearning/formations/42/").await,
+    ] {
+        let body: Value = serde_json::from_slice(&sent[0].body).unwrap();
+        let object = body.as_object().unwrap();
+        assert!(!object.keys().any(|key| key.contains("duration")), "{body}");
+        let module = body["modules"][0].as_object().unwrap();
+        assert!(!module.keys().any(|key| key.contains("duration")), "{body}");
+        assert_eq!(
+            (
+                &body["modules"][0]["files"][0]["duration_seconds"],
+                &body["modules"][0]["files"][1]["duration_seconds"]
+            ),
+            (&json!(600), &json!(300))
+        );
+    }
+}
+
+#[actix_web::test]
+#[serial]
 async fn post_sends_no_id_and_refused_values_are_400s_naming_each_field() {
     let server = MockServer::start().await;
     on(&server, "POST", FORMATIONS, ok(json!({"id": 43}))).await;
