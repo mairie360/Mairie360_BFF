@@ -1039,7 +1039,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a user through Core API */
+        /**
+         * Create a user through Core API, with its role
+         * @description Creates the account in Core API and, when `role_id` is sent, gives it that role in a second Core call. The role is checked before the account is created (unknown role: 400, nothing created). Creation and role grant are not atomic: if the account is created but the grant fails, the answer is still 201 with `role_assigned: false` and the roles the account holds, and the caller sets the role afterwards. A real conflict (e-mail already used) is a 409 and creates nothing.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1062,13 +1065,13 @@ export interface paths {
                         "application/json": components["schemas"]["CoreResponse"];
                     };
                 };
-                /** @description Created by Core API */
+                /** @description Account created. With `role_id`: `role_assigned` says whether the account holds that role. */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["CoreResponse"];
+                        "application/json": components["schemas"]["AdminUserCreated"];
                     };
                 };
                 /** @description No content returned by Core API */
@@ -1078,7 +1081,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Core API error */
+                /** @description Invalid body (an unknown `role_id` included) or Core API error */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -9570,111 +9573,6 @@ export interface paths {
                     };
                 };
                 /** @description Server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Project API or Core API is unreachable or failed */
-                502: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects-tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lists the pending tasks of the caller across every project
-         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    page?: number;
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description One page of the pending tasks */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ProjectsTasksResponse"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Missing, invalid or expired session */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description The account of the session is unknown or archived */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Unexpected server error */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -19859,13 +19757,13 @@ export interface paths {
                          */
                         ratingCount?: number;
                         /**
-                         * @description Sum of the durations of its contents
-                         * @example 2 h 15
+                         * @deprecated
+                         * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                          */
                         duration?: string;
                         /**
-                         * @description Sum of the durations of its contents, in seconds
-                         * @example 8100
+                         * @deprecated
+                         * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                          */
                         durationSeconds?: number;
                         /** @example 4 */
@@ -19979,6 +19877,10 @@ export interface paths {
                             subtitle?: string;
                             description: string;
                             instructor?: string;
+                            /**
+                             * @deprecated
+                             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
+                             */
                             duration?: string;
                             rating?: number | string;
                             /** @example 4,5 (12 avis) */
@@ -20020,13 +19922,13 @@ export interface paths {
                                 title: string;
                                 description?: string;
                                 /**
-                                 * @description Sum of the durations of its contents
-                                 * @example 25 min
+                                 * @deprecated
+                                 * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                                  */
                                 duration?: string;
                                 /**
-                                 * @description Sum of the durations of its contents, in seconds
-                                 * @example 1500
+                                 * @deprecated
+                                 * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                                  */
                                 durationSeconds?: number;
                                 completed?: boolean;
@@ -26080,6 +25982,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the pending tasks of the caller across every project
+         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of the pending tasks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectsTasksResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Missing, invalid or expired session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The account of the session is unknown or archived */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API rate limit reached: retry after the Retry-After header (seconds) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Unexpected server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is unreachable or failed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Project API or Core API is not configured (PROJECT_API_URL, CORE_API_URL) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -26549,6 +26556,11 @@ export interface components {
             phone_number?: string | null;
             /** @example FR */
             phone_country?: string | null;
+            /**
+             * @description Role of the new account (`id` in `GET /admin/roles`). Absent: the account keeps the default role, Guest. An unknown role is a 400 and no account is created. Asking for Guest is accepted: the account already holds it.
+             * @example 3
+             */
+            role_id?: number;
         };
         AdminUserPatchBody: {
             /**
@@ -33019,13 +33031,13 @@ export interface components {
              */
             ratingCount?: number;
             /**
-             * @description Sum of the durations of its contents
-             * @example 2 h 15
+             * @deprecated
+             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
              */
             duration?: string;
             /**
-             * @description Sum of the durations of its contents, in seconds
-             * @example 8100
+             * @deprecated
+             * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
              */
             durationSeconds?: number;
             /** @example 4 */
@@ -33139,6 +33151,10 @@ export interface components {
                 subtitle?: string;
                 description: string;
                 instructor?: string;
+                /**
+                 * @deprecated
+                 * @description Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
+                 */
                 duration?: string;
                 rating?: number | string;
                 /** @example 4,5 (12 avis) */
@@ -33180,13 +33196,13 @@ export interface components {
                     title: string;
                     description?: string;
                     /**
-                     * @description Sum of the durations of its contents
-                     * @example 25 min
+                     * @deprecated
+                     * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                      */
                     duration?: string;
                     /**
-                     * @description Sum of the durations of its contents, in seconds
-                     * @example 1500
+                     * @deprecated
+                     * @description Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.
                      */
                     durationSeconds?: number;
                     completed?: boolean;
@@ -36111,6 +36127,18 @@ export interface components {
             notification?: components["schemas"]["Notification"];
             /** @example 3 */
             unreadCount: number;
+        };
+        /** @description The account Core created. When `role_id` was sent, the answer also tells which roles the account holds and whether the requested one was set. */
+        AdminUserCreated: {
+            /** @example 42 */
+            id: number;
+            /** @description Roles the account holds. Sent with `role_id` only. */
+            roles?: {
+                id: number;
+                name?: string;
+            }[];
+            /** @description Sent with `role_id` only. `true`: the account holds the requested role. `false`: the account was created but the role could not be set (Core failed or answered a conflict the account does not satisfy); its role is still to be defined, `roles` lists what it holds (the default Guest). The status stays 201 and the account must not be created again (a second creation is a 409 on the e-mail): set the role with `POST /admin/users/{userId}/roles`. */
+            role_assigned?: boolean;
         };
         ProjectsTasksResponse: {
             /** @description The tasks of the page, soonest due first */
