@@ -711,6 +711,27 @@ mod tests {
     }
 
     #[test]
+    fn mair_1500_the_course_and_chapter_durations_of_a_client_are_ignored() {
+        let mut course = base();
+        course["duration"] = json!("99 h");
+        course["durationSeconds"] = json!(356_400);
+        course["details"] = json!({"title": "Cours", "description": "", "duration": "77 h", "chapters": [
+            {"id": "3", "title": "C", "duration": "88 h", "durationSeconds": 316_800, "contents": [
+                {"id": "4", "title": "Q", "type": "quiz", "duration": "10 min"},
+                {"id": "5", "title": "R", "type": "quiz"},
+            ]},
+        ]});
+        let body = to_course_body(&course, true).unwrap();
+        assert_eq!(body.get("duration"), None);
+        assert_eq!(body.get("duration_seconds"), None);
+        let module = &body["modules"][0];
+        assert_eq!(module.get("duration"), None);
+        assert_eq!(module.get("duration_seconds"), None);
+        assert_eq!(module["files"][0]["duration_seconds"], 600);
+        assert_eq!(module["files"][1]["duration_seconds"], Value::Null);
+    }
+
+    #[test]
     fn mair_1150_every_bound_of_the_api_is_a_400_naming_the_field() {
         let mut contents: Vec<Value> = (0..101)
             .map(|i| json!({"id": format!("n{i}"), "title": "Q", "type": "quiz"}))

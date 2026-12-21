@@ -33111,6 +33111,269 @@
           "response": []
         },
         {
+          "name": "MAIR-1500 An older client sending the course and chapter durations still creates the course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"MAIR-1500 durations {{run_id}}\",\n  \"description\": \"Course created by the integration tests\",\n  \"category\": \"Integration\",\n  \"duration\": \"99 h\",\n  \"durationSeconds\": 356400,\n  \"details\": {\n    \"title\": \"MAIR-1500 durations {{run_id}}\",\n    \"description\": \"Course created by the integration tests\",\n    \"duration\": \"77 h\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Introduction\",\n        \"duration\": \"88 h\",\n        \"durationSeconds\": 316800,\n        \"contents\": [\n          {\n            \"id\": \"new-link\",\n            \"title\": \"CNIL\",\n            \"type\": \"link\",\n            \"href\": \"https://www.cnil.fr/\",\n            \"duration\": \"10 min\"\n          },\n          {\n            \"id\": \"new-quiz\",\n            \"title\": \"Quiz\",\n            \"type\": \"quiz\",\n            \"durationSeconds\": 300,\n            \"required\": false\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The course is created\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.environment.set('mair_1500_course_id', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1500 A course created without any duration is accepted",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"MAIR-1500 no duration {{run_id}}\",\n  \"description\": \"Course created by the integration tests\",\n  \"category\": \"Integration\",\n  \"details\": {\n    \"title\": \"MAIR-1500 no duration {{run_id}}\",\n    \"description\": \"Course created by the integration tests\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Introduction\",\n        \"contents\": [\n          {\n            \"id\": \"new-link\",\n            \"title\": \"CNIL\",\n            \"type\": \"link\",\n            \"href\": \"https://www.cnil.fr/\"\n          },\n          {\n            \"id\": \"new-quiz\",\n            \"title\": \"Quiz\",\n            \"type\": \"quiz\",\n            \"required\": false\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The course is created\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.environment.set('mair_1500_bare_course_id', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1500 The durations read back are the sum of the durations of the resources",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "catalog"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The durations of the course and of its chapter are computed from its resources, not the ones sent\", function () {",
+                  "    const courses = pm.response.json().catalog.courses;",
+                  "    const course = courses.find((c) => c.id === pm.environment.get('mair_1500_course_id'));",
+                  "    pm.expect(course, 'course').to.be.an('object');",
+                  "    pm.expect(course.duration).to.eql('15 min');",
+                  "    pm.expect(course.durationSeconds).to.eql(900);",
+                  "    pm.expect(course.details.duration).to.eql('15 min');",
+                  "    const chapter = course.details.chapters[0];",
+                  "    pm.expect(chapter.duration).to.eql('15 min');",
+                  "    pm.expect(chapter.durationSeconds).to.eql(900);",
+                  "    pm.expect(chapter.contents.map((c) => c.durationSeconds)).to.eql([600, 300]);",
+                  "});",
+                  "pm.test(\"Without any resource duration the course reads back without durations\", function () {",
+                  "    const courses = pm.response.json().catalog.courses;",
+                  "    const course = courses.find((c) => c.id === pm.environment.get('mair_1500_bare_course_id'));",
+                  "    pm.expect(course, 'course').to.be.an('object');",
+                  "    pm.expect(course.durationSeconds || 0).to.eql(0);",
+                  "    pm.expect(course.details.chapters[0].durationSeconds || 0).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1500 Delete the course sent with durations",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1500_course_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1500_course_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1500 Delete the course sent without durations",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1500_bare_course_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1500_bare_course_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "The seeded course is untouched",
           "request": {
             "method": "GET",

@@ -13797,14 +13797,14 @@
           },
           "duration": {
             "type": "string",
-            "description": "Sum of the durations of its contents",
-            "example": "2 h 15"
+            "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+            "deprecated": true
           },
           "durationSeconds": {
             "type": "integer",
             "minimum": 0,
-            "description": "Sum of the durations of its contents, in seconds",
-            "example": 8100
+            "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+            "deprecated": true
           },
           "chapters": {
             "anyOf": [
@@ -14029,7 +14029,9 @@
                 "type": "string"
               },
               "duration": {
-                "type": "string"
+                "type": "string",
+                "deprecated": true,
+                "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored."
               },
               "rating": {
                 "anyOf": [
@@ -14137,14 +14139,14 @@
                     },
                     "duration": {
                       "type": "string",
-                      "description": "Sum of the durations of its contents",
-                      "example": "25 min"
+                      "description": "Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                      "deprecated": true
                     },
                     "durationSeconds": {
                       "type": "integer",
                       "minimum": 0,
-                      "description": "Sum of the durations of its contents, in seconds",
-                      "example": 1500
+                      "description": "Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                      "deprecated": true
                     },
                     "completed": {
                       "type": "boolean"
@@ -46545,14 +46547,14 @@
                   },
                   "duration": {
                     "type": "string",
-                    "description": "Sum of the durations of its contents",
-                    "example": "2 h 15"
+                    "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                    "deprecated": true
                   },
                   "durationSeconds": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "Sum of the durations of its contents, in seconds",
-                    "example": 8100
+                    "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                    "deprecated": true
                   },
                   "chapters": {
                     "anyOf": [
@@ -46777,7 +46779,9 @@
                         "type": "string"
                       },
                       "duration": {
-                        "type": "string"
+                        "type": "string",
+                        "deprecated": true,
+                        "description": "Deprecated and ignored: the course duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored."
                       },
                       "rating": {
                         "anyOf": [
@@ -46885,14 +46889,14 @@
                             },
                             "duration": {
                               "type": "string",
-                              "description": "Sum of the durations of its contents",
-                              "example": "25 min"
+                              "description": "Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                              "deprecated": true
                             },
                             "durationSeconds": {
                               "type": "integer",
                               "minimum": 0,
-                              "description": "Sum of the durations of its contents, in seconds",
-                              "example": 1500
+                              "description": "Deprecated and ignored: the chapter duration is the sum of the durations of its resources, computed on read. Only the duration of each resource is stored.",
+                              "deprecated": true
                             },
                             "completed": {
                               "type": "boolean"
