@@ -18799,7 +18799,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"recipientId\": \"user-{{agent_user_id}}\",\n  \"message\": \"References {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"{{project_id}}\"\n    },\n    {\n      \"id\": \"{{task_id}}\"\n    },\n    {\n      \"id\": \"event-{{m1499_event_id}}\"\n    }\n  ]\n}",
+              "raw": "{\n  \"recipientId\": \"user-6\",\n  \"message\": \"References {{run_id}}\",\n  \"links\": [\n    {\n      \"id\": \"{{project_id}}\"\n    },\n    {\n      \"id\": \"{{task_id}}\"\n    },\n    {\n      \"id\": \"event-{{m1499_event_id}}\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -18836,13 +18836,13 @@
           "response": []
         },
         {
-          "name": "MAIR-1499 The agent reads the message: the references are links to the exact task and event",
+          "name": "MAIR-1499 The recipient reads the message: the references are links to the exact task and event",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{jwt_agent}}",
+                "value": "Bearer {{jwt_third}}",
                 "type": "text"
               }
             ],
@@ -18879,7 +18879,7 @@
                   "    pm.expect(urls(message.links)).to.eql(expected());",
                   "    message.links.forEach((link) => pm.expect(link.url).to.match(/^\\/(projets|calendrier)\\?/));",
                   "});",
-                  "pm.test(\"MAIR-1499 The agent may not read the project: the links keep no title\", function () {",
+                  "pm.test(\"MAIR-1499 The recipient may not read the project: the links keep no title\", function () {",
                   "    const message = pm.response.json().messages.find((item) => item.id === pm.environment.get('m1499_message_id'));",
                   "    message.links.forEach((link) => pm.expect(link).to.not.have.property('title'));",
                   "});"
@@ -18890,13 +18890,13 @@
           "response": []
         },
         {
-          "name": "MAIR-1499 The agent who follows the project link is refused without seeing its content",
+          "name": "MAIR-1499 The recipient who follows the project link is refused without seeing its content",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{jwt_agent}}",
+                "value": "Bearer {{jwt_third}}",
                 "type": "text"
               }
             ],
