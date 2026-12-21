@@ -1036,7 +1036,7 @@ async fn post_direct_message_finds_the_conversation_then_posts_in_it() {
         assert_eq!(answer.body["conversation"]["contactId"], "user-8");
         assert_eq!(
             answer.body["message"]["links"],
-            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque" }])
+            json!([{ "id": "project-12", "kind": "project", "title": "Médiathèque", "url": "/projets?project=12" }])
         );
         assert!(!calls(&server).await.iter().any(|call| call.starts_with("GET /api/v1/chats/?")));
         let to_self = send(
