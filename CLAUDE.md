@@ -129,7 +129,8 @@ at the root** (its paths share no prefix). Every session-bound route is wrapped 
   `GET /api/v1/user/me/` and its `is_admin` flag must be true (lib `profile_is_admin`, never a role name: a custom role
   named "Administrateur" is not an administrator; elsewhere only the exact system role `Admin` counts, lib
   `is_admin_role`); Core does not check the
-  role on every admin route, so the BFF does. `GET /admin/projects-without-group` (`admin_projects.rs`) is mounted
+  role on every admin route, so the BFF does. `GET /admin/groups` reads every group from Core's
+  `/api/v1/admin/groups/` (MAIR-1508); `/api/v1/groups/` is the caller's own groups, for `/me`. `GET /admin/projects-without-group` (`admin_projects.rs`) is mounted
   before that scope: Admin **or** Maire, it repeats in process the Project API read of
   `GET /project-groups/projects-without-group` (no BFF calls another BFF). Core's paginated lists take `limit` 1-500
   and `offset`; the BFF's own reads use the largest page (`CORE_MAX_LIMIT`).
