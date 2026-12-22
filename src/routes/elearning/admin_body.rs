@@ -288,6 +288,13 @@ impl Issues {
             self.push(path, format!("At most {max} characters."));
         }
     }
+
+    /// A text inserted as it is in the HTML of an e-mail (MAIR-1509).
+    fn check_no_markup(&mut self, path: &[String], value: &str) {
+        if value.contains(['<', '>']) {
+            self.push(path, "Must not contain < or >");
+        }
+    }
 }
 
 fn at(base: &[String], parts: &[&str]) -> Vec<String> {
@@ -419,6 +426,8 @@ pub fn to_course_body(course: &Value, keep_ids: bool) -> HttpResult<Value> {
     let title = text(course, "title").unwrap_or_default();
     let description = text(course, "description").unwrap_or_default();
     issues.check_text(&at(&[], &["title"]), title, 1, 255);
+    // The training reminder e-mail shows the title of the course, not those of its chapters and contents.
+    issues.check_no_markup(&at(&[], &["title"]), title);
     issues.check_text(&at(&[], &["description"]), description, 0, 10_000);
     if let Some(category) = text(course, "category") {
         issues.check_text(&at(&[], &["category"]), category, 0, 128);
@@ -757,6 +766,35 @@ mod tests {
                 "body.details.chapters.0.contents.0.duration",
             ]
         );
+    }
+
+    #[test]
+    fn mair_1509_a_course_title_holding_markup_is_a_400_and_an_ampersand_is_kept() {
+        for title in ["<b>RGPD</b>", "RGPD <", "> RGPD"] {
+            for keep_ids in [false, true] {
+                let mut course = base();
+                course["title"] = title.into();
+                let error = to_course_body(&course, keep_ids).unwrap_err();
+                assert_eq!(paths(&error), ["body.title"], "{title}");
+                assert_eq!(error.details[0].message, "Must not contain < or >");
+            }
+        }
+        let mut course = base();
+        course["title"] = "Été & \"RGPD\" : l'essentiel".into();
+        assert_eq!(
+            to_course_body(&course, true).unwrap()["name"],
+            "Été & \"RGPD\" : l'essentiel"
+        );
+    }
+
+    /// Only the title of the course reaches an e-mail (the training reminder).
+    #[test]
+    fn mair_1509_chapter_and_content_titles_are_not_restricted() {
+        let mut course = base();
+        course["details"] = json!({"title": "Cours", "description": "", "chapters": [{"id": "1", "title": "a < b", "contents": [{"id": "2", "title": "b > a", "type": "quiz"}]}]});
+        let body = to_course_body(&course, true).unwrap();
+        assert_eq!(body["modules"][0]["name"], "a < b");
+        assert_eq!(body["modules"][0]["files"][0]["title"], "b > a");
     }
 
     #[test]

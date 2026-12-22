@@ -13769,6 +13769,7 @@
           },
           "title": {
             "type": "string",
+            "pattern": "^[^<>]*$",
             "example": "Accueil des nouveaux agents"
           },
           "description": {
@@ -46638,6 +46639,7 @@
                   },
                   "title": {
                     "type": "string",
+                    "pattern": "^[^<>]*$",
                     "example": "Accueil des nouveaux agents"
                   },
                   "description": {
