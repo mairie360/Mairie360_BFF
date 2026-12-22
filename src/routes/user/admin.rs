@@ -743,7 +743,9 @@ async fn delete_role(req: HttpRequest) -> HttpResult<HttpResponse> {
 
 async fn list_groups(req: HttpRequest) -> HttpResult<HttpResponse> {
     let page = core_page(&req)?;
-    let answer = read(&req, |core| core.get("/api/v1/groups/").query(&page)).await?;
+    // Every group of the platform, a route Core API reserves to administrators: `/api/v1/groups/` answers only the
+    // groups of the caller (MAIR-1508).
+    let answer = read(&req, |core| core.get("/api/v1/admin/groups/").query(&page)).await?;
     forward(&answer, Some(response_schema("get", "/admin/groups", 200)))
 }
 

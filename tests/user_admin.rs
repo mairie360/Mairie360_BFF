@@ -333,7 +333,7 @@ fn happy_paths() -> Vec<Case> {
             "/admin/groups",
             None,
             "GET",
-            "/api/v1/groups/",
+            "/api/v1/admin/groups/",
             200,
             group_page,
             200,
@@ -916,11 +916,76 @@ async fn the_user_list_relays_its_filters_and_validates_them() {
     );
 }
 
+/// MAIR-1508: the administration only showed the administrator the groups they belong to. It lists every group, while
+/// the groups of the administrator's own session stay theirs.
+#[actix_web::test]
+#[serial]
+async fn mair_1508_the_administration_lists_every_group_and_the_session_its_own() {
+    let core = core_as("Admin").await;
+    mount(
+        &core,
+        "GET",
+        "/api/v1/groups/",
+        200,
+        json!({"groups": [group(4)]}),
+    )
+    .await;
+    mount(
+        &core,
+        "GET",
+        "/api/v1/admin/groups/",
+        200,
+        json!({"groups": [group(4), group(5)]}),
+    )
+    .await;
+    with_env(Some(&core.uri()), async {
+        let (status, body, _) = send(Method::GET, "/admin/groups", Some(&admin()), None).await;
+        assert_eq!(status, 200);
+        assert_contract("GET", "/admin/groups", status, &body);
+        assert_eq!(body, json!({"groups": [group(4), group(5)]}));
+        let (status, body, _) = send(Method::GET, "/me", Some(&admin()), None).await;
+        assert_eq!(status, 200);
+        assert_eq!(body["groups"], json!([group(4)]));
+    })
+    .await;
+}
+
+/// MAIR-1508: Core API decides who lists every group. Its refusal is relayed, never replaced by the caller's own groups.
+#[actix_web::test]
+#[serial]
+async fn mair_1508_the_refusal_of_core_is_relayed() {
+    let core = core_as("Admin").await;
+    mount(
+        &core,
+        "GET",
+        "/api/v1/groups/",
+        200,
+        json!({"groups": [group(4)]}),
+    )
+    .await;
+    text_error(&core, "GET", "/api/v1/admin/groups/", 403).await;
+    with_env(Some(&core.uri()), async {
+        let (status, body, _) = send(Method::GET, "/admin/groups", Some(&admin()), None).await;
+        assert_eq!(status, 403);
+        assert_contract("GET", "/admin/groups", status, &body);
+        assert!(body.get("groups").is_none());
+    })
+    .await;
+    assert_eq!(business_calls(&core).await, ["GET /api/v1/admin/groups/"]);
+}
+
 #[actix_web::test]
 #[serial]
 async fn core_pages_are_forwarded_and_bounded() {
     let core = core_as("Admin").await;
-    mount(&core, "GET", "/api/v1/groups/", 200, json!({"groups": []})).await;
+    mount(
+        &core,
+        "GET",
+        "/api/v1/admin/groups/",
+        200,
+        json!({"groups": []}),
+    )
+    .await;
     mount(
         &core,
         "GET",
@@ -961,7 +1026,7 @@ async fn core_pages_are_forwarded_and_bounded() {
     assert_eq!(
         business_calls(&core).await,
         [
-            "GET /api/v1/groups/?limit=50&offset=100",
+            "GET /api/v1/admin/groups/?limit=50&offset=100",
             "GET /api/v1/sessions/history?offset=0"
         ]
     );
