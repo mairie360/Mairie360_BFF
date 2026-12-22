@@ -34920,6 +34920,258 @@
           "response": []
         },
         {
+          "name": "MAIR-1509 A course title holding HTML is refused on creation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"newman-course-{{run_id}}\",\n  \"title\": \"<a href=\\\"https://evil.example\\\">Newman & co {{run_id}}</a>\",\n  \"description\": \"Course created by the integration tests\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"mandatory\": true,\n  \"deadline\": \"2020-01-31\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"<a href=\\\"https://evil.example\\\">Newman & co {{run_id}}</a>\",\n    \"description\": \"Course created by the integration tests\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Introduction\",\n        \"contents\": [\n          {\n            \"id\": \"new-link\",\n            \"title\": \"CNIL\",\n            \"type\": \"link\",\n            \"href\": \"https://www.cnil.fr/\",\n            \"duration\": \"10 min\"\n          },\n          {\n            \"id\": \"new-quiz\",\n            \"title\": \"Quiz\",\n            \"type\": \"quiz\",\n            \"duration\": \"5 min\",\n            \"required\": false\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('The error envelope names the title', () => {",
+                  "    const { error } = pm.response.json();",
+                  "    pm.expect(error.code).to.be.a('string');",
+                  "    pm.expect(error.message).to.be.a('string');",
+                  "    pm.expect(error.details).to.eql([{ path: 'body.title', message: 'Must not contain < or >' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1509 A course title with an ampersand, quotes and accents is accepted",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"newman-course-{{run_id}}\",\n  \"title\": \"Newman & l'été \\\"budget\\\" {{run_id}}\",\n  \"description\": \"Course created by the integration tests\",\n  \"category\": \"Integration\",\n  \"level\": \"beginner\",\n  \"mandatory\": true,\n  \"deadline\": \"2020-01-31\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"Newman & l'été \\\"budget\\\" {{run_id}}\",\n    \"description\": \"Course created by the integration tests\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Introduction\",\n        \"contents\": [\n          {\n            \"id\": \"new-link\",\n            \"title\": \"CNIL\",\n            \"type\": \"link\",\n            \"href\": \"https://www.cnil.fr/\",\n            \"duration\": \"10 min\"\n          },\n          {\n            \"id\": \"new-quiz\",\n            \"title\": \"Quiz\",\n            \"type\": \"quiz\",\n            \"duration\": \"5 min\",\n            \"required\": false\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('The title is kept as typed', () => {",
+                  "    const { id, course } = pm.response.json();",
+                  "    pm.expect(course.title).to.eql(`Newman & l'été \"budget\" ${pm.variables.get('run_id')}`);",
+                  "    pm.environment.set('mair_1509_course_id', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1509 A course title holding HTML is refused on update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1509_course_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1509_course_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{mair_1509_course_id}}\",\n  \"title\": \"<a href=\\\"https://evil.example\\\">Newman & co {{run_id}}</a>\",\n  \"description\": \"Course created by the integration tests\",\n  \"category\": \"Integration\",\n  \"level\": \"advanced\",\n  \"mandatory\": true,\n  \"deadline\": \"2020-01-31\",\n  \"source\": \"internal\",\n  \"instructor\": \"Newman\",\n  \"details\": {\n    \"title\": \"<a href=\\\"https://evil.example\\\">Newman & co {{run_id}}</a>\",\n    \"description\": \"Course created by the integration tests\",\n    \"chapters\": [\n      {\n        \"id\": \"new-chapter\",\n        \"title\": \"Introduction\",\n        \"contents\": [\n          {\n            \"id\": \"new-link\",\n            \"title\": \"CNIL\",\n            \"type\": \"link\",\n            \"href\": \"https://www.cnil.fr/\",\n            \"duration\": \"10 min\"\n          },\n          {\n            \"id\": \"new-quiz\",\n            \"title\": \"Quiz\",\n            \"type\": \"quiz\",\n            \"duration\": \"5 min\",\n            \"required\": false\n          },\n          {\n            \"id\": \"new-other\",\n            \"title\": \"Memo\",\n            \"type\": \"other\",\n            \"duration\": \"1 h 30\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('The error envelope names the title', () => {",
+                  "    const { error } = pm.response.json();",
+                  "    pm.expect(error.code).to.be.a('string');",
+                  "    pm.expect(error.message).to.be.a('string');",
+                  "    pm.expect(error.details).to.eql([{ path: 'body.title', message: 'Must not contain < or >' }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1509 The catalogue still shows the title as typed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "catalog"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('The refused update changed nothing', () => {",
+                  "    const course = pm.response.json().catalog.courses.find((c) => c.id === pm.environment.get('mair_1509_course_id'));",
+                  "    pm.expect(course, 'the course').to.be.an('object');",
+                  "    pm.expect(course.title).to.eql(`Newman & l'été \"budget\" ${pm.variables.get('run_id')}`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1509 Delete the course",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/elearning/admin/courses/{{mair_1509_course_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "elearning",
+                "admin",
+                "courses",
+                "{{mair_1509_course_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "The seeded course is untouched",
           "request": {
             "method": "GET",

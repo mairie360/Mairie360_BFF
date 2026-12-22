@@ -2060,6 +2060,60 @@ async fn post_sends_no_id_and_refused_values_are_400s_naming_each_field() {
 
 #[actix_web::test]
 #[serial]
+async fn mair_1509_a_course_title_holding_markup_is_refused_on_creation_and_update() {
+    let server = MockServer::start().await;
+    on(&server, "POST", FORMATIONS, ok(json!({"id": 42}))).await;
+    on(
+        &server,
+        "PATCH",
+        "/api/v1/admin/elearning/formations/42/",
+        ok(json!({"id": 42})),
+    )
+    .await;
+    let requests_for = |title: &str| {
+        let mut course = simple_course();
+        course["title"] = json!(title);
+        [
+            (
+                "POST",
+                "/elearning/admin/courses",
+                201,
+                admin(TestRequest::post().uri("/elearning/admin/courses")).set_json(course.clone()),
+            ),
+            (
+                "PATCH",
+                "/elearning/admin/courses/{courseId}",
+                200,
+                admin(TestRequest::patch().uri("/elearning/admin/courses/42")).set_json(course),
+            ),
+        ]
+    };
+    for (method, route, _, request) in requests_for(r#"<a href="https://evil.example">x</a>"#) {
+        let answer = send(&server, request).await;
+        assert_eq!(answer.status, 400, "{method}");
+        assert_contract(method, route, 400, &answer.body);
+        assert_eq!(
+            answer.body["error"]["details"],
+            json!([{"path": "body.title", "message": "Must not contain < or >"}])
+        );
+    }
+    assert!(requests(&server).await.is_empty(), "nothing is sent");
+
+    let title = "Été & \"budget\" : l'essentiel";
+    for (method, route, status, request) in requests_for(title) {
+        let answer = send(&server, request).await;
+        assert_eq!(answer.status, status, "{method}");
+        assert_contract(method, route, status, &answer.body);
+        assert_eq!(answer.body["course"]["title"], title);
+    }
+    for sent in requests(&server).await {
+        let body: Value = serde_json::from_slice(&sent.body).unwrap();
+        assert_eq!(body["name"], title);
+    }
+}
+
+#[actix_web::test]
+#[serial]
 async fn an_e_learning_400_on_a_course_names_the_field_without_relaying_its_text() {
     for (text, at) in [
         ("url must be an absolute https URL", Some("body.href")),
