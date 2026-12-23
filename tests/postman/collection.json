@@ -20050,7 +20050,13 @@
                   "    pm.expect(task.assignee).to.eql({ id: `user-${pm.environment.get('agent_user_id')}`, name: 'Perf Tester' });",
                   "});",
                   "pm.test(\"Every task has an assignee or an explicit null\", function () {",
-                  "    pm.response.json().tasks.forEach((t) => pm.expect(t).to.have.property('assignee'));",
+                  "    pm.response.json().tasks.forEach((t) => {",
+                  "        pm.expect(t).to.have.property('assignee');",
+                  "        if (t.assignee === null) return;",
+                  "        pm.expect(t.assignee).to.have.all.keys('id', 'name');",
+                  "        pm.expect(t.assignee.id).to.match(/^user-\\d+$/);",
+                  "        pm.expect(t.assignee.name).to.be.a('string').and.not.empty;",
+                  "    });",
                   "});"
                 ]
               }
