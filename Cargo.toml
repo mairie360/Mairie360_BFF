@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 actix-web = "4.11"
 # Messaging module: the server side of the `GET /ws` WebSocket relay.
-actix-ws = "0.4"
+actix-ws = "0.5"
 # Settings: decodes the `sid` claim of the verified session token.
 base64 = "0.23"
 # Date-times of the project, calendar, messaging and dashboard modules (same version as the lib, which takes chrono instants).
@@ -53,7 +53,7 @@ utoipa-swagger-ui = { version = "10", features = ["actix-web"] }
 base64 = "0.23"
 ed25519-dalek = { version = "3", features = ["pkcs8", "pem"] }
 regex = "1"
-jsonschema = { version = "0.66", default-features = false }
+jsonschema = { version = "0.67", default-features = false }
 serial_test = "4"
 temp-env = { version = "0.3", features = ["async_closure"] }
 wiremock = "0.6"
