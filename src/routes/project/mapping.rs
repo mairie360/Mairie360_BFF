@@ -185,6 +185,18 @@ pub fn person(id: i64, name: Option<&str>) -> Value {
     json!({ "id": format!("user-{id}"), "name": name.unwrap_or("Inconnu"), "avatarUrl": Value::Null })
 }
 
+/// An agent as an activity author or a task assignee: `user-<id>` and their display name, nothing else.
+fn named_agent(id: i64, name: Option<&str>) -> Value {
+    json!({ "id": format!("user-{id}"), "name": name.unwrap_or("Inconnu") })
+}
+
+/// The assignee of a task of Project API's cross-project list, `null` when it is assigned to nobody. An API that does
+/// not send the name yet still gives who it is: the id, under the usual fallback name.
+#[must_use]
+pub fn task_assignee(assigned_to: Option<i64>, name: Option<&str>) -> Value {
+    assigned_to.map_or(Value::Null, |id| named_agent(id, name))
+}
+
 fn fallback_person(id: String, name: &str) -> Value {
     json!({ "id": id, "name": name, "avatarUrl": Value::Null })
 }
@@ -555,7 +567,7 @@ pub fn activity_item(item: &ActivityItemView) -> Value {
         "id": format!("{}-{}", if item.kind == "comment" { "comment" } else { "history" }, item.id),
         "taskId": item.task_id.map(|id| format!("task-{id}")),
         "taskTitle": item.task_title,
-        "author": item.author_id.map(|id| json!({ "id": format!("user-{id}"), "name": item.author_name.as_deref().unwrap_or("Inconnu") })),
+        "author": item.author_id.map(|id| named_agent(id, item.author_name.as_deref())),
         "message": item.message,
         "changes": item.changes.clone().unwrap_or(Value::Null),
         "label": item.label,

@@ -19959,6 +19959,106 @@
           "response": []
         },
         {
+          "name": "MAIR-1513 The mayor reads who each pending task is assigned to",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_maire}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/projects-tasks?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projects-tasks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The task of the agent gives their public id and display name, nothing else\", function () {",
+                  "    const task = pm.response.json().tasks.find((t) => t.id === pm.environment.get('my_tasks_task_id'));",
+                  "    pm.expect(task, 'task').to.be.an('object');",
+                  "    pm.expect(task.assignee).to.eql({ id: `user-${pm.environment.get('agent_user_id')}`, name: 'Perf Tester' });",
+                  "    pm.expect(task.assignedToMe).to.eql(false);",
+                  "});",
+                  "pm.test(\"A task nobody is assigned to has an explicit null\", function () {",
+                  "    const task = pm.response.json().tasks.find((t) => t.id === pm.environment.get('seed_task_id'));",
+                  "    pm.expect(task, 'task').to.be.an('object');",
+                  "    pm.expect(task).to.have.property('assignee', null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "MAIR-1513 The dashboard of the mayor gives the same assignee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_maire}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/bootstrap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "bootstrap"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The task of the agent gives their public id and display name\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.sources.tasks).to.eql('available');",
+                  "    const task = body.tasks.find((t) => t.id === pm.environment.get('my_tasks_task_id'));",
+                  "    pm.expect(task, 'task').to.be.an('object');",
+                  "    pm.expect(task.assignee).to.eql({ id: `user-${pm.environment.get('agent_user_id')}`, name: 'Perf Tester' });",
+                  "});",
+                  "pm.test(\"Every task has an assignee or an explicit null\", function () {",
+                  "    pm.response.json().tasks.forEach((t) => pm.expect(t).to.have.property('assignee'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "MAIR-1495 The agent completes the task of the second project",
           "request": {
             "method": "PATCH",

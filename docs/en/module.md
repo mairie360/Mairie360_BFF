@@ -17,6 +17,7 @@ Teams developing the business front, which calls only this BFF: it shapes the up
 - Calendar events, invitations, approval and participation (`/calendar`).
 - Messaging: conversations, direct messages, groups, contacts, business references and the real-time WebSocket (`/ws`).
 - E-learning: catalogue, enrolment, progression, ratings, certificates and course administration (`/elearning`).
+- Pending tasks across projects, in « Mes tâches » and on the dashboard, with the name of the agent each is assigned to.
 - Dashboard of the signed-in agent (`/dashboard`), read-only.
 - Settings of the signed-in agent: profile, preferences, second factor, passkeys, sessions and password (`/settings`), including how the notifications are e-mailed (one each, or an hourly or daily digest).
 - Notifications of the signed-in agent, the bell of every screen: list, badge, consumption and real-time stream (`/notifications`).

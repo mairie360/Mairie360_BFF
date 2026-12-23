@@ -25991,7 +25991,7 @@ export interface paths {
         };
         /**
          * Lists the pending tasks of the caller across every project
-         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignedToMe` tells them apart). A done task is archived and never listed here.
+         * @description One page of the active tasks of every project the caller can see, soonest due first (tasks without due date last), each with the id and name of its project: the data of a « my tasks » view, which a project's detail (`GET /projects/{projectId}`) cannot give without one call per project. A task of a project the caller cannot see is never listed. Same scope as the pending tasks of `GET /dashboard/bootstrap`: Admin, Maire and Responsable see every task of a visible project, anyone else only the tasks assigned to them (`assignee` says whose each task is, `assignedToMe` whether it is the caller's). A done task is archived and never listed here.
          */
         get: {
             parameters: {
@@ -35235,6 +35235,8 @@ export interface components {
                 priority: "high" | "medium" | "low";
                 completed: boolean;
                 projectId: string;
+                /** @description Agent the task is assigned to, `null` when it is assigned to nobody */
+                assignee: components["schemas"]["TaskAssignee"] | null;
             }[];
             events: {
                 id: string | number;
@@ -36151,6 +36153,19 @@ export interface components {
                 hasNextPage: boolean;
             };
         };
+        /** @description The agent a task is assigned to: public id and display name only (MAIR-1513) */
+        TaskAssignee: {
+            /**
+             * @description Public id of the agent
+             * @example user-42
+             */
+            id: string;
+            /**
+             * @description Display name of the agent, `Inconnu` when it is not known
+             * @example Marie Dupont
+             */
+            name: string;
+        };
         ProjectsTasksItem: {
             /**
              * @description Public id of the task
@@ -36194,6 +36209,8 @@ export interface components {
             projectId: string;
             /** @example Renovation of the market square */
             projectName: string;
+            /** @description Agent the task is assigned to, `null` when it is assigned to nobody */
+            assignee: components["schemas"]["TaskAssignee"] | null;
             /** @description Whether the task is assigned to the caller (a manager also sees the tasks of the others) */
             assignedToMe: boolean;
         };

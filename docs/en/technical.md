@@ -58,6 +58,8 @@ The Express BFF's OpenTelemetry export (`OTEL_*`) was not ported: the Rust BFF e
 
 `contracts/openapi.json` is the source of the contract. It is written by hand (a route, schema or status change edits it in the same commit), embedded in the binary and served as is, printed by `cargo open_api` for the CI, which publishes it as `@mairie360/bff-mairie360-openapi`. It declares `bearerAuth` on every operation except the public ones (`/health`, `/check_apis`, `/calendar/categories`, `/calendar/services`).
 
+Each task of `GET /projects-tasks` and of the `tasks` of `GET /dashboard/bootstrap` carries `assignee`: `{ "id": "user-<n>", "name": "..." }`, or `null` when nobody is assigned (archiving an account unassigns its tasks). The name comes from Project API's `assigned_to_name`; with an API that does not send it yet, `name` is `Inconnu`.
+
 | Module | Paths | Upstream | Operations |
 | --- | --- | --- | --- |
 | Service and user | `/health`, `/check_apis`, `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | Core API, Project API (`/search`: every business API) | 50 |

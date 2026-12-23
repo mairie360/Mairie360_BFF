@@ -58,6 +58,8 @@ L’export OpenTelemetry du BFF Express (`OTEL_*`) n’a pas été porté : le B
 
 `contracts/openapi.json` est la source du contrat. Il est écrit à la main (une modification de route, de schéma ou de statut le modifie dans le même commit), embarqué dans le binaire et servi tel quel, imprimé par `cargo open_api` pour la CI, qui le publie sous `@mairie360/bff-mairie360-openapi`. Il déclare `bearerAuth` sur toutes les opérations sauf les publiques (`/health`, `/check_apis`, `/calendar/categories`, `/calendar/services`).
 
+Chaque tâche de `GET /projects-tasks` et des `tasks` de `GET /dashboard/bootstrap` porte `assignee` : `{ "id": "user-<n>", "name": "..." }`, ou `null` quand personne n’est assigné (archiver un compte désassigne ses tâches). Le nom vient du champ `assigned_to_name` de Project API ; avec une API qui ne l’envoie pas encore, `name` vaut `Inconnu`.
+
 | Module | Chemins | Service amont | Opérations |
 | --- | --- | --- | --- |
 | Service et utilisateur | `/health`, `/check_apis`, `/me`, `/session/me`, `/user/*`, `/admin/*`, `/search` | Core API, Project API (`/search` : toutes les API métier) | 50 |
