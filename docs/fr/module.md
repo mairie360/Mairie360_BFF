@@ -17,7 +17,7 @@ Les équipes qui développent le front métier, qui n’appelle que ce BFF : il 
 - Événements du calendrier, invitations, validation et participation (`/calendar`).
 - Messagerie : conversations, messages directs, groupes, contacts, références métier et WebSocket temps réel (`/ws`).
 - E-learning : catalogue, inscription, progression, notes, attestations et administration des formations (`/elearning`).
-- Tâches en cours de tous les projets, dans « Mes tâches » et sur le tableau de bord, avec le nom de l’agent à qui chacune est assignée.
+- Tâches en cours des projets visibles par l’appelant, dans « Mes tâches » et sur le tableau de bord, avec le nom de l’agent à qui chacune est assignée : toutes les tâches pour un Admin, le Maire ou un Responsable, seulement les siennes pour les autres.
 - Tableau de bord de l’agent connecté (`/dashboard`), en lecture seule.
 - Paramètres de l’agent connecté : profil, préférences, second facteur, clés d’accès, sessions et mot de passe (`/settings`), dont la façon de recevoir les notifications par e-mail (une par une, ou un récapitulatif horaire ou quotidien).
 - Notifications de l’agent connecté, la cloche de chaque écran : liste, compteur, consommation et flux temps réel (`/notifications`).
