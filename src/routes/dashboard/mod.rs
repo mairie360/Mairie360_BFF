@@ -21,7 +21,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Number, Value};
 
-use crate::routes::project::mapping::map_project_status;
+use crate::routes::project::mapping::{map_project_status, task_assignee};
 use occurrences::{
     calendar_query, count_occurrences, next_occurrence, paris_month, CalendarSeries, Period,
     Recurrence,
@@ -87,6 +87,10 @@ struct TaskItem {
     title: String,
     priority: String,
     due_date: Option<String>,
+    #[serde(default)]
+    assigned_to: Option<i64>,
+    #[serde(default)]
+    assigned_to_name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -370,6 +374,7 @@ fn task_rows(page: Option<TasksPage>) -> Vec<Value> {
                 "priority": task_priority(&task.priority),
                 "completed": false,
                 "projectId": format!("project-{}", js_number(&task.project_id)),
+                "assignee": task_assignee(task.assigned_to, task.assigned_to_name.as_deref()),
             })
         })
         .collect()

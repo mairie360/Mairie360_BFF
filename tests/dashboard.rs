@@ -279,7 +279,7 @@ async fn maps_the_api_answers_to_the_contract() {
     mock_upstreams(&server, Scenario {
         projects: vec![project(42, &json!({ "name": "Budget participatif", "status": "Suspended", "tasks_total": 4, "tasks_completed": 2, "due_date": "2026-12-01T00:00:00Z", "deadline": "2027-03-31" }))],
         total_projects: Some(17),
-        tasks: vec![task(2, &json!({ "project_id": 7, "title": "Validation", "due_date": "2026-11-01T00:00:00Z", "priority": "Urgent", "assigned_to": 2 }))],
+        tasks: vec![task(2, &json!({ "project_id": 7, "title": "Validation", "due_date": "2026-11-01T00:00:00Z", "priority": "Urgent", "assigned_to": 2, "assigned_to_name": "Alice Martin" }))],
         events: vec![event(9, &start, &end, &json!({ "name": "Conseil", "location": "Mairie" }))],
         trainings: vec![formation(5, "InProgress", 1, 3, &json!({ "name": "Accueil du public" }))],
         unread: 4,
@@ -293,7 +293,7 @@ async fn maps_the_api_answers_to_the_contract() {
         let (date, time) = utc_to_wall_clock(&start, PARIS_TIME_ZONE);
         assert_eq!(body["userFirstName"], "Alice");
         assert_eq!(body["projects"], json!([{ "id": "project-42", "title": "Budget participatif", "progress": 50, "status": "on-hold", "dueDate": "2027-03-31" }]));
-        assert_eq!(body["tasks"], json!([{ "id": "task-2", "title": "Validation", "dueDate": "2026-11-01T00:00:00Z", "priority": "high", "completed": false, "projectId": "project-7" }]));
+        assert_eq!(body["tasks"], json!([{ "id": "task-2", "title": "Validation", "dueDate": "2026-11-01T00:00:00Z", "priority": "high", "completed": false, "projectId": "project-7", "assignee": { "id": "user-2", "name": "Alice Martin" } }]));
         assert_eq!(body["events"], json!([{ "id": 9, "title": "Conseil", "date": date, "startTime": time, "location": "Mairie" }]));
         assert_eq!(body["metrics"]["totalProjects"], 17);
         assert!(body["metrics"]["eventsThisMonth"].is_u64());
@@ -409,6 +409,53 @@ async fn mair_557_a_token_without_role_reads_the_tasks_with_cores_roles() {
     .await;
     let tasks = calls_to(&server, "GET", TASKS).await;
     assert_eq!(tasks[0].url.query(), Some("limit=8"));
+}
+
+/// MAIR-1513: a manager sees whose each task is, `null` for a task assigned to nobody. An API that does not send the
+/// name yet leaves the tasks available, the assignee under the fallback name.
+#[actix_web::test]
+#[serial]
+async fn mair_1513_a_manager_sees_who_each_task_is_assigned_to() {
+    for role in ["Admin", "Maire", "Responsable"] {
+        let server = MockServer::start().await;
+        mock_upstreams(
+            &server,
+            Scenario {
+                roles: Some(vec![role]),
+                tasks: vec![
+                    task(
+                        1,
+                        &json!({ "assigned_to": 3, "assigned_to_name": "Bob Durand" }),
+                    ),
+                    task(2, &json!({ "assigned_to": null, "assigned_to_name": null })),
+                    task(3, &json!({ "assigned_to": 3 })),
+                ],
+                ..Scenario::default()
+            },
+        )
+        .await;
+        with_vars(&server.uri(), &[], async {
+            let (status, body, _) = bootstrap(Some(&bearer(2, role))).await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(body["sources"]["tasks"], "available");
+            let assignees: Vec<Option<&Value>> = body["tasks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|task| task.get("assignee"))
+                .collect();
+            assert_eq!(
+                assignees,
+                [
+                    Some(&json!({ "id": "user-3", "name": "Bob Durand" })),
+                    Some(&Value::Null),
+                    Some(&json!({ "id": "user-3", "name": "Inconnu" })),
+                ],
+                "{role}"
+            );
+        })
+        .await;
+    }
 }
 
 #[actix_web::test]

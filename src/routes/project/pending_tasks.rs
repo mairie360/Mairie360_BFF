@@ -13,7 +13,9 @@ use serde_json::{json, Value};
 use super::api::{decode, project, Call, Caller};
 use super::context::ProjectUser;
 use super::input::query_of;
-use super::mapping::{map_priority, map_task_status, pagination, priority_label, status_label};
+use super::mapping::{
+    map_priority, map_task_status, pagination, priority_label, status_label, task_assignee,
+};
 use super::schemas::page_query;
 
 const STATUSES: &[u16] = &[400, 401, 404, 500, 502, 503];
@@ -32,6 +34,8 @@ struct PendingTaskView {
     due_date: Option<String>,
     #[serde(default)]
     assigned_to: Option<i64>,
+    #[serde(default)]
+    assigned_to_name: Option<String>,
     project_id: i64,
     project_name: String,
 }
@@ -57,6 +61,7 @@ fn pending_task(task: &PendingTaskView, caller_id: i64) -> Value {
         "dueDate": task.due_date.clone().unwrap_or_default(),
         "projectId": format!("project-{}", task.project_id),
         "projectName": task.project_name,
+        "assignee": task_assignee(task.assigned_to, task.assigned_to_name.as_deref()),
         "assignedToMe": task.assigned_to == Some(caller_id),
     });
     if let Some(name) = &task.status_name {
@@ -127,5 +132,26 @@ mod tests {
         assert_eq!(item["assignedToMe"], false);
         assert_eq!(item["priority"], "high");
         assert!(item.get("statusName").is_none());
+    }
+
+    #[test]
+    fn mair_1513_a_task_names_its_assignee() {
+        for (overrides, expected) in [
+            (
+                json!({"assigned_to_name": "Marie Dupont"}),
+                json!({"id": "user-42", "name": "Marie Dupont"}),
+            ),
+            // An API that does not send the name yet.
+            (json!({}), json!({"id": "user-42", "name": "Inconnu"})),
+            (json!({"assigned_to": null}), Value::Null),
+            (
+                json!({"assigned_to": null, "assigned_to_name": null}),
+                Value::Null,
+            ),
+        ] {
+            let item = pending_task(&view(overrides), 7);
+            assert_eq!(item.get("assignee"), Some(&expected));
+            assert_eq!(item["assignedToMe"], false);
+        }
     }
 }
